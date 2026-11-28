@@ -55,6 +55,17 @@ jest.mock("@/lib/alarms/alarm-sound", () =>
   jest.requireActual<typeof AlarmSound>("@/lib/alarms/alarm-sound.android"),
 );
 
+// A phone that denies full-screen alarms; null off Android, as Jest runs.
+interface FullScreenState {
+  access: { granted: boolean; open: () => void } | null;
+}
+
+const mockFullScreen: FullScreenState = { access: null };
+
+jest.mock("@/lib/alarms/full-screen-alarms", () => ({
+  useFullScreenAlarms: () => mockFullScreen.access,
+}));
+
 // The Android date dialog picks this day, and the clock dialog this time, at once.
 const picker = pickOnAndroid(new Date(2026, 11, 24), new Date(2026, 0, 1, 7, 30));
 
@@ -187,6 +198,38 @@ describe("Habits tab", () => {
     expect(screen).toHavePathname("/habit/portage");
   });
 
+  it("asks for full-screen alarms only when a Habit rings an alarm", async () => {
+    mockFullScreen.access = { granted: false, open: jest.fn() };
+
+    const { writes } = fakeApi({
+      ...HABITS_ROUTES,
+      "/api/habits": () => ({
+        ...tracker(),
+        habits: [habit({ alarm: { time: "07:00", kind: "alarm" } })],
+      }),
+    });
+
+    await renderRouter(APP_DIR, { initialUrl: "/habits" });
+
+    expect(
+      await screen.findByRole("button", { name: "Allow full-screen alarms" }),
+    ).toBeOnTheScreen();
+    expect(writes).toEqual([]);
+    mockFullScreen.access = null;
+  });
+
+  it("shows no full-screen prompt without an alarm Habit", async () => {
+    mockFullScreen.access = { granted: false, open: jest.fn() };
+
+    await renderAt("/habits");
+
+    expect(await screen.findByRole("button", { name: /^Walk,/ })).toBeOnTheScreen();
+    expect(
+      screen.queryByRole("button", { name: "Allow full-screen alarms" }),
+    ).not.toBeOnTheScreen();
+    mockFullScreen.access = null;
+  });
+
   it("hides the One-offs section under Problems", async () => {
     await renderAt("/habits?kind=bad");
 
@@ -217,6 +260,7 @@ describe("Habits tab", () => {
         habits: [habit({ description: "See [Stoicism](/library/stoic)." })],
       }),
     });
+
     await renderRouter(APP_DIR, { initialUrl: "/habits" });
 
     await userEvent.press(await screen.findByRole("button", { name: "Details of Walk" }));
@@ -298,6 +342,7 @@ describe("Habits tab", () => {
         ],
       }),
     });
+
     await renderRouter(APP_DIR, { initialUrl: "/habits" });
 
     await userEvent.press(await screen.findByRole("button", { name: "Details of Walk" }));
