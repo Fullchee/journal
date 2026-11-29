@@ -1,60 +1,40 @@
 import assert from "node:assert/strict";
 import { onRequestGet, onRequestPut } from "@worker/api/close";
 import { onRequestPost } from "@worker/api/close/draft";
-import type { Env, Json, SqlValue } from "@worker/lib/env";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
-
-const seed = (env: Env, sql: string, ...args: SqlValue[]) =>
-  env.DB.prepare(sql)
-    .bind(...args)
-    .run();
-
-const rows = async <Row>(env: Env, sql: string) =>
-  (await env.DB.prepare(sql).bind().all<Row>()).results;
-
-const url = (kind: string, period: string, tail = "") =>
-  `https://x/api/close/${kind}/${period}${tail}`;
+import type { Env, Json } from "@worker/lib/env";
+import { call } from "@worker/test/helpers/api";
+import { rows, sql } from "@worker/test/helpers/d1";
+import { makeEnv, OWNER, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 const get = (env: Env, kind: string, period: string, email: string | null = OWNER) =>
-  onRequestGet({
-    env,
-    params: { kind, period },
-    request: apiRequest("GET", url(kind, period), { email }),
-  });
+  call(onRequestGet, env, `GET /api/close/${kind}/${period}`, { email, params: { kind, period } });
 
 const draft = (env: Env, kind: string, period: string) =>
-  onRequestPost({
-    env,
-    params: { kind, period },
-    request: apiRequest("POST", url(kind, period, "/draft"), { email: OWNER }),
-  });
+  call(onRequestPost, env, `POST /api/close/${kind}/${period}/draft`, { params: { kind, period } });
 
 const put = (env: Env, kind: string, period: string, body: Json) =>
-  onRequestPut({
-    env,
-    params: { kind, period },
-    request: apiRequest("PUT", url(kind, period), { email: OWNER, body }),
-  });
+  call(onRequestPut, env, `PUT /api/close/${kind}/${period}`, { body, params: { kind, period } });
 
 /** A database with only the Goals a test adds, and a model that answers `reply`. */
 async function envWith(
   reply: () => Promise<{ response?: string }> = () => Promise.resolve({ response: "" }),
 ) {
   const env = makeEnv();
-  await seed(env, "DELETE FROM goal_habits");
-  await seed(env, "DELETE FROM goals");
-  await seed(env, "DELETE FROM reflections");
+  await sql(env, "DELETE FROM goal_habits");
+  await sql(env, "DELETE FROM goals");
+  await sql(env, "DELETE FROM reflections");
   env.AI = { run: reply };
 
   return env;
 }
 
 async function seedGoals(env: Env) {
-  await seed(
+  await sql(
     env,
     "INSERT INTO goals (id, title, why, state) VALUES (1, 'Cultivate Meditation', 'Calm', 'active'), (2, 'Run', '', 'active'), (3, 'Read', '', 'active'), (4, 'Swim', '', 'active'), (9, 'Old', '', 'retired')",
   );
-  await seed(env, "INSERT INTO goal_habits (goal_id, habit_id) VALUES (1, 'sit')");
+  await sql(env, "INSERT INTO goal_habits (goal_id, habit_id) VALUES (1, 'sit')");
 }
 
 const carryAll = (ids: number[]) => ids.map((goalId) => ({ goalId, move: "carry", words: "" }));
@@ -65,13 +45,10 @@ test("a close needs sign-in, a stranger gets no sources and cannot save", async 
   assert.equal((await get(env, "quarter", "2026-Q4", null)).status, 401);
   assert.equal((await get(env, "quarter", "2026-Q4", STRANGER)).status, 403);
 
-  const byStranger = await onRequestPut({
-    env,
+  const byStranger = await call(onRequestPut, env, "PUT /api/close/quarter/2026-Q4", {
+    body: { arc: "", answer: "", moves: [] },
+    email: STRANGER,
     params: { kind: "quarter", period: "2026-Q4" },
-    request: apiRequest("PUT", url("quarter", "2026-Q4"), {
-      email: STRANGER,
-      body: { arc: "", answer: "", moves: [] },
-    }),
   });
 
   assert.equal(byStranger.status, 403);
@@ -94,16 +71,16 @@ for (const [kind, period] of [
 test("a quarter reads its week and month rows as written, flags missing ones and reads signals fresh", async () => {
   const env = await envWith();
   await seedGoals(env);
-  await seed(
+  await sql(
     env,
     "INSERT INTO reflections (period_kind, period, body) VALUES ('week', '2026-W41', 'Week 41'), ('month', '2026-10', 'October'), ('week', '2026-W39', 'Before'), ('quarter', '2026-Q3', 'Last quarter')",
   );
-  await seed(
+  await sql(
     env,
     "INSERT INTO sleep (date, sleep_start, sleep_end, duration_min, sleep_score) VALUES ('2026-10-03', 'a', 'b', 420, 80), ('2026-09-30', 'a', 'b', 60, 10)",
   );
 
-  const body = await (await get(env, "quarter", "2026-Q4")).json();
+  const body = await expectJson(get(env, "quarter", "2026-Q4"));
   const written = body.sources.filter((s: { body: string | null }) => s.body !== null);
 
   assert.deepEqual(written, [
@@ -122,12 +99,12 @@ test("a quarter reads its week and month rows as written, flags missing ones and
 
 test("a year reads its four quarter rows", async () => {
   const env = await envWith();
-  await seed(
+  await sql(
     env,
     "INSERT INTO reflections (period_kind, period, body) VALUES ('quarter', '2026-Q2', 'Spring'), ('quarter', '2026', 'x')",
   );
 
-  const body = await (await get(env, "year", "2026")).json();
+  const body = await expectJson(get(env, "year", "2026"));
 
   assert.deepEqual(body.sources, [
     { kind: "quarter", period: "2026-Q1", body: null },
@@ -139,12 +116,12 @@ test("a year reads its four quarter rows", async () => {
 
 test("a close reads neither work sources nor a work close as its own", async () => {
   const env = await envWith();
-  await seed(
+  await sql(
     env,
     "INSERT INTO reflections (track, period_kind, period, body) VALUES ('work', 'quarter', '2026-Q2', 'Work spring'), ('work', 'year', '2026', 'Work year')",
   );
 
-  const body = await (await get(env, "year", "2026")).json();
+  const body = await expectJson(get(env, "year", "2026"));
 
   assert.deepEqual(
     body.sources.map((s: { body: string | null }) => s.body),
@@ -156,7 +133,7 @@ test("a close reads neither work sources nor a work close as its own", async () 
 test("saving a close beside a work close of the same period writes a growth row", async () => {
   const env = await envWith();
   await seedGoals(env);
-  await seed(
+  await sql(
     env,
     "INSERT INTO reflections (track, period_kind, period, body) VALUES ('work', 'quarter', '2026-Q4', 'Work')",
   );
@@ -190,10 +167,8 @@ test("the draft gives exactly one review per active Goal", async () => {
 
   await seedGoals(env);
 
-  const res = await draft(env, "quarter", "2026-Q4");
-  const body = await res.json();
+  const body = await expectJson(draft(env, "quarter", "2026-Q4"));
 
-  assert.equal(res.status, 200);
   assert.equal(body.arc, "Steady.");
   assert.deepEqual(
     body.reviews.map((r: { move: string }) => r.move),
@@ -208,7 +183,7 @@ for (const [name, reply] of [
 ] as const)
   test(`when the AI ${name}, the draft is a 503 and a hand-written close still saves`, async () => {
     const env = await envWith(reply);
-    await seed(
+    await sql(
       env,
       "INSERT INTO reflections (period_kind, period, body) VALUES ('week', '2026-W41', 'Week 41')",
     );
@@ -238,20 +213,19 @@ test("each move updates its Goal and adds a line to the quarter's reflection", a
   const env = await envWith();
   await seedGoals(env);
 
-  const res = await put(env, "quarter", "2026-Q3", {
-    arc: "",
-    answer: "",
-    moves: [
-      { goalId: 1, move: "achieve", words: "it stuck" },
-      { goalId: 2, move: "revise", revision: " Move daily ", words: "" },
-      { goalId: 3, move: "retire", words: "" },
-      { goalId: 4, move: "carry", words: "still going" },
-    ],
-  });
+  const saved = await expectJson(
+    put(env, "quarter", "2026-Q3", {
+      arc: "",
+      answer: "",
+      moves: [
+        { goalId: 1, move: "achieve", words: "it stuck" },
+        { goalId: 2, move: "revise", revision: " Move daily ", words: "" },
+        { goalId: 3, move: "retire", words: "" },
+        { goalId: 4, move: "carry", words: "still going" },
+      ],
+    }),
+  );
 
-  const saved = await res.json();
-
-  assert.equal(res.status, 200);
   assert.deepEqual(await rows(env, "SELECT id, title, state FROM goals ORDER BY id"), [
     { id: 1, title: "Cultivate Meditation", state: "achieved" },
     { id: 2, title: "Move daily", state: "active" },
@@ -290,7 +264,7 @@ for (const [name, moves] of BAD_MOVES)
 test("saving never overwrites a closed period unless asked to replace it", async () => {
   const env = await envWith();
   await seedGoals(env);
-  await seed(
+  await sql(
     env,
     "INSERT INTO reflections (period_kind, period, body) VALUES ('quarter', '2026-Q4', 'Mine')",
   );
@@ -304,9 +278,9 @@ test("saving never overwrites a closed period unless asked to replace it", async
   assert.equal(first.status, 409);
   assert.deepEqual(await rows(env, "SELECT body FROM reflections"), [{ body: "Mine" }]);
   assert.deepEqual(await rows(env, "SELECT state FROM goals WHERE id = 1"), [{ state: "active" }]);
-  const reread = await get(env, "quarter", "2026-Q4");
+  const reread = await expectJson(get(env, "quarter", "2026-Q4"));
 
-  assert.equal((await reread.json()).existing.body, "Mine");
+  assert.equal(reread.existing.body, "Mine");
 
   const replaced = await put(env, "quarter", "2026-Q4", {
     arc: "New",
@@ -328,19 +302,20 @@ test("saving never overwrites a closed period unless asked to replace it", async
 test("a year close creates only the picked Goals, active from the next January", async () => {
   const env = await envWith();
 
-  const res = await put(env, "year", "2026", {
-    arc: "Rebuilding.",
-    answer: "Home.",
-    moves: [],
-    newGoals: [{ title: " Sleep by 11 " }, { title: "Write" }],
-  });
+  const saved = await expectJson(
+    put(env, "year", "2026", {
+      arc: "Rebuilding.",
+      answer: "Home.",
+      moves: [],
+      newGoals: [{ title: " Sleep by 11 " }, { title: "Write" }],
+    }),
+  );
 
-  assert.equal(res.status, 200);
   assert.deepEqual(await rows(env, "SELECT title, why, state, since FROM goals ORDER BY title"), [
     { title: "Sleep by 11", why: "", state: "active", since: "2027-01" },
     { title: "Write", why: "", state: "active", since: "2027-01" },
   ]);
-  assert.match((await res.json()).body, /### Next year's Goals\n\n- Sleep by 11\n- Write\n$/);
+  assert.match(saved.body, /### Next year's Goals\n\n- Sleep by 11\n- Write\n$/);
 });
 
 test("a quarter cannot pick new Goals", async () => {
@@ -385,29 +360,30 @@ test("replacing a close keeps the earlier lines of Goals it finished", async () 
     moves: [{ goalId: 1, move: "achieve", words: "it stuck" }, ...carryAll([2, 3, 4])],
   });
 
-  const res = await put(env, "quarter", "2026-Q3", {
-    arc: "Again.",
-    answer: "",
-    moves: carryAll([2, 3, 4]),
-    replace: true,
-  });
+  const saved = await expectJson(
+    put(env, "quarter", "2026-Q3", {
+      arc: "Again.",
+      answer: "",
+      moves: carryAll([2, 3, 4]),
+      replace: true,
+    }),
+  );
 
-  assert.equal(res.status, 200);
   assert.match(
-    (await res.json()).body,
+    saved.body,
     /## Goal review\n\n- 2026-09-30 — Cultivate Meditation achieved: it stuck\n- Read carried\n- Run carried\n- Swim carried\n/,
   );
 });
 
 test("a Goal picked for next year is not active in this year's closes until its January", async () => {
   const env = await envWith();
-  await seed(
+  await sql(
     env,
     "INSERT INTO goals (id, title, state, since) VALUES (1, 'Now', 'active', '2026-03-15'), (2, 'Next', 'active', '2027-01')",
   );
 
   const titles = async (kind: string, period: string) =>
-    (await (await get(env, kind, period)).json()).goals.map((g: { title: string }) => g.title);
+    (await expectJson(get(env, kind, period))).goals.map((g: { title: string }) => g.title);
 
   assert.deepEqual(await titles("quarter", "2026-Q4"), ["Now"]);
   assert.deepEqual(await titles("year", "2026"), ["Now"]);

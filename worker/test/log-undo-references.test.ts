@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { onRequestPost as postUndo } from "@worker/api/log/undo";
 import { onRequestPost as postOneOff } from "@worker/api/log/one-off";
 import type { Env } from "@worker/lib/env";
-import { makeD1 } from "./helpers/d1";
-import { apiRequest, makeEnv, OWNER } from "./helpers/env";
-import { readJson } from "./helpers/json";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { makeD1, rows } from "@worker/test/helpers/d1";
+import { makeEnv } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 // Undo deletes a Habit the log box created; a row that references it must keep it, or D1's foreign key fails the whole Undo.
 test("Undo's delete of a created Habit checks every foreign key to habits", async () => {
@@ -23,34 +25,24 @@ test("Undo's delete of a created Habit checks every foreign key to habits", asyn
     },
   };
 
-  const saved = await postOneOff({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/log/one-off", {
-      email: OWNER,
-      body: {
-        text: "go portaging",
-        one_off: { name: "Go portaging", date: "2099-06-01", why: "", usual_when: "" },
-      },
-    }),
+  const saved = call(postOneOff, env, "POST /api/log/one-off", {
+    body: {
+      text: "go portaging",
+      one_off: { name: "Go portaging", date: "2099-06-01", why: "", usual_when: "" },
+    },
   });
 
-  const { action } = await readJson<{ action: number }>(saved);
+  const { action } = await expectJson(saved, 200, z.object({ action: z.number() }));
 
-  await postUndo({
-    env,
-    params: { id: String(action) },
-    request: apiRequest("POST", `https://x/api/log/${action}/undo`, { email: OWNER }),
-  });
+  await call(postUndo, env, `POST /api/log/${action}/undo`, { params: { id: String(action) } });
 
   const createdHabitDelete = sqls.find((sql) => sql.startsWith("DELETE FROM habits"));
 
-  const { results: references } = await DB.prepare(
+  const references = await rows<{ tbl: string; col: string }>(
+    { DB },
     'SELECT m.name AS tbl, f."from" AS col FROM sqlite_master m, pragma_foreign_key_list(m.name) f ' +
       "WHERE m.type = 'table' AND f.\"table\" = 'habits'",
-  )
-    .bind()
-    .all<{ tbl: string; col: string }>();
+  );
 
   assert.ok(references.length > 0);
 

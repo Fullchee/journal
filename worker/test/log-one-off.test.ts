@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { freezeDate } from "./helpers/clock";
 import { onRequestPost as postUndo } from "@worker/api/log/undo";
 import { onRequestPost as postDraft } from "@worker/api/log/draft";
 import { BAD_ONE_OFF, onRequestPost as postOneOff } from "@worker/api/log/one-off";
@@ -9,11 +8,14 @@ import { draftOf } from "@worker/lib/log-draft";
 import { askLogModel } from "@worker/lib/log-model";
 import { ASK_AGAIN, dayInWords, readOneOff, type LogContext } from "@worker/lib/log-plan";
 import { ModelOneOff, type ModelReply } from "@worker/lib/log-thread";
-import type { Logged } from "@/core";
-import { makeD1 } from "./helpers/d1";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
+import { Logged } from "@/core";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { freezeEachTestAt } from "@worker/test/helpers/clock";
+import { rows } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 import { makeHabit } from "@/core/__tests__/helpers/habit";
-import { readJson } from "./helpers/json";
 
 // A Friday.
 const TODAY = "2026-11-06";
@@ -21,9 +23,7 @@ const TOMORROW = "2026-11-07";
 const NEXT_SATURDAY = "2026-11-14";
 
 // 15:00 UTC is 10:00 in Toronto (EST).
-beforeEach(() => freezeDate(Date.parse(`${TODAY}T15:00:00Z`)));
-
-afterEach(() => jest.useRealTimers());
+freezeEachTestAt(TODAY, "15:00");
 
 const ctx: LogContext = { habits: [], today: TODAY, time: "10:00" };
 
@@ -132,12 +132,9 @@ test("the prompt and schema ask for a One-off resolved against today", async () 
 
 // API: draft, save and undo.
 
-type TestEnv = Env & { DB: ReturnType<typeof makeD1> };
-
-async function makeOneOffEnv(...replies: ModelReply[]): Promise<TestEnv> {
-  const env: TestEnv = {
+async function makeOneOffEnv(...replies: ModelReply[]) {
+  const env = {
     ...makeEnv(),
-    DB: makeD1(),
     AI: { run: () => Promise.resolve({ response: JSON.stringify(replies.shift() ?? {}) }) },
   };
 
@@ -148,28 +145,14 @@ async function makeOneOffEnv(...replies: ModelReply[]): Promise<TestEnv> {
   return env;
 }
 
-const post = (handler: typeof postOneOff, path: string, env: Env, body: Json) =>
-  handler({
-    env,
-    params: {},
-    request: apiRequest("POST", `https://x${path}`, { email: OWNER, body }),
-  });
-
 const undo = (env: Env, action: number) =>
-  postUndo({
-    env,
-    params: { id: String(action) },
-    request: apiRequest("POST", `https://x/api/log/${action}/undo`, { email: OWNER }),
-  });
+  call(postUndo, env, `POST /api/log/${action}/undo`, { params: { id: String(action) } });
 
-const oneOffs = async (env: TestEnv) =>
-  (
-    await env.DB.prepare(
-      "SELECT name, usual_when, kind, record, start_date, target_type, target_count, target_days, active FROM habits WHERE target_type = 'once'",
-    )
-      .bind()
-      .all<Record<string, SqlValue>>()
-  ).results;
+const oneOffs = (env: Env) =>
+  rows<Record<string, SqlValue>>(
+    env,
+    "SELECT name, usual_when, kind, record, start_date, target_type, target_count, target_days, active FROM habits WHERE target_type = 'once'",
+  );
 
 const portaging = {
   name: "Go portaging",
@@ -185,21 +168,21 @@ const portaging = {
 
 const PORTAGING = { name: "Go portaging", date: NEXT_SATURDAY, usual_when: "" };
 
-const save = (env: Env, oneOffBody: Json, email = OWNER) =>
-  postOneOff({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/log/one-off", {
-      email,
-      body: { text: "go portaging Saturday", one_off: oneOffBody },
-    }),
+const save = (env: Env, oneOffBody: Json) =>
+  call(postOneOff, env, "POST /api/log/one-off", {
+    body: { text: "go portaging Saturday", one_off: oneOffBody },
   });
+
+const Saved = z.object({ action: z.number() });
 
 test("POST /api/log/draft drafts a One-off and writes nothing", async () => {
   const env = await makeOneOffEnv(oneOff({ date: NEXT_SATURDAY }));
-  const res = await post(postDraft, "/api/log/draft", env, { text: "go portaging Saturday" });
 
-  assert.deepEqual(await readJson(res), {
+  const res = call(postDraft, env, "POST /api/log/draft", {
+    body: { text: "go portaging Saturday" },
+  });
+
+  assert.deepEqual(await expectJson(res), {
     type: "one-off",
     one_off: PORTAGING,
     text: "Go portaging on Saturday 14 Nov.",
@@ -210,10 +193,8 @@ test("POST /api/log/draft drafts a One-off and writes nothing", async () => {
 test("saving a One-off creates a once Habit and names its day on the receipt", async () => {
   const env = await makeOneOffEnv();
 
-  const res = await save(env, PORTAGING);
-  const reply = await readJson<Logged>(res);
+  const reply = await expectJson(save(env, PORTAGING), 200, Logged);
 
-  assert.equal(res.status, 200);
   assert.deepEqual(
     { type: reply.type, text: reply.text },
     { type: "logged", text: "Added Go portaging on Saturday 14 Nov." },
@@ -241,14 +222,16 @@ test.each([
   const env = await makeOneOffEnv();
   const res = await save(env, body);
 
-  assert.equal(res.status, 400);
-  assert.deepEqual(await readJson(res), { error: BAD_ONE_OFF });
+  assert.deepEqual(await expectJson(res, 400), { error: BAD_ONE_OFF });
   assert.deepEqual(await oneOffs(env), []);
 });
 
 test("saving a One-off without the sentence's text is refused", async () => {
   const env = await makeOneOffEnv();
-  const res = await post(postOneOff, "/api/log/one-off", env, { one_off: PORTAGING });
+
+  const res = await call(postOneOff, env, "POST /api/log/one-off", {
+    body: { one_off: PORTAGING },
+  });
 
   assert.equal(res.status, 400);
   assert.deepEqual(await oneOffs(env), []);
@@ -256,7 +239,11 @@ test("saving a One-off without the sentence's text is refused", async () => {
 
 test("a stranger can't save a One-off", async () => {
   const env = await makeOneOffEnv();
-  const res = await save(env, PORTAGING, STRANGER);
+
+  const res = await call(postOneOff, env, "POST /api/log/one-off", {
+    body: { text: "go portaging Saturday", one_off: PORTAGING },
+    email: STRANGER,
+  });
 
   assert.equal(res.status, 403);
   assert.deepEqual(await oneOffs(env), []);
@@ -264,7 +251,7 @@ test("a stranger can't save a One-off", async () => {
 
 test("Undo removes a saved One-off", async () => {
   const env = await makeOneOffEnv();
-  const { action } = await readJson<{ action: number }>(await save(env, PORTAGING));
+  const { action } = await expectJson(save(env, PORTAGING), 200, Saved);
 
   assert.equal((await undo(env, action)).status, 204);
   assert.deepEqual(await oneOffs(env), []);
@@ -272,7 +259,7 @@ test("Undo removes a saved One-off", async () => {
 
 test("Undo keeps a saved One-off that has a Reschedule", async () => {
   const env = await makeOneOffEnv();
-  const { action } = await readJson<{ action: number }>(await save(env, PORTAGING));
+  const { action } = await expectJson(save(env, PORTAGING), 200, Saved);
 
   await env.DB.exec(
     "INSERT INTO habit_reschedules (habit, from_date, to_date, cause) " +

@@ -19,3 +19,9 @@ export const freezeDate = (now: number) =>
       "clearTimeout",
     ],
   });
+
+/** Freezes every test in the suite at `utc` (such as "15:00", 10:00 in Toronto) on `day`. */
+export function freezeEachTestAt(day: string, utc: string) {
+  beforeEach(() => freezeDate(Date.parse(`${day}T${utc}:00Z`)));
+  afterEach(() => jest.useRealTimers());
+}

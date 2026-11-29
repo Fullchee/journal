@@ -7,57 +7,36 @@ import {
 } from "@worker/api/check-ins";
 import type { Env } from "@worker/lib/env";
 import { draftOf, patchForFields, SELF } from "@/core";
-import { withVanishingRows } from "./helpers/d1";
-import { apiRequest, makeEnv, OWNER, type RequestBody } from "./helpers/env";
+import { call } from "@worker/test/helpers/api";
+import { rows, withVanishingRows } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER, type RequestBody } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
-const STRANGER = "stranger@example.com";
+const createCheckIn = async (env: Env, body: RequestBody) =>
+  expectJson(call(onRequestPost, env, "POST /api/check-ins", { body }), 201);
 
-const get = (env: Env, email: string | null) =>
-  onRequestGet({
-    env,
-    params: {},
-    request: apiRequest("GET", "https://x/api/check-ins", { email }),
-  });
+const editCheckIn = async (env: Env, body: RequestBody) =>
+  expectJson(call(onRequestPatch, env, "PATCH /api/check-ins", { body }));
 
-const post = (env: Env, email: string | null, body: RequestBody) =>
-  onRequestPost({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/check-ins", { body, email }),
-  });
-
-const patch = (env: Env, email: string | null, body: RequestBody) =>
-  onRequestPatch({
-    env,
-    params: {},
-    request: apiRequest("PATCH", "https://x/api/check-ins", { body, email }),
-  });
-
-const remove = (env: Env, email: string | null, body: RequestBody) =>
-  onRequestDelete({
-    env,
-    params: {},
-    request: apiRequest("DELETE", "https://x/api/check-ins", { body, email }),
-  });
+const listed = async (env: Env) =>
+  (await expectJson(call(onRequestGet, env, "GET /api/check-ins"))).checkIns;
 
 test("the owner stores a Check-in and the server derives its zone", async () => {
   const env = makeEnv();
-  const created = await post(env, OWNER, { score: 3, note: "tired" });
-  assert.equal(created.status, 201);
-  const checkIn = await created.json();
+  const checkIn = await createCheckIn(env, { score: 3, note: "tired" });
   assert.equal(checkIn.zone, "Rain");
   assert.equal(checkIn.score, 3);
   assert.equal(checkIn.note, "tired");
 
-  const listed = await (await get(env, OWNER)).json();
-  assert.deepEqual(listed.checkIns, [checkIn]);
+  assert.deepEqual(await listed(env), [checkIn]);
 });
 
 test("GET lists Check-ins newest first", async () => {
   const env = makeEnv();
 
-  for (const score of [1, 5, 8]) await post(env, OWNER, { score });
-  const { checkIns } = await (await get(env, OWNER)).json();
+  for (const score of [1, 5, 8])
+    await call(onRequestPost, env, "POST /api/check-ins", { body: { score } });
+  const checkIns = await listed(env);
   assert.deepEqual(
     checkIns.map((c: { score: number }) => c.score),
     [8, 5, 1],
@@ -65,7 +44,7 @@ test("GET lists Check-ins newest first", async () => {
 });
 
 test("the note is optional and defaults to empty", async () => {
-  const checkIn = await (await post(makeEnv(), OWNER, { score: 7 })).json();
+  const checkIn = await createCheckIn(makeEnv(), { score: 7 });
   assert.equal(checkIn.note, "");
   assert.equal(checkIn.zone, "Sun");
 });
@@ -85,8 +64,8 @@ const invalid: [string, RequestBody][] = [
 for (const [name, body] of invalid) {
   test(`POST rejects ${name} and stores nothing`, async () => {
     const env = makeEnv();
-    assert.equal((await post(env, OWNER, body)).status, 400);
-    assert.deepEqual((await (await get(env, OWNER)).json()).checkIns, []);
+    assert.equal((await call(onRequestPost, env, "POST /api/check-ins", { body })).status, 400);
+    assert.deepEqual(await listed(env), []);
   });
 }
 
@@ -103,19 +82,29 @@ const zoneCases: [number, string][] = [
 
 for (const [score, zone] of zoneCases) {
   test(`score ${score} is in ${zone}`, async () => {
-    assert.equal((await (await post(makeEnv(), OWNER, { score })).json()).zone, zone);
+    assert.equal((await createCheckIn(makeEnv(), { score })).zone, zone);
   });
 }
 
 test("GET without the Access header is rejected", async () => {
-  assert.equal((await get(makeEnv(), null)).status, 401);
+  assert.equal(
+    (await call(onRequestGet, makeEnv(), "GET /api/check-ins", { email: null })).status,
+    401,
+  );
 });
 
 test("a non-owner can neither read nor write", async () => {
   const env = makeEnv();
-  assert.equal((await get(env, STRANGER)).status, 403);
-  assert.equal((await post(env, STRANGER, { score: 3 })).status, 403);
-  assert.deepEqual((await (await get(env, OWNER)).json()).checkIns, []);
+  assert.equal(
+    (await call(onRequestGet, env, "GET /api/check-ins", { email: STRANGER })).status,
+    403,
+  );
+  assert.equal(
+    (await call(onRequestPost, env, "POST /api/check-ins", { body: { score: 3 }, email: STRANGER }))
+      .status,
+    403,
+  );
+  assert.deepEqual(await listed(env), []);
 });
 
 // The test seed adds these Parts first, so their ids are fixed.
@@ -140,23 +129,22 @@ const DETAILS = {
 
 test("PATCH adds details to a Check-in without changing its score", async () => {
   const env = makeEnv();
-  const { id, score, checkedInAt } = await (await post(env, OWNER, { score: 2 })).json();
-  const res = await patch(env, OWNER, { id, ...DETAILS });
-  assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), {
+  const { id, score, checkedInAt } = await createCheckIn(env, { score: 2 });
+  const res = await call(onRequestPatch, env, "PATCH /api/check-ins", { body: { id, ...DETAILS } });
+  assert.deepEqual(await expectJson(res), {
     id,
     score,
     checkedInAt,
     zone: "Storm",
     ...DETAILS,
   });
-  const { checkIns } = await (await get(env, OWNER)).json();
+  const checkIns = await listed(env);
   assert.equal(checkIns[0].place, "work");
 });
 
 test("the home flow creates a Check-in, then adds only the details filled in", async () => {
   const env = makeEnv();
-  const created = await (await post(env, OWNER, { score: 6 })).json();
+  const created = await createCheckIn(env, { score: 6 });
   const draft = { ...draftOf(created), place: "Gym", feelings: ["Calm", "Proud"], low: 1 };
   const details = patchForFields(["time", "place", "low", "feelings"], created, draft);
 
@@ -167,107 +155,118 @@ test("the home flow creates a Check-in, then adds only the details filled in", a
     pleasantness: null,
     feelingEnergy: null,
   });
-  const saved = await (await patch(env, OWNER, { id: created.id, ...details })).json();
+  const saved = await editCheckIn(env, { id: created.id, ...details });
   assert.deepEqual(saved, { ...created, place: "Gym", low: 1, thought: "Calm, Proud" });
 });
 
 test("the note form saves who is in control and the parts present with the note", async () => {
   const env = makeEnv();
-  const created = await (await post(env, OWNER, { score: 3 })).json();
+  const created = await createCheckIn(env, { score: 3 });
   const draft = { ...draftOf(created), inControl: SELF, parts: [DOER, INSPECTOR], note: "calm" };
   const details = patchForFields(["note"], created, draft);
-  const saved = await (await patch(env, OWNER, { id: created.id, ...details })).json();
+  const saved = await editCheckIn(env, { id: created.id, ...details });
   assert.deepEqual([saved.inControl, saved.parts, saved.note], [SELF, [DOER, INSPECTOR], "calm"]);
 });
 
 test("a Check-in names each Part by id and shows its current name", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3 })).json();
-  await patch(env, OWNER, {
-    id,
-    inControl: { id: WOLF.id, name: "stale" },
-    parts: [{ id: DOER.id, name: "stale" }],
+  const { id } = await createCheckIn(env, { score: 3 });
+  await call(onRequestPatch, env, "PATCH /api/check-ins", {
+    body: {
+      id,
+      inControl: { id: WOLF.id, name: "stale" },
+      parts: [{ id: DOER.id, name: "stale" }],
+    },
   });
-  const saved = await (await patch(env, OWNER, { id, note: "x" })).json();
+  const saved = await editCheckIn(env, { id, note: "x" });
   assert.deepEqual([saved.inControl, saved.parts], [WOLF, [DOER]]);
 });
 
 test("the Part in control is not listed again as present", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3 })).json();
+  const { id } = await createCheckIn(env, { score: 3 });
 
-  const saved = await (
-    await patch(env, OWNER, { id, inControl: DOER, parts: [DOER, SKEPTIC] })
-  ).json();
+  const saved = await editCheckIn(env, { id, inControl: DOER, parts: [DOER, SKEPTIC] });
 
   assert.deepEqual([saved.inControl, saved.parts], [DOER, [SKEPTIC]]);
 });
 
 test("a Part in control keeps its place when only the Parts present change", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3 })).json();
-  await patch(env, OWNER, { id, inControl: WOLF, parts: [DOER] });
-  const saved = await (await patch(env, OWNER, { id, parts: [SKEPTIC, INSPECTOR] })).json();
+  const { id } = await createCheckIn(env, { score: 3 });
+  await call(onRequestPatch, env, "PATCH /api/check-ins", {
+    body: { id, inControl: WOLF, parts: [DOER] },
+  });
+  const saved = await editCheckIn(env, { id, parts: [SKEPTIC, INSPECTOR] });
   assert.deepEqual([saved.inControl, saved.parts], [WOLF, [SKEPTIC, INSPECTOR]]);
 });
 
 test("Self or no answer replaces the Part in control", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3 })).json();
-  await patch(env, OWNER, { id, inControl: WOLF, parts: [DOER] });
-  const self = await (await patch(env, OWNER, { id, inControl: SELF })).json();
+  const { id } = await createCheckIn(env, { score: 3 });
+  await call(onRequestPatch, env, "PATCH /api/check-ins", {
+    body: { id, inControl: WOLF, parts: [DOER] },
+  });
+  const self = await editCheckIn(env, { id, inControl: SELF });
   assert.deepEqual([self.inControl, self.parts], [SELF, [DOER]]);
-  const cleared = await (await patch(env, OWNER, { id, inControl: null, parts: [] })).json();
+  const cleared = await editCheckIn(env, { id, inControl: null, parts: [] });
   assert.deepEqual([cleared.inControl, cleared.parts], [null, []]);
 });
 
 test("a Part that no longer exists is skipped", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3 })).json();
+  const { id } = await createCheckIn(env, { score: 3 });
 
-  const res = await patch(env, OWNER, {
-    id,
-    inControl: { id: 999, name: "Gone" },
-    parts: [DOER, { id: 998, name: "Gone" }],
+  const res = await call(onRequestPatch, env, "PATCH /api/check-ins", {
+    body: {
+      id,
+      inControl: { id: 999, name: "Gone" },
+      parts: [DOER, { id: 998, name: "Gone" }],
+    },
   });
 
-  assert.equal(res.status, 200);
-  const saved = await res.json();
+  const saved = await expectJson(res);
   assert.deepEqual([saved.inControl, saved.parts], [null, [DOER]]);
 });
 
 test("PATCH refuses a Part named by text", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3 })).json();
-  assert.equal((await patch(env, OWNER, { id, parts: "Doer" })).status, 400);
-  assert.equal((await patch(env, OWNER, { id, inControl: "Doer" })).status, 400);
+  const { id } = await createCheckIn(env, { score: 3 });
+  assert.equal(
+    (await call(onRequestPatch, env, "PATCH /api/check-ins", { body: { id, parts: "Doer" } }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await call(onRequestPatch, env, "PATCH /api/check-ins", { body: { id, inControl: "Doer" } }))
+      .status,
+    400,
+  );
 });
 
 test("PATCH saves None (0) and A lot (2) in each of Tense, Low and Tired", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 5 })).json();
-  const res = await (await patch(env, OWNER, { id, tense: 0, low: 2, tired: 0 })).json();
+  const { id } = await createCheckIn(env, { score: 5 });
+  const res = await editCheckIn(env, { id, tense: 0, low: 2, tired: 0 });
   assert.deepEqual([res.tense, res.low, res.tired], [0, 2, 0]);
 });
 
 test("PATCH saves the How I felt quadrant and clears it with null", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 5 })).json();
+  const { id } = await createCheckIn(env, { score: 5 });
 
-  const saved = await (
-    await patch(env, OWNER, { id, pleasantness: "Pleasant", feelingEnergy: "Low" })
-  ).json();
+  const saved = await editCheckIn(env, { id, pleasantness: "Pleasant", feelingEnergy: "Low" });
 
   assert.deepEqual([saved.pleasantness, saved.feelingEnergy], ["Pleasant", "Low"]);
-  const cleared = await (await patch(env, OWNER, { id, pleasantness: null })).json();
+  const cleared = await editCheckIn(env, { id, pleasantness: null });
   assert.deepEqual([cleared.pleasantness, cleared.feelingEnergy], [null, "Low"]);
 });
 
 test("PATCH changes only the fields sent", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 5 })).json();
-  await patch(env, OWNER, { id, ...DETAILS });
-  const edited = await (await patch(env, OWNER, { id, place: "home" })).json();
+  const { id } = await createCheckIn(env, { score: 5 });
+  await call(onRequestPatch, env, "PATCH /api/check-ins", { body: { id, ...DETAILS } });
+  const edited = await editCheckIn(env, { id, place: "home" });
   assert.deepEqual(
     [edited.place, edited.note, edited.thought, edited.tense],
     ["home", "rough", "I'm behind", 2],
@@ -276,77 +275,89 @@ test("PATCH changes only the fields sent", async () => {
 
 test("PATCH clears a field sent empty or null", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 5 })).json();
-  await patch(env, OWNER, { id, ...DETAILS });
+  const { id } = await createCheckIn(env, { score: 5 });
+  await call(onRequestPatch, env, "PATCH /api/check-ins", { body: { id, ...DETAILS } });
 
-  const cleared = await (
-    await patch(env, OWNER, { id, note: "", tense: null, tired: null })
-  ).json();
+  const cleared = await editCheckIn(env, { id, note: "", tense: null, tired: null });
 
   assert.deepEqual([cleared.note, cleared.tense, cleared.low, cleared.tired], ["", null, 1, null]);
 });
 
 test("PATCH changes the score and re-derives the zone", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 2 })).json();
-  const moved = await (await patch(env, OWNER, { id, score: 7 })).json();
+  const { id } = await createCheckIn(env, { score: 2 });
+  const moved = await editCheckIn(env, { id, score: 7 });
   assert.deepEqual([moved.score, moved.zone], [7, "Sun"]);
 });
 
 test("PATCH moves a Check-in to the sent time", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 5 })).json();
+  const { id } = await createCheckIn(env, { score: 5 });
 
-  const moved = await (
-    await patch(env, OWNER, { id, checkedInAt: "2026-11-03T14:30:00-05:00" })
-  ).json();
+  const moved = await editCheckIn(env, { id, checkedInAt: "2026-11-03T14:30:00-05:00" });
 
   assert.equal(moved.checkedInAt, "2026-11-03T19:30:00.000Z");
 });
 
 test("PATCH without a time keeps the Check-in's timestamp", async () => {
   const env = makeEnv();
-  const { id, checkedInAt } = await (await post(env, OWNER, { score: 5 })).json();
-  assert.equal((await (await patch(env, OWNER, { id })).json()).checkedInAt, checkedInAt);
+  const { id, checkedInAt } = await createCheckIn(env, { score: 5 });
+  assert.equal((await editCheckIn(env, { id })).checkedInAt, checkedInAt);
 });
 
 test("PATCH on a missing Check-in is not found", async () => {
-  assert.equal((await patch(makeEnv(), OWNER, { id: 99 })).status, 404);
+  assert.equal(
+    (await call(onRequestPatch, makeEnv(), "PATCH /api/check-ins", { body: { id: 99 } })).status,
+    404,
+  );
 });
 
 const CLIENT_ID = "0b6f5d1e-6c2a-4c1e-9d55-2f1f4b2d7a10";
 
 test("a replayed POST with the same clientId returns the saved Check-in instead of a second one", async () => {
   const env = makeEnv();
-  const first = await post(env, OWNER, { score: 3, note: "tired", clientId: CLIENT_ID });
-  const replay = await post(env, OWNER, { score: 3, note: "tired", clientId: CLIENT_ID });
 
-  assert.equal(first.status, 201);
-  assert.equal(replay.status, 200);
-  const saved = await first.json();
-  assert.deepEqual(await replay.json(), saved);
-  assert.deepEqual((await (await get(env, OWNER)).json()).checkIns, [saved]);
+  const first = await call(onRequestPost, env, "POST /api/check-ins", {
+    body: { score: 3, note: "tired", clientId: CLIENT_ID },
+  });
+
+  const replay = await call(onRequestPost, env, "POST /api/check-ins", {
+    body: { score: 3, note: "tired", clientId: CLIENT_ID },
+  });
+
+  const saved = await expectJson(first, 201);
+  assert.deepEqual(await expectJson(replay), saved);
+  assert.deepEqual(await listed(env), [saved]);
 });
 
 test("POSTs without a clientId each save a Check-in", async () => {
   const env = makeEnv();
-  await post(env, OWNER, { score: 3 });
-  await post(env, OWNER, { score: 3 });
+  await call(onRequestPost, env, "POST /api/check-ins", { body: { score: 3 } });
+  await call(onRequestPost, env, "POST /api/check-ins", { body: { score: 3 } });
 
-  assert.equal((await (await get(env, OWNER)).json()).checkIns.length, 2);
+  assert.equal((await listed(env)).length, 2);
 });
 
 test("PATCH finds a Check-in by the clientId it was created with", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3, clientId: CLIENT_ID })).json();
-  const patched = await patch(env, OWNER, { clientId: CLIENT_ID, place: "home" });
+  const { id } = await createCheckIn(env, { score: 3, clientId: CLIENT_ID });
 
-  assert.equal(patched.status, 200);
-  assert.deepEqual({ id: (await patched.json()).id, place: "home" }, { id, place: "home" });
+  const patched = await call(onRequestPatch, env, "PATCH /api/check-ins", {
+    body: { clientId: CLIENT_ID, place: "home" },
+  });
+
+  assert.deepEqual({ id: (await expectJson(patched)).id, place: "home" }, { id, place: "home" });
 });
 
 test("PATCH by a clientId no Check-in has is not found", async () => {
-  assert.equal((await patch(makeEnv(), OWNER, { clientId: CLIENT_ID, place: "home" })).status, 404);
+  assert.equal(
+    (
+      await call(onRequestPatch, makeEnv(), "PATCH /api/check-ins", {
+        body: { clientId: CLIENT_ID, place: "home" },
+      })
+    ).status,
+    404,
+  );
 });
 
 const invalidDetails: [string, RequestBody][] = [
@@ -370,23 +381,34 @@ const invalidDetails: [string, RequestBody][] = [
 for (const [name, body] of invalidDetails) {
   test(`PATCH rejects ${name}`, async () => {
     const env = makeEnv();
-    await post(env, OWNER, { score: 4 });
-    assert.equal((await patch(env, OWNER, body)).status, 400);
+    await call(onRequestPost, env, "POST /api/check-ins", { body: { score: 4 } });
+    assert.equal((await call(onRequestPatch, env, "PATCH /api/check-ins", { body })).status, 400);
   });
 }
 
 test("a non-owner cannot add details", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 4 })).json();
-  assert.equal((await patch(env, STRANGER, { id, ...DETAILS })).status, 403);
+  const { id } = await createCheckIn(env, { score: 4 });
+  assert.equal(
+    (
+      await call(onRequestPatch, env, "PATCH /api/check-ins", {
+        body: { id, ...DETAILS },
+        email: STRANGER,
+      })
+    ).status,
+    403,
+  );
 });
 
 test("DELETE removes only that Check-in", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 2 })).json();
-  await post(env, OWNER, { score: 6 });
-  assert.equal((await remove(env, OWNER, { id })).status, 204);
-  const { checkIns } = await (await get(env, OWNER)).json();
+  const { id } = await createCheckIn(env, { score: 2 });
+  await call(onRequestPost, env, "POST /api/check-ins", { body: { score: 6 } });
+  assert.equal(
+    (await call(onRequestDelete, env, "DELETE /api/check-ins", { body: { id } })).status,
+    204,
+  );
+  const checkIns = await listed(env);
   assert.deepEqual(
     checkIns.map((c: { score: number }) => c.score),
     [6],
@@ -395,19 +417,25 @@ test("DELETE removes only that Check-in", async () => {
 
 test("DELETE removes a Check-in that names Parts, and its links", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 2 })).json();
-  await patch(env, OWNER, { id, inControl: WOLF, parts: [DOER] });
-  assert.equal((await remove(env, OWNER, { id })).status, 204);
+  const { id } = await createCheckIn(env, { score: 2 });
+  await call(onRequestPatch, env, "PATCH /api/check-ins", {
+    body: { id, inControl: WOLF, parts: [DOER] },
+  });
+  assert.equal(
+    (await call(onRequestDelete, env, "DELETE /api/check-ins", { body: { id } })).status,
+    204,
+  );
 
-  const { results } = await env.DB.prepare("SELECT count(*) AS n FROM check_in_parts")
-    .bind()
-    .all<{ n: number }>();
+  const [links] = await rows<{ n: number }>(env, "SELECT count(*) AS n FROM check_in_parts");
 
-  assert.equal(results[0]?.n, 0);
+  assert.equal(links?.n, 0);
 });
 
 test("DELETE on a missing Check-in is not found", async () => {
-  assert.equal((await remove(makeEnv(), OWNER, { id: 99 })).status, 404);
+  assert.equal(
+    (await call(onRequestDelete, makeEnv(), "DELETE /api/check-ins", { body: { id: 99 } })).status,
+    404,
+  );
 });
 
 const badIds: [string, RequestBody][] = [
@@ -418,27 +446,41 @@ const badIds: [string, RequestBody][] = [
 
 for (const [name, body] of badIds) {
   test(`DELETE rejects ${name}`, async () => {
-    assert.equal((await remove(makeEnv(), OWNER, body)).status, 400);
+    assert.equal(
+      (await call(onRequestDelete, makeEnv(), "DELETE /api/check-ins", { body })).status,
+      400,
+    );
   });
 }
 
 test("a non-owner cannot delete a Check-in", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3 })).json();
-  assert.equal((await remove(env, STRANGER, { id })).status, 403);
-  assert.equal((await (await get(env, OWNER)).json()).checkIns.length, 1);
+  const { id } = await createCheckIn(env, { score: 3 });
+  assert.equal(
+    (await call(onRequestDelete, env, "DELETE /api/check-ins", { body: { id }, email: STRANGER }))
+      .status,
+    403,
+  );
+  assert.equal((await listed(env)).length, 1);
 });
 
 const READ_BACK = /SELECT[\s\S]*FROM check_ins/;
 
 test("a PATCH is not found when the Check-in vanishes before the read back", async () => {
   const env = makeEnv();
-  const { id } = await (await post(env, OWNER, { score: 3 })).json();
+  const { id } = await createCheckIn(env, { score: 3 });
 
-  const res = await patch({ ...env, DB: withVanishingRows(env.DB, READ_BACK, 2) }, OWNER, {
-    id,
-    note: "gone",
-  });
+  const res = await call(
+    onRequestPatch,
+    { ...env, DB: withVanishingRows(env.DB, READ_BACK, 2) },
+    "PATCH /api/check-ins",
+    {
+      body: {
+        id,
+        note: "gone",
+      },
+    },
+  );
 
   assert.equal(res.status, 404);
 });
@@ -447,20 +489,34 @@ test("a POST fails when the inserted Check-in cannot be read back", async () => 
   const env = makeEnv();
 
   await assert.rejects(
-    post({ ...env, DB: withVanishingRows(env.DB, READ_BACK) }, OWNER, { score: 3 }),
+    call(
+      onRequestPost,
+      { ...env, DB: withVanishingRows(env.DB, READ_BACK) },
+      "POST /api/check-ins",
+      { body: { score: 3 } },
+    ),
     /inserted Check-in was not found/,
   );
 });
 
 test("a replayed POST fails when its saved Check-in cannot be read back", async () => {
   const env = makeEnv();
-  await post(env, OWNER, { score: 3, clientId: CLIENT_ID });
+  await call(onRequestPost, env, "POST /api/check-ins", {
+    body: { score: 3, clientId: CLIENT_ID },
+  });
 
   await assert.rejects(
-    post({ ...env, DB: withVanishingRows(env.DB, READ_BACK) }, OWNER, {
-      score: 3,
-      clientId: CLIENT_ID,
-    }),
+    call(
+      onRequestPost,
+      { ...env, DB: withVanishingRows(env.DB, READ_BACK) },
+      "POST /api/check-ins",
+      {
+        body: {
+          score: 3,
+          clientId: CLIENT_ID,
+        },
+      },
+    ),
     /client_id conflict found no saved Check-in/,
   );
 });

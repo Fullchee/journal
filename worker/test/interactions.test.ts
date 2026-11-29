@@ -2,59 +2,44 @@ import assert from "node:assert/strict";
 import * as connections from "@worker/api/connections";
 import * as interactions from "@worker/api/interactions";
 import type { Env, Json } from "@worker/lib/env";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
+import { ConnectionsBody } from "@/core";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
-type Handler = typeof connections.onRequestGet;
+const Created = z.object({ id: z.number() });
 
-interface Sent {
-  path: string;
-  method: string;
-  body?: Json;
-  email?: string;
-}
+const addPerson = async (env: Env, name: string) =>
+  (
+    await expectJson(
+      call(connections.onRequestPost, env, "POST /api/connections", { body: { name } }),
+      201,
+      Created,
+    )
+  ).id;
 
-const sendAs = (handler: Handler, env: Env, { path, method, body, email = OWNER }: Sent) => {
-  const [, id] = /\/(\d+)$/.exec(path) ?? [];
-
-  return handler({
-    env,
-    params: id === undefined ? {} : { id: [id] },
-    request: apiRequest(method, `https://x${path}`, { email, body }),
-  });
-};
-
-/** `request` is such as "PATCH /api/interactions/7". */
-const send = (handler: Handler, env: Env, request: string, body?: Json) => {
-  const [method = "GET", path = ""] = request.split(" ", 2);
-
-  return sendAs(handler, env, { path, method, ...(body !== undefined && { body }) });
-};
-
-const addPerson = async (env: Env, name: string): Promise<number> =>
-  (await (await send(connections.onRequestPost, env, "POST /api/connections", { name })).json()).id;
-
-const log = (env: Env, body: Json, email = OWNER) =>
-  sendAs(interactions.onRequestPost, env, {
-    path: "/api/interactions",
-    method: "POST",
-    body,
-    email,
-  });
-
-const logged = async (env: Env, body: Json): Promise<number> =>
-  (await (await log(env, body)).json()).id;
+const logged = async (env: Env, body: Json) =>
+  (
+    await expectJson(
+      call(interactions.onRequestPost, env, "POST /api/interactions", { body }),
+      201,
+      Created,
+    )
+  ).id;
 
 const detail = async (env: Env, id: number) =>
-  (await (await send(connections.onRequestGet, env, `GET /api/connections/${id}`)).json()).item;
+  (await expectJson(call(connections.onRequestGet, env, `GET /api/connections/${id}`))).item;
 
 const lastContacted = async (env: Env) =>
   Object.fromEntries(
     (
-      await (await send(connections.onRequestGet, env, "GET /api/connections")).json()
-    ).connections.map((c: { name: string; lastContactedOn: string | null }) => [
-      c.name,
-      c.lastContactedOn,
-    ]),
+      await expectJson(
+        call(connections.onRequestGet, env, "GET /api/connections"),
+        200,
+        ConnectionsBody,
+      )
+    ).connections.map((c) => [c.name, c.lastContactedOn]),
   );
 
 async function twoPeople() {
@@ -66,12 +51,14 @@ async function twoPeople() {
 test("one Interaction with two people shows on both Connection pages and updates both last contacted days", async () => {
   const { env, sam, ana } = await twoPeople();
 
-  const created = await log(env, {
-    day: "2026-11-06",
-    kind: "in-person",
-    note: "Mahjong",
-    minutes: 120,
-    connectionIds: [sam, ana],
+  const created = await call(interactions.onRequestPost, env, "POST /api/interactions", {
+    body: {
+      day: "2026-11-06",
+      kind: "in-person",
+      note: "Mahjong",
+      minutes: 120,
+      connectionIds: [sam, ana],
+    },
   });
 
   assert.equal(created.status, 201);
@@ -121,7 +108,7 @@ test("deleting the newest Interaction moves last contacted back to the previous 
   await logged(env, { day: "2026-11-01", kind: "call", connectionIds: [sam] });
   const newest = await logged(env, { day: "2026-11-06", kind: "message", connectionIds: [sam] });
 
-  const deleted = await send(
+  const deleted = await call(
     interactions.onRequestDelete,
     env,
     `DELETE /api/interactions/${newest}`,
@@ -141,11 +128,13 @@ test("editing an Interaction saves its day, kind, note and minutes", async () =>
     connectionIds: [sam],
   });
 
-  const edited = await send(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {
-    day: "2026-11-05",
-    kind: "in-person",
-    note: "coffee",
-    minutes: 45,
+  const edited = await call(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {
+    body: {
+      day: "2026-11-05",
+      kind: "in-person",
+      note: "coffee",
+      minutes: 45,
+    },
   });
 
   assert.equal(edited.status, 200);
@@ -165,8 +154,10 @@ test("an edit can change who was there", async () => {
   const { env, sam, ana } = await twoPeople();
   const id = await logged(env, { day: "2026-11-06", kind: "call", connectionIds: [sam] });
 
-  await send(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {
-    connectionIds: [ana],
+  await call(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {
+    body: {
+      connectionIds: [ana],
+    },
   });
 
   assert.deepEqual(await lastContacted(env), { Ana: "2026-11-06", Sam: null });
@@ -182,7 +173,10 @@ for (const [name, body] of [
   test(`logging an Interaction rejects ${name}`, async () => {
     const { env } = await twoPeople();
 
-    assert.equal((await log(env, body)).status, 400);
+    assert.equal(
+      (await call(interactions.onRequestPost, env, "POST /api/interactions", { body })).status,
+      400,
+    );
   });
 
 test("an edit that leaves minutes on a call is rejected", async () => {
@@ -195,8 +189,10 @@ test("an edit that leaves minutes on a call is rejected", async () => {
     connectionIds: [sam],
   });
 
-  const edited = await send(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {
-    kind: "call",
+  const edited = await call(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {
+    body: {
+      kind: "call",
+    },
   });
 
   assert.equal(edited.status, 400);
@@ -206,7 +202,11 @@ test("logging an Interaction with someone unknown is not found and saves nothing
   const { env, sam } = await twoPeople();
 
   assert.equal(
-    (await log(env, { day: "2026-11-06", kind: "call", connectionIds: [sam, 99] })).status,
+    (
+      await call(interactions.onRequestPost, env, "POST /api/interactions", {
+        body: { day: "2026-11-06", kind: "call", connectionIds: [sam, 99] },
+      })
+    ).status,
     404,
   );
   assert.deepEqual(await lastContacted(env), { Ana: null, Sam: null });
@@ -222,8 +222,11 @@ test("a replayed reach-out with the same requestId logs one Interaction", async 
     requestId: "6f1c2e0a-8b4d-4f7e-a1c3-9d2e5b7f0a41",
   };
 
-  await log(env, body);
-  const replay = await log(env, body);
+  await call(interactions.onRequestPost, env, "POST /api/interactions", { body });
+
+  const replay = await call(interactions.onRequestPost, env, "POST /api/interactions", {
+    body,
+  });
 
   assert.equal(replay.status, 200);
   assert.equal((await detail(env, sam)).interactions.length, 1);
@@ -233,20 +236,23 @@ test("editing or deleting an Interaction that doesn't exist is not found", async
   const env = makeEnv();
 
   assert.equal(
-    (await send(interactions.onRequestPatch, env, "PATCH /api/interactions/9", { note: "x" }))
-      .status,
+    (
+      await call(interactions.onRequestPatch, env, "PATCH /api/interactions/9", {
+        body: { note: "x" },
+      })
+    ).status,
     404,
   );
   assert.equal(
-    (await send(interactions.onRequestDelete, env, "DELETE /api/interactions/9")).status,
+    (await call(interactions.onRequestDelete, env, "DELETE /api/interactions/9")).status,
     404,
   );
   assert.equal(
-    (await send(interactions.onRequestDelete, env, "DELETE /api/interactions")).status,
+    (await call(interactions.onRequestDelete, env, "DELETE /api/interactions")).status,
     404,
   );
   assert.equal(
-    (await send(interactions.onRequestPost, env, "POST /api/interactions/9", {})).status,
+    (await call(interactions.onRequestPost, env, "POST /api/interactions/9", { body: {} })).status,
     404,
   );
 });
@@ -256,7 +262,8 @@ test("an empty edit is rejected", async () => {
   const id = await logged(env, { day: "2026-11-06", kind: "call", connectionIds: [sam] });
 
   assert.equal(
-    (await send(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {})).status,
+    (await call(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, { body: {} }))
+      .status,
     400,
   );
 });
@@ -265,7 +272,12 @@ test("strangers can't log Interactions", async () => {
   const { env, sam } = await twoPeople();
 
   assert.equal(
-    (await log(env, { day: "2026-11-06", kind: "call", connectionIds: [sam] }, STRANGER)).status,
+    (
+      await call(interactions.onRequestPost, env, "POST /api/interactions", {
+        body: { day: "2026-11-06", kind: "call", connectionIds: [sam] },
+        email: STRANGER,
+      })
+    ).status,
     403,
   );
 });
@@ -279,9 +291,9 @@ test("search finds people by an Interaction's note and shows it", async () => {
     connectionIds: [sam, ana],
   });
 
-  const { found } = await (
-    await send(connections.onRequestGet, env, "GET /api/connections?q=taiwan")
-  ).json();
+  const { found } = await expectJson(
+    call(connections.onRequestGet, env, "GET /api/connections?q=taiwan"),
+  );
 
   assert.deepEqual(found, [
     { id: ana, name: "Ana", match: "Went to Taiwan" },
@@ -294,7 +306,7 @@ test("deleting a person drops the Interactions only they were in and keeps share
   const samOnly = await logged(env, { day: "2026-11-01", kind: "call", connectionIds: [sam] });
   await logged(env, { day: "2026-11-06", kind: "in-person", connectionIds: [sam, ana] });
 
-  await send(connections.onRequestDelete, env, `DELETE /api/connections/${sam}`);
+  await call(connections.onRequestDelete, env, `DELETE /api/connections/${sam}`);
 
   const shown = (await detail(env, ana)).interactions;
   assert.deepEqual(
@@ -303,8 +315,10 @@ test("deleting a person drops the Interactions only they were in and keeps share
   );
   assert.equal(
     (
-      await send(interactions.onRequestPatch, env, `PATCH /api/interactions/${samOnly}`, {
-        note: "x",
+      await call(interactions.onRequestPatch, env, `PATCH /api/interactions/${samOnly}`, {
+        body: {
+          note: "x",
+        },
       })
     ).status,
     404,
@@ -314,15 +328,19 @@ test("deleting a person drops the Interactions only they were in and keeps share
 test("a follow-up goes on its own line after each person's follow-ups", async () => {
   const { env, sam, ana } = await twoPeople();
 
-  await send(connections.onRequestPatch, env, `PATCH /api/connections/${sam}`, {
-    followUps: "- Her new job\n",
+  await call(connections.onRequestPatch, env, `PATCH /api/connections/${sam}`, {
+    body: {
+      followUps: "- Her new job\n",
+    },
   });
 
-  const created = await log(env, {
-    day: "2026-11-06",
-    kind: "message",
-    connectionIds: [sam, ana],
-    followUp: " Ask about the Taiwan photos ",
+  const created = await call(interactions.onRequestPost, env, "POST /api/interactions", {
+    body: {
+      day: "2026-11-06",
+      kind: "message",
+      connectionIds: [sam, ana],
+      followUp: " Ask about the Taiwan photos ",
+    },
   });
 
   assert.equal(created.status, 201);
@@ -333,14 +351,18 @@ test("a follow-up goes on its own line after each person's follow-ups", async ()
 test("a blank follow-up leaves follow-ups alone, and a multi-line one is refused", async () => {
   const { env, sam } = await twoPeople();
 
-  await log(env, { day: "2026-11-06", kind: "call", connectionIds: [sam], followUp: "  " });
+  await call(interactions.onRequestPost, env, "POST /api/interactions", {
+    body: { day: "2026-11-06", kind: "call", connectionIds: [sam], followUp: "  " },
+  });
   assert.equal((await detail(env, sam)).followUps, "");
 
-  const refused = await log(env, {
-    day: "2026-11-06",
-    kind: "call",
-    connectionIds: [sam],
-    followUp: "a\nb",
+  const refused = await call(interactions.onRequestPost, env, "POST /api/interactions", {
+    body: {
+      day: "2026-11-06",
+      kind: "call",
+      connectionIds: [sam],
+      followUp: "a\nb",
+    },
   });
 
   assert.equal(refused.status, 400);
@@ -350,8 +372,10 @@ test("an edit that points at someone unknown is not found", async () => {
   const { env, sam } = await twoPeople();
   const id = await logged(env, { day: "2026-11-06", kind: "call", connectionIds: [sam] });
 
-  const edited = await send(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {
-    connectionIds: [99],
+  const edited = await call(interactions.onRequestPatch, env, `PATCH /api/interactions/${id}`, {
+    body: {
+      connectionIds: [99],
+    },
   });
 
   assert.equal(edited.status, 404);
@@ -364,12 +388,11 @@ test("a stranger, a missing id and an id that is not a number are refused on eve
     const method = handler === interactions.onRequestPatch ? "PATCH" : "DELETE";
 
     const results = await Promise.all([
-      sendAs(handler, env, { path: "/api/interactions/1", method, email: STRANGER, body: {} }),
-      sendAs(handler, env, { path: "/api/interactions", method, body: {} }),
-      handler({
-        env,
+      call(handler, env, `${method} /api/interactions/1`, { body: {}, email: STRANGER }),
+      call(handler, env, `${method} /api/interactions`, { body: {} }),
+      call(handler, env, `${method} /api/interactions/abc`, {
+        body: {},
         params: { id: ["abc"] },
-        request: apiRequest(method, "https://x/api/interactions/abc", { email: OWNER, body: {} }),
       }),
     ]);
 

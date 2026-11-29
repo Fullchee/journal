@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { sentText, urlOf } from "./helpers/fetch";
+import { sentText, urlOf } from "@worker/test/helpers/fetch";
 import {
   createEvent,
   listBusy,

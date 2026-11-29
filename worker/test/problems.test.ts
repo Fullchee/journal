@@ -5,34 +5,17 @@ import {
 } from "@worker/api/check-ins";
 import { onRequestPost as postHabit } from "@worker/api/habits";
 import { onRequestGet as search } from "@worker/api/search";
-import type { Env, Json, PagesContext } from "@worker/lib/env";
-import type { CheckIn, Habit } from "@/core";
-import { apiRequest, makeEnv, OWNER } from "./helpers/env";
-import { readJson } from "./helpers/json";
+import type { Env } from "@worker/lib/env";
+import { CheckIn, Habit } from "@/core";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { sql } from "@worker/test/helpers/d1";
+import { makeEnv } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
-interface CheckInBody {
-  id: number;
-}
+const CreatedCheckIn = z.object({ id: z.number() });
 
-interface SearchBody {
-  habits: Habit[];
-  checkIns: CheckIn[];
-}
-
-// eslint-disable-next-line max-params -- a test helper mirrors the handler call it wraps; grouping its arguments only adds noise
-const send = (
-  handler: (context: PagesContext) => Promise<Response>,
-  env: Env,
-  email: string,
-  method: string,
-  body?: Json,
-  url = "https://x/api",
-) =>
-  handler({
-    env,
-    params: {},
-    request: apiRequest(method, url, { body, email }),
-  });
+const SearchBody = z.object({ habits: z.array(Habit), checkIns: z.array(CheckIn) });
 
 const HYPERFOCUS = {
   type: "habit",
@@ -43,18 +26,17 @@ const HYPERFOCUS = {
 };
 
 const findAll = async (env: Env, qs: string) =>
-  readJson<SearchBody>(
-    await send(search, env, OWNER, "GET", undefined, `https://x/api/search?${qs}`),
-  );
+  expectJson(call(search, env, `GET /api/search?${qs}`), 200, SearchBody);
+
+const checkIn = async (env: Env, body: { score: number; note?: string }) =>
+  expectJson(call(postCheckIn, env, "POST /api/check-ins", { body }), 201, CreatedCheckIn);
 
 test("search by text matches Check-in notes and habit descriptions", async () => {
   const env = makeEnv();
 
-  const ci = await readJson<CheckInBody>(
-    await send(postCheckIn, env, OWNER, "POST", { score: 2, note: "stuck building dashboard" }),
-  );
+  const ci = await checkIn(env, { score: 2, note: "stuck building dashboard" });
 
-  await send(postHabit, env, OWNER, "POST", HYPERFOCUS);
+  await call(postHabit, env, "POST /api/habits", { body: HYPERFOCUS });
 
   assert.deepEqual(
     (await findAll(env, "q=dashboard")).checkIns.map((c) => c.id),
@@ -72,7 +54,7 @@ const HABIT_QUERIES: [string, string, string[]][] = [
 for (const [id, q, names] of HABIT_QUERIES) {
   test(`search filters habits by text: ${id}`, async () => {
     const env = makeEnv();
-    await send(postHabit, env, OWNER, "POST", HYPERFOCUS);
+    await call(postHabit, env, "POST /api/habits", { body: HYPERFOCUS });
     const { habits } = await findAll(env, new URLSearchParams({ q }).toString());
     assert.deepEqual(
       habits.map((h) => h.name),
@@ -83,7 +65,7 @@ for (const [id, q, names] of HABIT_QUERIES) {
 
 test("search matches non-ASCII letters only in the same case", async () => {
   const env = makeEnv();
-  await send(postHabit, env, OWNER, "POST", { ...HYPERFOCUS, name: "École run" });
+  await call(postHabit, env, "POST /api/habits", { body: { ...HYPERFOCUS, name: "École run" } });
   const { habits } = await findAll(env, new URLSearchParams({ q: "école" }).toString());
   assert.deepEqual(habits, []);
 });
@@ -91,11 +73,9 @@ test("search matches non-ASCII letters only in the same case", async () => {
 test("search returns a Check-in with its Tense and Low amounts", async () => {
   const env = makeEnv();
 
-  const ci = await readJson<CheckInBody>(
-    await send(postCheckIn, env, OWNER, "POST", { score: 4, note: "edgy" }),
-  );
+  const ci = await checkIn(env, { score: 4, note: "edgy" });
 
-  await send(patchCheckIn, env, OWNER, "PATCH", { id: ci.id, tense: 2, low: 0 });
+  await call(patchCheckIn, env, "PATCH /api/check-ins", { body: { id: ci.id, tense: 2, low: 0 } });
 
   const [hit] = (await findAll(env, "q=edgy")).checkIns;
   assert.deepEqual([hit?.tense, hit?.low], [2, 0]);
@@ -104,18 +84,18 @@ test("search returns a Check-in with its Tense and Low amounts", async () => {
 test("search matches a Check-in by its Parts' current names and by Self", async () => {
   const env = makeEnv();
 
-  const named = await readJson<CheckInBody>(
-    await send(postCheckIn, env, OWNER, "POST", { score: 4 }),
-  );
+  const named = await checkIn(env, { score: 4 });
 
-  const self = await readJson<CheckInBody>(
-    await send(postCheckIn, env, OWNER, "POST", { score: 5 }),
-  );
+  const self = await checkIn(env, { score: 5 });
 
   // The test seed adds Doer as Part 2.
-  await send(patchCheckIn, env, OWNER, "PATCH", { id: named.id, parts: [{ id: 2, name: "Doer" }] });
-  await send(patchCheckIn, env, OWNER, "PATCH", { id: self.id, inControl: "Self" });
-  await env.DB.prepare("UPDATE parts SET name = 'Achiever' WHERE id = 2").bind().run();
+  await call(patchCheckIn, env, "PATCH /api/check-ins", {
+    body: { id: named.id, parts: [{ id: 2, name: "Doer" }] },
+  });
+  await call(patchCheckIn, env, "PATCH /api/check-ins", {
+    body: { id: self.id, inControl: "Self" },
+  });
+  await sql(env, "UPDATE parts SET name = 'Achiever' WHERE id = 2");
 
   const ids = async (q: string) => (await findAll(env, `q=${q}`)).checkIns.map((c) => c.id);
 
@@ -126,6 +106,6 @@ test("search matches a Check-in by its Parts' current names and by Self", async 
 
 test("an empty search lists every habit", async () => {
   const env = makeEnv();
-  await send(postHabit, env, OWNER, "POST", HYPERFOCUS);
+  await call(postHabit, env, "POST /api/habits", { body: HYPERFOCUS });
   assert.ok((await findAll(env, "q=")).habits.length > 1);
 });

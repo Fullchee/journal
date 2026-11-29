@@ -19,17 +19,16 @@ import {
   type EntrySource,
   type RecordWrite,
 } from "@worker/lib/habit-records";
-import { freezeDate } from "./helpers/clock";
-import { makeEnv } from "./helpers/env";
+import { freezeEachTestAt } from "@worker/test/helpers/clock";
+import { sql } from "@worker/test/helpers/d1";
+import { makeEnv } from "@worker/test/helpers/env";
 
 // A Saturday; 15:00 UTC is 10:00 in Toronto, an hour after the Opt-out practice starts.
 const SATURDAY = "2026-11-14";
 const LAST_SATURDAY = "2026-11-07";
 const DAY = "2026-11-13";
 
-beforeEach(() => freezeDate(Date.parse(`${SATURDAY}T15:00:00Z`)));
-
-afterEach(() => jest.useRealTimers());
+freezeEachTestAt(SATURDAY, "15:00");
 
 const floss = makeHabit({ id: "floss", name: "Floss" });
 const pushups = makeHabit({ id: "pushups", name: "Push-ups", record: "count" });
@@ -136,11 +135,10 @@ describe("readRecords", () => {
       writeCheck(env.DB, { habit: "floss", date: "2026-10-02", count: 1, mode: "set" }),
     );
     await skip("floss", "set", "outside")(env);
-    await env.DB.prepare(
+    await sql(
+      env,
       "INSERT INTO rest_periods (start_date, end_date) VALUES ('2026-10-01', '2026-10-05'), ('2026-11-10', '2026-11-20')",
-    )
-      .bind()
-      .run();
+    );
 
     const { counts, skips, restPeriods } = await readRecords(env, DAY, new Date());
 

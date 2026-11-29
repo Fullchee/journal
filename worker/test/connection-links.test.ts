@@ -6,39 +6,34 @@ import {
   onRequestPost,
 } from "@worker/api/connections";
 import type { Env, Json } from "@worker/lib/env";
-import { apiRequest, makeEnv, OWNER } from "./helpers/env";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { makeEnv } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
-const URL_BASE = "https://journal.test/api/connections";
+const Created = z.object({ id: z.number() });
 
-const call = (
-  handler: typeof onRequestGet,
-  env: Env,
-  { method = "GET", id, body }: { method?: string; id?: number; body?: Json } = {},
-) =>
-  handler({
-    env,
-    params: id === undefined ? {} : { id: [String(id)] },
-    request: apiRequest(method, id === undefined ? URL_BASE : `${URL_BASE}/${id}`, {
-      email: OWNER,
-      body,
-    }),
-  });
-
-const create = async (env: Env, name: string): Promise<number> =>
-  (await (await call(onRequestPost, env, { method: "POST", body: { name } })).json()).id;
-
-const patch = (env: Env, id: number, body: Json) =>
-  call(onRequestPatch, env, { method: "PATCH", id, body });
+const create = async (env: Env, name: string) =>
+  (
+    await expectJson(
+      call(onRequestPost, env, "POST /api/connections", { body: { name } }),
+      201,
+      Created,
+    )
+  ).id;
 
 const detail = async (env: Env, id: number) =>
-  (await (await call(onRequestGet, env, { id })).json()).item;
+  (await expectJson(call(onRequestGet, env, `GET /api/connections/${id}`))).item;
 
 test("a yearly date may have no year", async () => {
   const env = makeEnv();
   const id = await create(env, "Sam");
   const dates = [{ label: "Birthday", date: "--11-20", yearly: true }];
 
-  assert.equal((await patch(env, id, { dates })).status, 200);
+  assert.equal(
+    (await call(onRequestPatch, env, `PATCH /api/connections/${id}`, { body: { dates } })).status,
+    200,
+  );
   assert.deepEqual((await detail(env, id)).dates, dates);
 });
 
@@ -46,11 +41,13 @@ test("dates list by month and day, with or without a year", async () => {
   const env = makeEnv();
   const id = await create(env, "Sam");
 
-  await patch(env, id, {
-    dates: [
-      { label: "Anniversary", date: "2019-12-01", yearly: true },
-      { label: "Birthday", date: "--11-20", yearly: true },
-    ],
+  await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
+    body: {
+      dates: [
+        { label: "Anniversary", date: "2019-12-01", yearly: true },
+        { label: "Birthday", date: "--11-20", yearly: true },
+      ],
+    },
   });
 
   assert.deepEqual(
@@ -64,7 +61,14 @@ test("a link shows on both people's pages", async () => {
   const raj = await create(env, "Raj");
   const cindy = await create(env, "Cindy");
 
-  assert.equal((await patch(env, cindy, { links: [{ id: raj, label: "partner" }] })).status, 200);
+  assert.equal(
+    (
+      await call(onRequestPatch, env, `PATCH /api/connections/${cindy}`, {
+        body: { links: [{ id: raj, label: "partner" }] },
+      })
+    ).status,
+    200,
+  );
 
   assert.deepEqual((await detail(env, cindy)).links, [{ id: raj, name: "Raj", label: "partner" }]);
   assert.deepEqual((await detail(env, raj)).links, [
@@ -78,8 +82,12 @@ test("saving links replaces every link the person has, on either side", async ()
   const cindy = await create(env, "Cindy");
   const priya = await create(env, "Priya");
 
-  await patch(env, raj, { links: [{ id: cindy, label: "partner" }] });
-  await patch(env, cindy, { links: [{ id: priya, label: "sister" }] });
+  await call(onRequestPatch, env, `PATCH /api/connections/${raj}`, {
+    body: { links: [{ id: cindy, label: "partner" }] },
+  });
+  await call(onRequestPatch, env, `PATCH /api/connections/${cindy}`, {
+    body: { links: [{ id: priya, label: "sister" }] },
+  });
 
   assert.deepEqual((await detail(env, raj)).links, []);
   assert.deepEqual((await detail(env, priya)).links, [
@@ -92,12 +100,16 @@ test("met through names who introduced us, and their page lists who they introdu
   const raj = await create(env, "Raj");
   const cindy = await create(env, "Cindy");
 
-  await patch(env, cindy, { metThroughId: raj });
+  await call(onRequestPatch, env, `PATCH /api/connections/${cindy}`, {
+    body: { metThroughId: raj },
+  });
 
   assert.deepEqual((await detail(env, cindy)).metThrough, { id: raj, name: "Raj" });
   assert.deepEqual((await detail(env, raj)).introduced, [{ id: cindy, name: "Cindy" }]);
 
-  await patch(env, cindy, { metThroughId: null });
+  await call(onRequestPatch, env, `PATCH /api/connections/${cindy}`, {
+    body: { metThroughId: null },
+  });
 
   assert.equal((await detail(env, cindy)).metThrough, null);
 });
@@ -107,8 +119,10 @@ test("the list carries links, met through and who each person introduced", async
   const raj = await create(env, "Raj");
   const cindy = await create(env, "Cindy");
 
-  await patch(env, cindy, { metThroughId: raj, links: [{ id: raj, label: "partner" }] });
-  const { connections } = await (await call(onRequestGet, env)).json();
+  await call(onRequestPatch, env, `PATCH /api/connections/${cindy}`, {
+    body: { metThroughId: raj, links: [{ id: raj, label: "partner" }] },
+  });
+  const { connections } = await expectJson(call(onRequestGet, env, "GET /api/connections"));
 
   assert.deepEqual(
     connections.map(({ name, links, metThrough, introduced }: Record<string, Json>) => ({
@@ -138,12 +152,11 @@ test("a create saves links and met through in one call", async () => {
   const env = makeEnv();
   const raj = await create(env, "Raj");
 
-  const created = await call(onRequestPost, env, {
-    method: "POST",
+  const created = call(onRequestPost, env, "POST /api/connections", {
     body: { name: "Cindy", metThroughId: raj, links: [{ id: raj, label: "partner" }] },
   });
 
-  const cindy = (await created.json()).id;
+  const cindy = (await expectJson(created, 201, Created)).id;
 
   assert.deepEqual((await detail(env, cindy)).metThrough, { id: raj, name: "Raj" });
   assert.deepEqual((await detail(env, raj)).links, [
@@ -156,9 +169,11 @@ test("deleting a Connection removes its links and clears met through pointing at
   const raj = await create(env, "Raj");
   const cindy = await create(env, "Cindy");
 
-  await patch(env, cindy, { metThroughId: raj, links: [{ id: raj, label: "partner" }] });
+  await call(onRequestPatch, env, `PATCH /api/connections/${cindy}`, {
+    body: { metThroughId: raj, links: [{ id: raj, label: "partner" }] },
+  });
 
-  assert.equal((await call(onRequestDelete, env, { method: "DELETE", id: raj })).status, 204);
+  assert.equal((await call(onRequestDelete, env, `DELETE /api/connections/${raj}`)).status, 204);
   const left = await detail(env, cindy);
 
   assert.deepEqual([left.links, left.metThrough], [[], null]);
@@ -195,5 +210,12 @@ for (const [name, bodyOf] of REJECTED)
     const self = await create(env, "Sam");
     const other = await create(env, "Priya");
 
-    assert.equal((await patch(env, self, bodyOf(self, other))).status, 400);
+    assert.equal(
+      (
+        await call(onRequestPatch, env, `PATCH /api/connections/${self}`, {
+          body: bodyOf(self, other),
+        })
+      ).status,
+      400,
+    );
   });

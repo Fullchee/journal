@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { dateSerial, SHEET_OWNER, shiftDay, torontoDay } from "@/core";
+import { onRequestPost } from "@worker/api/team-challenge";
 import type { Env, Json } from "@worker/lib/env";
-import worker from "@worker/index";
-import { apiRequest, makeEnv, OWNER, STRANGER, type RequestBody } from "./helpers/env";
-
-const post = (env: Env, body: RequestBody, email = OWNER) =>
-  worker.fetch(apiRequest("POST", "https://x/api/team-challenge", { body, email }), env);
+import { call } from "@worker/test/helpers/api";
+import { sql } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 interface FitbitRow {
   id: string;
@@ -15,12 +15,17 @@ interface FitbitRow {
 }
 
 async function addFitbit(env: Env, { id, day, exerciseType, distanceM }: FitbitRow) {
-  await env.DB.prepare(
+  await sql(
+    env,
     `INSERT INTO fitbit_sessions (id, exercise_type, start_date, start_time, end_time, duration_s, distance_m)
       VALUES (?, ?, ?, ?, ?, 1800, ?)`,
-  )
-    .bind(id, exerciseType, day, `${day}T12:00:00.000Z`, `${day}T12:30:00.000Z`, distanceM)
-    .run();
+    id,
+    exerciseType,
+    day,
+    `${day}T12:00:00.000Z`,
+    `${day}T12:30:00.000Z`,
+    distanceM,
+  );
 }
 
 const HEVY_HEADER = "exercise_title,start_time,exercise_notes,reps,weight_lbs,distance_km";
@@ -29,7 +34,7 @@ const hevyCsv = (...rows: string[]) => [HEVY_HEADER, ...rows].join("\n");
 
 /** Signs the Hevy sync in, as the owner's seed step does. */
 const seedHevyAuth = (env: Env) =>
-  env.DB.prepare("INSERT INTO hevy_auth (id, refresh_token) VALUES (1, 'refresh')").bind().run();
+  sql(env, "INSERT INTO hevy_auth (id, refresh_token) VALUES (1, 'refresh')");
 
 interface SyncedSet {
   workout: string;
@@ -45,18 +50,25 @@ interface SyncedSet {
 async function addSynced(env: Env, set: SyncedSet) {
   const { workout, start, title, notes = null, reps = null, kg = null, meters = null } = set;
 
-  await env.DB.prepare(
+  await sql(
+    env,
     `INSERT INTO hevy_workouts (id, "index", title, start_time, end_time, seen_at)
       VALUES (?1, 0, 'Pull day', ?2, ?2, ?2) ON CONFLICT (id) DO NOTHING`,
-  )
-    .bind(workout, start)
-    .run();
-  await env.DB.prepare(
+    workout,
+    start,
+  );
+  await sql(
+    env,
     `INSERT INTO hevy_sets (workout_id, exercise_index, set_index, exercise_title, exercise_notes, set_type, weight_kg, reps, distance_m)
       VALUES (?, 0, (SELECT COUNT(*) FROM hevy_sets WHERE workout_id = ?), ?, ?, 'normal', ?, ?, ?)`,
-  )
-    .bind(workout, workout, title, notes, kg, reps, meters)
-    .run();
+    workout,
+    workout,
+    title,
+    notes,
+    kg,
+    reps,
+    meters,
+  );
 }
 
 const RUNNING = 56;
@@ -76,25 +88,26 @@ test("cardio logs new Fitbit and Hevy sessions, and sorts out what the sheet alr
   });
   await addFitbit(env, { id: "early", day: "2026-10-20", exerciseType: RUNNING, distanceM: 4000 });
 
-  const res = await post(env, {
-    kind: "cardio",
-    since: "2026-11-01",
-    until: "2026-11-08",
-    sheet: [
-      ["Date", "Athlete", "Activity", "Km"],
-      ["2026-11-02", SHEET_OWNER, "Running", 5],
-      ["2026-11-03", SHEET_OWNER, "Walking", "2.5"],
-    ],
-    hevy_csv: hevyCsv(
-      'Rowing Machine,"4 Nov 2026, 18:10",,,,2.1',
-      'Air Bike,"5 Nov 2026, 18:10",hard,,,',
-    ),
+  const res = await call(onRequestPost, env, "POST /api/team-challenge", {
+    body: {
+      kind: "cardio",
+      since: "2026-11-01",
+      until: "2026-11-08",
+      sheet: [
+        ["Date", "Athlete", "Activity", "Km"],
+        ["2026-11-02", SHEET_OWNER, "Running", 5],
+        ["2026-11-03", SHEET_OWNER, "Walking", "2.5"],
+      ],
+      hevy_csv: hevyCsv(
+        'Rowing Machine,"4 Nov 2026, 18:10",,,,2.1',
+        'Air Bike,"5 Nov 2026, 18:10",hard,,,',
+      ),
+    },
   });
 
   const walk = { date: "2026-11-03", activity: "Walking", quantity: 3.1 };
 
-  assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), {
+  assert.deepEqual(await expectJson(res), {
     to_log: [{ date: "2026-11-04", activity: "Indoor rowing", quantity: 2.1, date_serial: 46_330 }],
     already_logged: [{ date: "2026-11-02", activity: "Running", quantity: 5.01 }],
     ask: [{ new: walk, sheet_row: ["2026-11-03", SHEET_OWNER, "Walking", "2.5"] }],
@@ -127,9 +140,11 @@ test("cardio without a Hevy export reads Fitbit, from the challenge start throug
     distanceM: 9000,
   });
 
-  const res = await post(env, { kind: "cardio", sheet: [] });
+  const res = await call(onRequestPost, env, "POST /api/team-challenge", {
+    body: { kind: "cardio", sheet: [] },
+  });
 
-  assert.deepEqual(await res.json(), {
+  assert.deepEqual(await expectJson(res), {
     to_log: [
       { ...run("2026-10-25", 6), date_serial: 46_320 },
       { ...run(today, 7), date_serial: dateSerial(today) },
@@ -143,19 +158,21 @@ test("cardio without a Hevy export reads Fitbit, from the challenge start throug
 test("pull-ups come from the Hevy export", async () => {
   const env = makeEnv();
 
-  const res = await post(env, {
-    kind: "pullups",
-    since: "2026-11-01",
-    until: "2026-11-08",
-    sheet: [["2026-11-05", SHEET_OWNER, "Bodyweight pull-up", 12]],
-    hevy_csv: hevyCsv(
-      'Pull Up,"5 Nov 2026, 07:30",,12,,',
-      'Pull Up (Weighted),"6 Nov 2026, 07:30",,5,22.5,',
-      'Pull Up (Band),"7 Nov 2026, 07:30",,8,,',
-    ),
+  const res = await call(onRequestPost, env, "POST /api/team-challenge", {
+    body: {
+      kind: "pullups",
+      since: "2026-11-01",
+      until: "2026-11-08",
+      sheet: [["2026-11-05", SHEET_OWNER, "Bodyweight pull-up", 12]],
+      hevy_csv: hevyCsv(
+        'Pull Up,"5 Nov 2026, 07:30",,12,,',
+        'Pull Up (Weighted),"6 Nov 2026, 07:30",,5,22.5,',
+        'Pull Up (Band),"7 Nov 2026, 07:30",,8,,',
+      ),
+    },
   });
 
-  assert.deepEqual(await res.json(), {
+  assert.deepEqual(await expectJson(res), {
     to_log: [
       {
         date: "2026-11-06",
@@ -237,12 +254,18 @@ test("without a Hevy export, pull-ups and Hevy cardio come from the synced sets 
   });
 
   const range = { since: "2026-11-01", until: "2026-11-08", sheet: [] };
-  const pullUps = await post(env, { kind: "pullups", ...range });
-  const cardio = await post(env, { kind: "cardio", ...range });
+
+  const pullUps = await call(onRequestPost, env, "POST /api/team-challenge", {
+    body: { kind: "pullups", ...range },
+  });
+
+  const cardio = await call(onRequestPost, env, "POST /api/team-challenge", {
+    body: { kind: "cardio", ...range },
+  });
 
   const bodyweight = { variation: "Bodyweight pull-up", assistance_kg: 0, added_kg: 0 };
 
-  assert.deepEqual(await pullUps.json(), {
+  assert.deepEqual(await expectJson(pullUps), {
     to_log: [
       { date: "2026-11-05", ...bodyweight, reps: 12, date_serial: 46_331 },
       {
@@ -259,7 +282,7 @@ test("without a Hevy export, pull-ups and Hevy cardio come from the synced sets 
     ask: [],
     skipped: [],
   } satisfies Json);
-  assert.deepEqual(await cardio.json(), {
+  assert.deepEqual(await expectJson(cardio), {
     to_log: [{ date: "2026-11-06", activity: "Indoor rowing", quantity: 2, date_serial: 46_332 }],
     already_logged: [],
     ask: [],
@@ -277,15 +300,17 @@ test("a sent Hevy export wins over the synced sets", async () => {
     reps: 8,
   });
 
-  const res = await post(env, {
-    kind: "pullups",
-    since: "2026-11-01",
-    until: "2026-11-08",
-    sheet: [],
-    hevy_csv: hevyCsv('Pull Up,"5 Nov 2026, 07:30",,3,,'),
+  const res = await call(onRequestPost, env, "POST /api/team-challenge", {
+    body: {
+      kind: "pullups",
+      since: "2026-11-01",
+      until: "2026-11-08",
+      sheet: [],
+      hevy_csv: hevyCsv('Pull Up,"5 Nov 2026, 07:30",,3,,'),
+    },
   });
 
-  assert.deepEqual(await res.json(), {
+  assert.deepEqual(await expectJson(res), {
     to_log: [
       {
         date: "2026-11-05",
@@ -323,12 +348,19 @@ test.each([
   ],
   [{ kind: "squats", sheet: [] }, "invalid team challenge request"],
 ])("answers 400 with a one-line reason for %j", async (body, error) => {
-  const res = await post(makeEnv(), body);
+  const res = await call(onRequestPost, makeEnv(), "POST /api/team-challenge", { body });
 
-  assert.equal(res.status, 400);
-  assert.deepEqual(await res.json(), { error });
+  assert.deepEqual(await expectJson(res, 400), { error });
 });
 
 test("refuses a caller who isn't the owner", async () => {
-  assert.equal((await post(makeEnv(), { kind: "cardio", sheet: [] }, STRANGER)).status, 403);
+  assert.equal(
+    (
+      await call(onRequestPost, makeEnv(), "POST /api/team-challenge", {
+        body: { kind: "cardio", sheet: [] },
+        email: STRANGER,
+      })
+    ).status,
+    403,
+  );
 });

@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { onRequestGet, onRequestPost } from "@worker/api/habits";
-import type { Json } from "@worker/lib/env";
-import { daysFrom, shiftDay, torontoDay, type Habit } from "@/core";
-import { makeD1 } from "./helpers/d1";
-import { apiRequest, makeEnv, OWNER } from "./helpers/env";
-import { readJson } from "./helpers/json";
+import type { Env, Json } from "@worker/lib/env";
+import { daysFrom, Habit, shiftDay, torontoDay } from "@/core";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { makeEnv } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 const TODAY = torontoDay(new Date());
 const START = shiftDay(TODAY, -80);
 
 // "up" done every day for 80 days: Strength near 99% and past the 66-day floor, so its card asks the tree question.
 async function steadyEnv() {
-  const env = { ...makeEnv(), DB: makeD1() };
+  const env = makeEnv();
   const days = daysFrom(START, shiftDay(TODAY, -1));
 
   await env.DB.exec(`
@@ -22,28 +23,18 @@ async function steadyEnv() {
   return env;
 }
 
-type Env = Awaited<ReturnType<typeof steadyEnv>>;
-
 const answer = async (env: Env, habit: string, value: Json) =>
   (
-    await onRequestPost({
-      env,
-      params: {},
-      request: apiRequest("POST", "https://x/api/habits", {
-        body: { type: "tree", habit, answer: value },
-        email: OWNER,
-      }),
+    await call(onRequestPost, env, "POST /api/habits", {
+      body: { type: "tree", habit, answer: value },
     })
   ).status;
 
-async function up(env: Env) {
-  const res = await onRequestGet({
-    env,
-    params: {},
-    request: apiRequest("GET", "https://x/api/habits?view=tracker", { email: OWNER }),
-  });
+const HabitsBody = z.object({ habits: z.array(Habit) });
 
-  const habit = (await readJson<{ habits: Habit[] }>(res)).habits.find(({ id }) => id === "up");
+async function up(env: Env) {
+  const res = call(onRequestGet, env, "GET /api/habits?view=tracker");
+  const habit = (await expectJson(res, 200, HabitsBody)).habits.find(({ id }) => id === "up");
 
   assert.ok(habit);
 

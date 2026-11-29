@@ -2,84 +2,42 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { TargetsBody } from "@/core";
 import { onRequestGet } from "@worker/api/targets";
 import { onRequestDelete, onRequestPut } from "@worker/api/targets/goal";
 import { onRequestPost } from "@worker/api/targets/review";
 import { onRequestDelete as deleteNote } from "@worker/api/notes";
-import type { Env, Json, SqlValue } from "@worker/lib/env";
+import type { Env, Json } from "@worker/lib/env";
 import worker from "@worker/index";
-import { freezeDate } from "./helpers/clock";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
-import { readJson } from "./helpers/json";
+import { call } from "@worker/test/helpers/api";
+import { freezeDate, freezeEachTestAt } from "@worker/test/helpers/clock";
+import { rows, sql } from "@worker/test/helpers/d1";
+import { apiRequest, makeEnv, OWNER, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 // A Thursday: the week is 9 to 15 Nov.
-beforeEach(() => freezeDate(Date.parse("2026-11-12T15:00:00Z")));
-
-afterEach(() => jest.useRealTimers());
-
-const seed = (env: Env, sql: string, ...args: SqlValue[]) =>
-  env.DB.prepare(sql)
-    .bind(...args)
-    .run();
-
-const read = async (env: Env, sql: string, ...args: SqlValue[]) =>
-  (
-    await env.DB.prepare(sql)
-      .bind(...args)
-      .all<Record<string, SqlValue>>()
-  ).results;
-
-const get = (env: Env, day: string, email: string | null = OWNER) =>
-  onRequestGet({
-    env,
-    params: {},
-    request: apiRequest("GET", `https://x/api/targets?day=${day}`, { email }),
-  });
+freezeEachTestAt("2026-11-12", "15:00");
 
 const put = (env: Env, goalId: string, body: Json, email: string | null = OWNER) =>
-  onRequestPut({
-    env,
-    params: { goalId },
-    request: apiRequest("PUT", `https://x/api/targets/${goalId}`, { email, body }),
-  });
+  call(onRequestPut, env, `PUT /api/targets/${goalId}`, { body, email, params: { goalId } });
 
 // The seeded Goal 1 holds the Target these remove and answer.
 const remove = (env: Env, email: string | null = OWNER) =>
-  onRequestDelete({
-    env,
-    params: { goalId: "1" },
-    request: apiRequest("DELETE", "https://x/api/targets/1", { email }),
-  });
+  call(onRequestDelete, env, "DELETE /api/targets/1", { email, params: { goalId: "1" } });
 
 const answer = (env: Env, body: Json, email: string | null = OWNER) =>
-  onRequestPost({
-    env,
-    params: { goalId: "1" },
-    request: apiRequest("POST", "https://x/api/targets/1/review", { email, body }),
-  });
+  call(onRequestPost, env, "POST /api/targets/1/review", { body, email, params: { goalId: "1" } });
 
 const WEEKLY = { measure: "minutes", number: 150, direction: "minimum", period: "week" };
 
-interface Body {
-  targets: {
-    goalId: number;
-    title: string;
-    pillar: string | null;
-    habits: string[];
-    target: { number: number | null; start: string; reviewedThrough: string | null };
-    current: { from: string; value: number | null };
-    previous: { value: number | null } | null;
-  }[];
-}
-
 async function seedCardio(env: Env) {
-  await seed(env, "INSERT INTO goals (id, title) VALUES (20, 'Cardio')");
-  await seed(
+  await sql(env, "INSERT INTO goals (id, title) VALUES (20, 'Cardio')");
+  await sql(
     env,
     "INSERT INTO habits (id, name, record, target_minutes) VALUES ('run', 'Run', 'duration', 30)",
   );
-  await seed(env, "INSERT INTO goal_habits (goal_id, habit_id) VALUES (20, 'run')");
-  await seed(
+  await sql(env, "INSERT INTO goal_habits (goal_id, habit_id) VALUES (20, 'run')");
+  await sql(
     env,
     "INSERT INTO habit_durations (habit, date, start_time, minutes) VALUES ('run', '2026-11-10', '07:00', 45), ('run', '2026-11-03', '07:00', 30)",
   );
@@ -91,7 +49,11 @@ test("PUT sets a Goal's Target and GET shows its progress", async () => {
 
   assert.equal((await put(env, "20", WEEKLY)).status, 204);
 
-  const { targets } = await readJson<Body>(await get(env, "2026-11-12"));
+  const { targets } = await expectJson(
+    call(onRequestGet, env, "GET /api/targets?day=2026-11-12"),
+    200,
+    TargetsBody,
+  );
 
   assert.deepEqual(
     targets.map(({ title, habits, current, previous }) => [
@@ -106,14 +68,18 @@ test("PUT sets a Goal's Target and GET shows its progress", async () => {
 
 test("GET marks a Pillar Goal's Target with its pillar", async () => {
   const env = makeEnv();
-  await seed(
+  await sql(
     env,
     "INSERT INTO goals (id, title, pillar) VALUES (21, 'Sleep', 'sleep'), (22, 'Move', NULL)",
   );
   await put(env, "21", { ...WEEKLY, measure: "sleep", number: 420 });
   await put(env, "22", WEEKLY);
 
-  const { targets } = await readJson<Body>(await get(env, "2026-11-12"));
+  const { targets } = await expectJson(
+    call(onRequestGet, env, "GET /api/targets?day=2026-11-12"),
+    200,
+    TargetsBody,
+  );
 
   assert.deepEqual(
     targets.map(({ title, pillar }) => [title, pillar]),
@@ -126,27 +92,31 @@ test("GET marks a Pillar Goal's Target with its pillar", async () => {
 
 test("GET reads the Signals a Target measures", async () => {
   const env = makeEnv();
-  await seed(
+  await sql(
     env,
     "INSERT INTO goals (id, title) VALUES (21, 'Sleep'), (22, 'Move'), (23, 'Screens')",
   );
   await put(env, "21", { ...WEEKLY, measure: "sleep", number: 420 });
   await put(env, "22", { ...WEEKLY, measure: "intensity-minutes" });
   await put(env, "23", { ...WEEKLY, measure: "screen-time", direction: "limit", number: 180 });
-  await seed(
+  await sql(
     env,
     "INSERT INTO screen_time (device, day, minutes) VALUES ('phone', '2026-11-10', 100), ('laptop', '2026-11-10', 60), ('phone', '2026-11-11', 140)",
   );
-  await seed(
+  await sql(
     env,
     "INSERT INTO sleep (date, sleep_start, sleep_end, duration_min) VALUES ('2026-11-10', 'a', 'b', 400), ('2026-11-11', 'a', 'b', 440)",
   );
-  await seed(
+  await sql(
     env,
     "INSERT INTO activity (date, steps, moderate_min, vigorous_min) VALUES ('2026-11-10', 1000, 20, 10)",
   );
 
-  const { targets } = await readJson<Body>(await get(env, "2026-11-12"));
+  const { targets } = await expectJson(
+    call(onRequestGet, env, "GET /api/targets?day=2026-11-12"),
+    200,
+    TargetsBody,
+  );
 
   assert.deepEqual(
     targets.map(({ goalId, current }) => [goalId, current.value]),
@@ -167,13 +137,13 @@ test("PUT keeps a deadline Target's start while its period stays, and restarts i
   freezeDate(Date.parse("2026-11-20T15:00:00Z"));
   await put(env, "20", { ...deadline, number: 300 });
 
-  assert.deepEqual(await read(env, "SELECT start, number FROM goal_targets"), [
+  assert.deepEqual(await rows(env, "SELECT start, number FROM goal_targets"), [
     { start: "2026-11-12", number: 300 },
   ]);
 
   await put(env, "20", WEEKLY);
 
-  assert.deepEqual(await read(env, "SELECT start, deadline FROM goal_targets"), [
+  assert.deepEqual(await rows(env, "SELECT start, deadline FROM goal_targets"), [
     { start: "2026-11-20", deadline: null },
   ]);
 });
@@ -193,24 +163,22 @@ test("DELETE removes the Target and keeps the Goal", async () => {
 
   assert.equal((await remove(env)).status, 204);
   assert.equal((await remove(env)).status, 404);
-  assert.deepEqual(await read(env, "SELECT COUNT(*) AS n FROM goals WHERE id = 1"), [{ n: 1 }]);
+  assert.deepEqual(await rows(env, "SELECT COUNT(*) AS n FROM goals WHERE id = 1"), [{ n: 1 }]);
 });
 
 test("deleting a Goal deletes its Target", async () => {
   const env = makeEnv();
   await put(env, "1", WEEKLY);
 
-  await deleteNote({
-    env,
+  await call(deleteNote, env, "DELETE /api/notes/goals/1", {
     params: { type: "goals", id: ["1"] },
-    request: apiRequest("DELETE", "https://x/api/notes/goals/1", { email: OWNER }),
   });
 
-  assert.deepEqual(await read(env, "SELECT COUNT(*) AS n FROM goal_targets"), [{ n: 0 }]);
+  assert.deepEqual(await rows(env, "SELECT COUNT(*) AS n FROM goal_targets"), [{ n: 0 }]);
 });
 
 const targetRow = (env: Env) =>
-  read(env, "SELECT number, reviewed_through AS through FROM goal_targets WHERE goal_id = 1");
+  rows(env, "SELECT number, reviewed_through AS through FROM goal_targets WHERE goal_id = 1");
 
 describe("Weekly review answers", () => {
   test("Keep records the period answered and keeps the number", async () => {
@@ -248,7 +216,7 @@ describe("Weekly review answers", () => {
     await put(env, "1", { ...WEEKLY, period: "deadline", deadline: "2026-11-08" });
     await answer(env, { answer: "achieved", through: "2026-11-08" });
 
-    assert.deepEqual(await read(env, "SELECT state FROM goals WHERE id = 1"), [
+    assert.deepEqual(await rows(env, "SELECT state FROM goals WHERE id = 1"), [
       { state: "achieved" },
     ]);
   });
@@ -262,13 +230,16 @@ describe("Weekly review answers", () => {
 });
 
 test("GET refuses a malformed day", async () => {
-  assert.equal((await get(makeEnv(), "today")).status, 400);
+  assert.equal((await call(onRequestGet, makeEnv(), "GET /api/targets?day=today")).status, 400);
 });
 
 test("every Target route refuses a stranger", async () => {
   const env = makeEnv();
 
-  assert.equal((await get(env, "2026-11-12", STRANGER)).status, 403);
+  assert.equal(
+    (await call(onRequestGet, env, "GET /api/targets?day=2026-11-12", { email: STRANGER })).status,
+    403,
+  );
   assert.equal((await put(env, "1", WEEKLY, STRANGER)).status, 403);
   assert.equal((await remove(env, STRANGER)).status, 403);
   assert.equal((await answer(env, { answer: "keep" }, STRANGER)).status, 403);
@@ -277,13 +248,13 @@ test("every Target route refuses a stranger", async () => {
 test("the router sends /api/targets paths to their handlers", async () => {
   const env = makeEnv();
 
-  const call = (method: string, pathname: string, body?: Json) =>
+  const send = (method: string, pathname: string, body?: Json) =>
     worker.fetch(apiRequest(method, `https://x${pathname}`, { email: OWNER, body }), env);
 
-  assert.equal((await call("PUT", "/api/targets/1", WEEKLY)).status, 204);
-  assert.equal((await call("GET", "/api/targets?day=2026-11-12")).status, 200);
+  assert.equal((await send("PUT", "/api/targets/1", WEEKLY)).status, 204);
+  assert.equal((await send("GET", "/api/targets?day=2026-11-12")).status, 200);
   assert.equal(
-    (await call("POST", "/api/targets/1/review", { answer: "keep", through: "2026-11-08" })).status,
+    (await send("POST", "/api/targets/1/review", { answer: "keep", through: "2026-11-08" })).status,
     204,
   );
 });

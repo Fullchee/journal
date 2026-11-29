@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
-import { MISSED, type Circle, type Interaction } from "@/core";
+import { CirclesBody, ConnectionsBody, Interaction, MISSED } from "@/core";
 import * as circles from "@worker/api/circles";
 import * as connections from "@worker/api/connections";
 import * as habits from "@worker/api/habits";
 import type { Env, Json } from "@worker/lib/env";
-import { freezeDate } from "./helpers/clock";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
-import { readJson } from "./helpers/json";
-
-type Handler = typeof connections.onRequestGet;
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { freezeDate, freezeEachTestAt } from "@worker/test/helpers/clock";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 // Saturdays; 20:00 UTC is 15:00 in Toronto, after a 09:00 practice has passed.
 const SATURDAY = "2026-11-14";
@@ -16,36 +16,7 @@ const SATURDAY_2027 = "2027-04-24";
 
 const at = (day: string) => freezeDate(Date.parse(`${day}T20:00:00Z`));
 
-beforeEach(() => at(SATURDAY));
-
-afterEach(() => jest.useRealTimers());
-
-/** `request` is such as "PATCH /api/circles/7". */
-function sendAs(
-  handler: Handler,
-  env: Env,
-  request: string,
-  { body, email }: { body?: Json; email: string },
-) {
-  const [method = "GET", path = ""] = request.split(" ", 2);
-  const [, id] = /\/(\d+)$/.exec(path) ?? [];
-
-  return handler({
-    env,
-    params: id === undefined ? {} : { id: [id] },
-    request: apiRequest(method, `https://x${path}`, { email, body }),
-  });
-}
-
-const send = (handler: Handler, env: Env, request: string, body?: Json) =>
-  sendAs(handler, env, request, { email: OWNER, ...(body !== undefined && { body }) });
-
-const postHabit = (env: Env, body: Json) =>
-  habits.onRequestPost({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/habits", { body, email: OWNER }),
-  });
+freezeEachTestAt(SATURDAY, "20:00");
 
 const PRACTICE = {
   type: "habit",
@@ -60,25 +31,24 @@ const PRACTICE = {
 };
 
 async function createHabit(env: Env, body: Json = PRACTICE) {
-  const res = await postHabit(env, body);
-  assert.equal(res.status, 201);
+  const created = call(habits.onRequestPost, env, "POST /api/habits", { body });
 
-  return (await readJson<{ id: string }>(res)).id;
+  return (await expectJson(created, 201, z.object({ id: z.string() }))).id;
 }
 
 const addPerson = async (env: Env, name: string, inCircles: string[]) =>
   (
-    await readJson<{ id: number }>(
-      await send(connections.onRequestPost, env, "POST /api/connections", {
-        name,
-        circles: inCircles,
+    await expectJson(
+      call(connections.onRequestPost, env, "POST /api/connections", {
+        body: { name, circles: inCircles },
       }),
+      201,
+      z.object({ id: z.number() }),
     )
   ).id;
 
 const listCircles = async (env: Env) =>
-  (await readJson<{ circles: Circle[] }>(await send(circles.onRequestGet, env, "GET /api/circles")))
-    .circles;
+  (await expectJson(call(circles.onRequestGet, env, "GET /api/circles"), 200, CirclesBody)).circles;
 
 const circleNamed = async (env: Env, name: string) => {
   const found = (await listCircles(env)).find((circle) => circle.name === name);
@@ -88,21 +58,27 @@ const circleNamed = async (env: Env, name: string) => {
 };
 
 const follow = (env: Env, circleId: number, habitId: string | null) =>
-  send(circles.onRequestPatch, env, `PATCH /api/circles/${circleId}`, { habitId });
+  call(circles.onRequestPatch, env, `PATCH /api/circles/${circleId}`, { body: { habitId } });
 
 const lastContacted = async (env: Env) =>
   Object.fromEntries(
     (
-      await readJson<{ connections: { name: string; lastContactedOn: string | null }[] }>(
-        await send(connections.onRequestGet, env, "GET /api/connections"),
+      await expectJson(
+        call(connections.onRequestGet, env, "GET /api/connections"),
+        200,
+        ConnectionsBody,
       )
     ).connections.map((c) => [c.name, c.lastContactedOn]),
   );
 
+const ConnectionInteractions = z.object({ item: z.object({ interactions: z.array(Interaction) }) });
+
 const interactionsOf = async (env: Env, id: number) =>
   (
-    await readJson<{ item: { interactions: Interaction[] } }>(
-      await send(connections.onRequestGet, env, `GET /api/connections/${id}`),
+    await expectJson(
+      call(connections.onRequestGet, env, `GET /api/connections/${id}`),
+      200,
+      ConnectionInteractions,
     )
   ).item.interactions;
 
@@ -149,8 +125,18 @@ test("a Skipped practice logs no Interaction, and one Skipped after it counted l
   await lastContacted(env);
 
   const skip = { type: "check", date: SATURDAY, habit, on: true, count: MISSED, cause: "outside" };
-  assert.equal((await postHabit(env, { type: "delete-duration", entry: 1 })).status, 204);
-  assert.equal((await postHabit(env, skip)).status, 204);
+  assert.equal(
+    (
+      await call(habits.onRequestPost, env, "POST /api/habits", {
+        body: { type: "delete-duration", entry: 1 },
+      })
+    ).status,
+    204,
+  );
+  assert.equal(
+    (await call(habits.onRequestPost, env, "POST /api/habits", { body: skip })).status,
+    204,
+  );
 
   assert.deepEqual([await interactionsOf(env, ana), (await lastContacted(env))["Ana"]], [[], null]);
 });
@@ -160,8 +146,18 @@ test("a practice logged in the same pass that drops a Skipped one keeps its memb
   await lastContacted(env);
 
   const skip = { type: "check", date: SATURDAY, habit, on: true, count: MISSED, cause: "outside" };
-  assert.equal((await postHabit(env, { type: "delete-duration", entry: 1 })).status, 204);
-  assert.equal((await postHabit(env, skip)).status, 204);
+  assert.equal(
+    (
+      await call(habits.onRequestPost, env, "POST /api/habits", {
+        body: { type: "delete-duration", entry: 1 },
+      })
+    ).status,
+    204,
+  );
+  assert.equal(
+    (await call(habits.onRequestPost, env, "POST /api/habits", { body: skip })).status,
+    204,
+  );
   at("2026-11-21");
 
   assert.deepEqual(
@@ -183,10 +179,16 @@ test("a checked day of a check Habit logs an Interaction with no minutes, and a 
 
   await follow(env, (await circleNamed(env, "Mahjong")).id, habit);
   assert.equal(
-    (await postHabit(env, { type: "check", date: SATURDAY, habit, on: true })).status,
+    (
+      await call(habits.onRequestPost, env, "POST /api/habits", {
+        body: { type: "check", date: SATURDAY, habit, on: true },
+      })
+    ).status,
     204,
   );
-  await postHabit(env, { type: "check", date: SATURDAY, habit: "up", on: true });
+  await call(habits.onRequestPost, env, "POST /api/habits", {
+    body: { type: "check", date: SATURDAY, habit: "up", on: true },
+  });
 
   assert.deepEqual(
     (await interactionsOf(env, ana)).map(({ minutes, circle }) => [minutes, circle]),
@@ -206,7 +208,11 @@ test("a day before the Circle began following logs nothing", async () => {
   });
 
   assert.equal(
-    (await postHabit(env, { type: "check", date: "2026-11-07", habit, on: true })).status,
+    (
+      await call(habits.onRequestPost, env, "POST /api/habits", {
+        body: { type: "check", date: "2026-11-07", habit, on: true },
+      })
+    ).status,
     204,
   );
   await follow(env, (await circleNamed(env, "Mahjong")).id, habit);
@@ -220,18 +226,22 @@ test("after the 2027 Circle starts, practices log on 2027's members only and 202
 
   at(SATURDAY_2027);
 
-  const created = await send(circles.onRequestPost, env, "POST /api/circles", {
-    name: "Shockwave dragon boat 2027",
-    habitId: habit,
-    memberIds: [ana, zed],
+  const created = await call(circles.onRequestPost, env, "POST /api/circles", {
+    body: {
+      name: "Shockwave dragon boat 2027",
+      habitId: habit,
+      memberIds: [ana, zed],
+    },
   });
 
   assert.equal(created.status, 201);
 
-  await postHabit(env, {
-    type: "habit",
-    id: habit,
-    seasons: [{ start: SATURDAY_2027, end: null }],
+  await call(habits.onRequestPost, env, "POST /api/habits", {
+    body: {
+      type: "habit",
+      id: habit,
+      seasons: [{ start: SATURDAY_2027, end: null }],
+    },
   });
 
   assert.deepEqual(await lastContacted(env), {
@@ -255,7 +265,14 @@ test("after the 2027 Circle starts, practices log on 2027's members only and 202
 test("deleting the Habit keeps its Circle's Interactions", async () => {
   const { env, ana, habit, circle } = await team();
   await lastContacted(env);
-  assert.equal((await postHabit(env, { type: "delete-habit", id: habit })).status, 204);
+  assert.equal(
+    (
+      await call(habits.onRequestPost, env, "POST /api/habits", {
+        body: { type: "delete-habit", id: habit },
+      })
+    ).status,
+    204,
+  );
 
   assert.deepEqual(
     [(await interactionsOf(env, ana)).length, (await circleNamed(env, circle.name)).habitId],
@@ -309,11 +326,14 @@ test("a Circle can't follow a missing Habit or a One-off, and a missing Circle i
       (await follow(env, circle.id, "nope")).status,
       (await follow(env, circle.id, oneOff)).status,
       (await follow(env, 999, null)).status,
-      (await send(circles.onRequestPatch, env, "PATCH /api/circles", { habitId: null })).status,
+      (await call(circles.onRequestPatch, env, "PATCH /api/circles", { body: { habitId: null } }))
+        .status,
       (
-        await send(circles.onRequestPatch, env, `PATCH /api/circles/${circle.id}`, {
-          habitId: null,
-          name: "x",
+        await call(circles.onRequestPatch, env, `PATCH /api/circles/${circle.id}`, {
+          body: {
+            habitId: null,
+            name: "x",
+          },
         })
       ).status,
     ],
@@ -342,7 +362,7 @@ test("a new Circle needs a free name, a recurring Habit and members who exist", 
   const { env, habit } = await team();
 
   const post = async (body: Json) =>
-    (await send(circles.onRequestPost, env, "POST /api/circles", body)).status;
+    (await call(circles.onRequestPost, env, "POST /api/circles", { body })).status;
 
   assert.deepEqual(
     [
@@ -352,7 +372,8 @@ test("a new Circle needs a free name, a recurring Habit and members who exist", 
       await post({ name: "  " }),
       await post({ name: "Coworkers" }),
       await post({ name: "Rowing", habitId: habit }),
-      (await send(circles.onRequestPost, env, "POST /api/circles/3", { name: "Other" })).status,
+      (await call(circles.onRequestPost, env, "POST /api/circles/3", { body: { name: "Other" } }))
+        .status,
     ],
     [409, 400, 400, 400, 201, 201, 404],
   );
@@ -364,20 +385,20 @@ test("only the owner reads or changes Circles", async () => {
 
   assert.deepEqual(
     [
-      (await sendAs(circles.onRequestGet, env, "GET /api/circles", { email: STRANGER })).status,
+      (await call(circles.onRequestGet, env, "GET /api/circles", { email: STRANGER })).status,
       (
-        await sendAs(circles.onRequestPost, env, "POST /api/circles", {
+        await call(circles.onRequestPost, env, "POST /api/circles", {
           body: { name: "x" },
           email: STRANGER,
         })
       ).status,
       (
-        await sendAs(circles.onRequestPatch, env, `PATCH /api/circles/${circle.id}`, {
+        await call(circles.onRequestPatch, env, `PATCH /api/circles/${circle.id}`, {
           body: { habitId: null },
           email: STRANGER,
         })
       ).status,
-      (await send(circles.onRequestGet, env, `GET /api/circles/${circle.id}`)).status,
+      (await call(circles.onRequestGet, env, `GET /api/circles/${circle.id}`)).status,
     ],
     [403, 403, 403, 404],
   );

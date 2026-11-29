@@ -5,7 +5,9 @@ import type { NoteExtraction } from "@/core";
 import type { Env } from "@worker/lib/env";
 import worker from "@worker/index";
 import * as z from "zod/mini";
-import { accessJwt, apiRequest, makeEnv } from "./helpers/env";
+import { sql } from "@worker/test/helpers/d1";
+import { accessHeaders, accessJwt, apiRequest, makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 const SERVICE = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "work-log.access" }) };
 
@@ -28,12 +30,7 @@ const post = (env: Env, rows: readonly NoteRow[]) =>
     env,
   );
 
-async function postOk(env: Env, rows: readonly NoteRow[]) {
-  const res = await post(env, rows);
-  assert.equal(res.status, 200, await res.clone().text());
-
-  return res.json();
-}
+const postOk = (env: Env, rows: readonly NoteRow[]) => expectJson(post(env, rows));
 
 const ParsedEntry = z.object({ ticket: z.nullable(z.string()) });
 
@@ -47,8 +44,8 @@ const ParsedNote = z.object({
 
 const ParsedNotes = z.object({ notes: z.array(ParsedNote) });
 
-const list = async (env: Env, query = "") =>
-  (await worker.fetch(apiRequest("GET", `${URL}${query}`, { headers: SERVICE }), env)).json();
+const list = (env: Env, query = "") =>
+  expectJson(worker.fetch(apiRequest("GET", `${URL}${query}`, { headers: SERVICE }), env));
 
 const OLD = [
   "## Summary",
@@ -178,7 +175,7 @@ test("a `####` note parses its Ticket, PR and Code review bullets; ?week= return
 test("a repost replaces the week's entries; a note never replaces a stored Ticket title", async () => {
   const env = makeEnv();
   await postOk(env, [{ week: "2026-W45", md: W45 }]);
-  await env.DB.prepare("UPDATE tickets SET title = 'From Jira' WHERE key = 'APP-135'").bind().run();
+  await sql(env, "UPDATE tickets SET title = 'From Jira' WHERE key = 'APP-135'");
 
   const monday = [
     "#### Mon, Nov 2",
@@ -235,13 +232,12 @@ test("a bare Ticket keeps the URL a later note links", async () => {
 });
 
 test("GET refuses a week that is not an ISO week", async () => {
-  const res = await worker.fetch(
+  const res = worker.fetch(
     apiRequest("GET", `${URL}?week=2026-45`, { headers: SERVICE }),
     makeEnv(),
   );
 
-  assert.equal(res.status, 400);
-  assert.deepEqual(await res.json(), { error: "invalid week" });
+  assert.deepEqual(await expectJson(res, 400), { error: "invalid week" });
 });
 
 test("a week with no note text is not a weekly note", async () => {
@@ -275,16 +271,15 @@ test.each<[string, NoteRow]>([
   ],
 ])("a note with %s is rejected and stores nothing", async (_, row) => {
   const env = makeEnv();
-  const res = await post(env, [{ week: "2025-W04", md: OLD }, row]);
+  const res = post(env, [{ week: "2025-W04", md: OLD }, row]);
 
-  assert.equal(res.status, 400);
-  assert.deepEqual(await res.json(), { error: "invalid weekly notes" });
+  assert.deepEqual(await expectJson(res, 400), { error: "invalid weekly notes" });
   assert.deepEqual(await list(env), { notes: [] });
 });
 
 test("only the work-log service and the owner may read or write weekly notes", async () => {
   const env = makeEnv();
-  const stranger = { "Cf-Access-Jwt-Assertion": accessJwt({ email: "stranger@example.com" }) };
+  const stranger = accessHeaders(STRANGER);
 
   assert.equal(
     (await worker.fetch(apiRequest("GET", URL, { headers: stranger }), env)).status,

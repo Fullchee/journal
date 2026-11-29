@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import type { Env, Json } from "@worker/lib/env";
 import worker from "@worker/index";
-import { accessJwt, apiRequest, makeEnv, type RequestBody } from "./helpers/env";
+import { rows, sql } from "@worker/test/helpers/d1";
+import { accessJwt, apiRequest, makeEnv, type RequestBody } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 const SERVICE = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "work-log.access" }) };
 
@@ -18,14 +20,10 @@ const call = (env: Env, { method, path, body, headers = SERVICE }: Call) =>
     env,
   );
 
-const post = async (env: Env, path: string, rows: RequestBody[]) => {
-  const res = await call(env, { method: "POST", path, body: { rows } });
-  assert.equal(res.status, 200, await res.clone().text());
+const post = (env: Env, path: string, rows: RequestBody[]) =>
+  expectJson(call(env, { method: "POST", path, body: { rows } }));
 
-  return res.json();
-};
-
-const list = async (env: Env, path: string) => (await call(env, { method: "GET", path })).json();
+const list = (env: Env, path: string) => expectJson(call(env, { method: "GET", path }));
 
 const WORK_TABLES = [
   "work_days",
@@ -38,11 +36,7 @@ const WORK_TABLES = [
 ];
 
 const snapshot = async (env: Env) =>
-  Promise.all(
-    WORK_TABLES.map(
-      async (table) => (await env.DB.prepare(`SELECT * FROM ${table}`).bind().all()).results,
-    ),
-  );
+  Promise.all(WORK_TABLES.map(async (table) => rows(env, `SELECT * FROM ${table}`)));
 
 // history-daily.csv's 2026-11-04 row, with the derived iso_week and weekday left out.
 const historyDay = {
@@ -263,12 +257,10 @@ test("Plans and estimates add a Ticket row for each key they name", async () => 
   await post(env, "plans", PLAN_LOG);
   await post(env, "estimates", [estimate]);
 
-  const { results } = await env.DB.prepare("SELECT key FROM tickets ORDER BY key")
-    .bind()
-    .all<{ key: string }>();
+  const tickets = await rows<{ key: string }>(env, "SELECT key FROM tickets ORDER BY key");
 
   assert.deepEqual(
-    results.map(({ key }) => key),
+    tickets.map(({ key }) => key),
     ["APP-102", "APP-103", "APP-104"],
   );
 });
@@ -331,11 +323,10 @@ test("GET estimates lists the rows as posted", async () => {
 
 const addCheckIn = async (env: Env) =>
   (
-    await env.DB.prepare(
+    await sql(
+      env,
       "INSERT INTO check_ins (checked_in_at, zone, score) VALUES ('2026-11-16T10:00:00Z', 'Cloud', 5)",
     )
-      .bind()
-      .run()
   ).meta.last_row_id;
 
 test("an estimate keeps its Check-in when a re-import omits check_in_id", async () => {

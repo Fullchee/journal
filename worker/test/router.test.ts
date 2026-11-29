@@ -11,7 +11,7 @@ import * as logUndo from "@worker/api/log/undo";
 import * as notes from "@worker/api/notes";
 import * as parts from "@worker/api/parts";
 import worker from "@worker/index";
-import { apiRequest, makeEnv, OWNER } from "./helpers/env";
+import { apiRequest, makeEnv, OWNER } from "@worker/test/helpers/env";
 
 const call = (method: string, path: string, email: string | null = OWNER) =>
   worker.fetch(

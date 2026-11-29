@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import type { Env } from "@worker/lib/env";
 import { onRequestGet, onRequestPost, onRequestPut } from "@worker/api/attachments";
-import { accessHeaders, makeEnv, OWNER } from "./helpers/env";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { accessHeaders, makeEnv, OWNER, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 const ETAG = '"abc"';
 
@@ -121,18 +124,15 @@ const post = (
   });
 };
 
-const urlOf = async (res: Response) => {
-  const body: { url: string } = await res.json();
+const Uploaded = z.object({ url: z.string() });
 
-  return body.url;
-};
+const urlOf = async (res: Promise<Response>, status: number) =>
+  (await expectJson(res, status, Uploaded)).url;
 
 test("an owner upload is stored under habits/<uuid>.png and returns its url", async () => {
   const puts: Put[] = [];
-  const res = await post("habits", { puts });
-  const url = await urlOf(res);
+  const url = await urlOf(post("habits", { puts }), 201);
 
-  assert.equal(res.status, 201);
   assert.match(url, /^\/api\/attachments\/habits\/[0-9a-f-]{36}\.png$/);
   assert.equal(puts[0]!.key, url.replace("/api/attachments/", ""));
   assert.equal(puts[0]!.contentType, "image/png");
@@ -145,14 +145,14 @@ for (const { type, ext } of [
   { type: "image/webp", ext: "webp" },
 ]) {
   test(`a ${type} upload gets a .${ext} key`, async () => {
-    const url = await urlOf(await post("habits", { type }));
+    const url = await urlOf(post("habits", { type }), 201);
 
     assert.ok(url.endsWith(`.${ext}`), url);
   });
 }
 
 test("an upload from a non-owner is refused", async () => {
-  assert.equal((await post("habits", { email: "other@example.com" })).status, 403);
+  assert.equal((await post("habits", { email: STRANGER })).status, 403);
 });
 
 test("an upload that bypassed Access is refused", async () => {
@@ -164,39 +164,33 @@ test("an upload to an unknown folder is a 400", async () => {
 });
 
 test("a request with no path is not found", async () => {
-  const res = await onRequestGet({
-    env: { ...makeEnv(), ATTACHMENTS: bucket({}) },
-    params: {},
-    request: new Request("https://x/api/attachments", { headers: accessHeaders(OWNER) }),
-  });
+  const env = { ...makeEnv(), ATTACHMENTS: bucket({}) };
+  const res = await call(onRequestGet, env, "GET /api/attachments");
 
   assert.equal(res.status, 404);
 });
 
 test("an object without stored metadata streams as octet-stream", async () => {
-  const res = await onRequestGet({
-    env: {
-      ...makeEnv(),
-      ATTACHMENTS: {
-        ...bucket({}),
-        get: () => Promise.resolve({ httpEtag: ETAG, body: new Blob(["x"]).stream() }),
-      },
+  const env = {
+    ...makeEnv(),
+    ATTACHMENTS: {
+      ...bucket({}),
+      get: () => Promise.resolve({ httpEtag: ETAG, body: new Blob(["x"]).stream() }),
     },
+  };
+
+  const res = await call(onRequestGet, env, "GET /api/attachments/a.bin", {
     params: { path: ["a.bin"] },
-    request: new Request("https://x/api/attachments/a.bin", { headers: accessHeaders(OWNER) }),
   });
 
   assert.equal(res.headers.get("content-type"), "application/octet-stream");
 });
 
 test("an upload without a content type is a 415", async () => {
-  const res = await onRequestPost({
-    env: { ...makeEnv(), ATTACHMENTS: bucket({}) },
+  const env = { ...makeEnv(), ATTACHMENTS: bucket({}) };
+
+  const res = await call(onRequestPost, env, "POST /api/attachments/habits", {
     params: { path: ["habits"] },
-    request: new Request("https://x/api/attachments/habits", {
-      method: "POST",
-      headers: accessHeaders(OWNER),
-    }),
   });
 
   assert.equal(res.status, 415);
@@ -218,7 +212,7 @@ test("an upload declaring over 10 MB is a 413 before the body is read", async ()
 
 test("an uploaded url round-trips through the GET handler", async () => {
   const objects: Record<string, string> = {};
-  const url = await urlOf(await post("habits", { objects }));
+  const url = await urlOf(post("habits", { objects }), 201);
   const res = await get(url.replace("/api/attachments/", "").split("/"), { objects });
 
   assert.equal(await res.text(), "png-bytes");
@@ -270,10 +264,9 @@ const putCareer = (
 
 test("a career image is stored at its own path, typed by its extension", async () => {
   const puts: Put[] = [];
-  const res = await putCareer(["career", "stories", "Launch%20day.PNG"], { puts });
+  const url = await urlOf(putCareer(["career", "stories", "Launch%20day.PNG"], { puts }), 200);
 
-  assert.equal(res.status, 200);
-  assert.equal(await urlOf(res), "/api/attachments/career/stories/Launch%20day.PNG");
+  assert.equal(url, "/api/attachments/career/stories/Launch%20day.PNG");
   assert.deepEqual(
     puts.map(({ key, contentType }) => ({ key, contentType })),
     [{ key: "career/stories/Launch day.PNG", contentType: "image/png" }],
@@ -316,7 +309,7 @@ test("a career image over 10 MB is a 413", async () => {
 });
 
 test("a career put from a non-owner is refused", async () => {
-  assert.equal((await putCareer(["career", "a.png"], { email: "other@example.com" })).status, 403);
+  assert.equal((await putCareer(["career", "a.png"], { email: STRANGER })).status, 403);
 });
 
 test("a career put that bypassed Access is refused", async () => {
@@ -325,7 +318,7 @@ test("a career put that bypassed Access is refused", async () => {
 
 test("a put career image round-trips through the GET handler", async () => {
   const objects: Record<string, string> = {};
-  const url = await urlOf(await putCareer(["career", "My%20photo.png"], { objects }));
+  const url = await urlOf(putCareer(["career", "My%20photo.png"], { objects }), 200);
   const res = await get(url.replace("/api/attachments/", "").split("/"), { objects });
 
   assert.equal(await res.text(), "png-bytes");

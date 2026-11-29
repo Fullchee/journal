@@ -1,22 +1,22 @@
 import assert from "node:assert/strict";
-import { freezeDate } from "./helpers/clock";
 import { onRequestPost as postEntries } from "@worker/api/log/entries";
 import { onRequestPost as postUndo } from "@worker/api/log/undo";
 import type { Env, Json } from "@worker/lib/env";
 import { insertHabit } from "@worker/lib/habit-records";
 import { applyLog } from "@worker/lib/log-store";
 import { MISSED } from "@/core";
-import { makeD1 } from "./helpers/d1";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { freezeEachTestAt } from "@worker/test/helpers/clock";
+import { rows } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 import { makeHabit } from "@/core/__tests__/helpers/habit";
-import { readJson } from "./helpers/json";
 
 const TODAY = "2026-11-06";
 
 // 15:00 UTC is 10:00 in Toronto (EST).
-beforeEach(() => freezeDate(Date.parse(`${TODAY}T15:00:00Z`)));
-
-afterEach(() => jest.useRealTimers());
+freezeEachTestAt(TODAY, "15:00");
 
 const youtube = makeHabit({
   id: "youtube",
@@ -29,10 +29,8 @@ const youtube = makeHabit({
 const pushups = makeHabit({ id: "pushups", name: "Push-ups", record: "count" });
 const floss = makeHabit({ id: "floss", name: "Floss" });
 
-type TestEnv = Env & { DB: ReturnType<typeof makeD1> };
-
-async function makeUndoEnv(): Promise<TestEnv> {
-  const env: TestEnv = { ...makeEnv(), DB: makeD1() };
+async function makeUndoEnv() {
+  const env = makeEnv();
 
   // The test seed holds example Habits; these tests want only their own.
   await env.DB.exec("DELETE FROM goal_habits; DELETE FROM habit_checks; DELETE FROM habits;");
@@ -41,40 +39,27 @@ async function makeUndoEnv(): Promise<TestEnv> {
   return env;
 }
 
+const Saved = z.object({ action: z.number() });
+
 // Saves `log` through the log box's form and returns the action Undo reverses.
 async function save(env: Env, log: Json[], text = "a log") {
-  const res = await postEntries({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/log/entries", {
-      email: OWNER,
-      body: { text, log },
-    }),
-  });
+  const saved = call(postEntries, env, "POST /api/log/entries", { body: { text, log } });
 
-  return String((await readJson<{ action: number }>(res)).action);
+  return String((await expectJson(saved, 200, Saved)).action);
 }
 
 const watched = (start: string) => ({ habit: "youtube", start_time: start, minutes: 30 });
 
-const undo = (env: Env, id: string, email: string | null = OWNER) =>
-  postUndo({
-    env,
-    params: { id },
-    request: apiRequest("POST", `https://x/api/log/${id}/undo`, { email }),
-  });
+const undo = (env: Env, id: string) =>
+  call(postUndo, env, `POST /api/log/${id}/undo`, { params: { id } });
 
-// node:sqlite rows have no prototype, so they are copied before a deep-equal.
-const rows = async <Row extends object>(env: TestEnv, sql: string) =>
-  (await env.DB.prepare(sql).bind().all<Row>()).results.map((row) => ({ ...row }));
-
-const durations = (env: TestEnv) =>
+const durations = (env: Env) =>
   rows<{ habit: string; date: string; start_time: string; minutes: number }>(
     env,
     "SELECT habit, date, start_time, minutes FROM habit_durations ORDER BY start_time",
   );
 
-const counts = (env: TestEnv) =>
+const counts = (env: Env) =>
   rows<{ habit: string; date: string; count: number }>(
     env,
     "SELECT habit, date, count FROM habit_checks ORDER BY habit",
@@ -155,7 +140,7 @@ test("Undo restores each count, removing a row the log created", async () => {
   assert.deepEqual(await counts(env), [{ habit: "pushups", date: TODAY, count: 2 }]);
 });
 
-const checkNotes = (env: TestEnv) =>
+const checkNotes = (env: Env) =>
   rows<{ count: number; note: string }>(env, "SELECT count, note FROM habit_checks");
 
 test("Undo puts back the check's note a log replaced", async () => {
@@ -202,13 +187,13 @@ test("Undo restores a missed day", async () => {
   assert.deepEqual(await counts(env), [{ habit: "floss", date: TODAY, count: MISSED }]);
 });
 
-const skips = (env: TestEnv) =>
+const skips = (env: Env) =>
   rows<{ habit: string; date: string; cause: string; note: string }>(
     env,
     "SELECT habit, date, cause, note FROM habit_skips",
   );
 
-const skipToday = (env: TestEnv, habit: string) =>
+const skipToday = (env: ReturnType<typeof makeEnv>, habit: string) =>
   env.DB.exec(
     `INSERT INTO habit_checks (date, habit, count) VALUES ('${TODAY}', '${habit}', ${MISSED});
     INSERT INTO habit_skips (habit, date, cause, note) VALUES ('${habit}', '${TODAY}', 'outside', 'rain');`,
@@ -283,8 +268,7 @@ test("Undo refuses a log saved before each Day's state was kept, and changes not
 
   const res = await undo(env, "1");
 
-  assert.equal(res.status, 409);
-  assert.deepEqual(await readJson(res), { error: "This log is too old to undo." });
+  assert.deepEqual(await expectJson(res, 409), { error: "This log is too old to undo." });
   assert.equal((await durations(env)).length, 1);
 });
 
@@ -296,8 +280,7 @@ test("Undo leaves a later entry that reused a deleted entry's id", async () => {
   await save(env, [watched("09:00")]);
   const res = await undo(env, first);
 
-  assert.equal(res.status, 409);
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res, 409), {
     error: `YouTube 8:00 AM–8:30 AM on ${TODAY} was deleted since, so Undo can't remove it.`,
   });
   assert.deepEqual(await durations(env), [
@@ -322,8 +305,7 @@ test("a second Undo that passed the check while the first ran is refused and cha
 
   const res = await undo(env, action);
 
-  assert.equal(res.status, 409);
-  assert.deepEqual(await readJson(res), { error: "Already undone." });
+  assert.deepEqual(await expectJson(res, 409), { error: "Already undone." });
   assert.deepEqual(await durations(env), [
     { habit: "youtube", date: TODAY, start_time: "08:00", minutes: 30 },
   ]);
@@ -346,8 +328,7 @@ test("Undo refuses when a count changed since, and changes nothing", async () =>
   await env.DB.exec(`UPDATE habit_checks SET count = 4 WHERE habit = 'pushups'`);
   const res = await undo(env, action);
 
-  assert.equal(res.status, 409);
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res, 409), {
     error: `Push-ups on ${TODAY} changed since (now 4), so Undo would lose that change.`,
   });
   assert.deepEqual(await counts(env), [{ habit: "pushups", date: TODAY, count: 4 }]);
@@ -362,8 +343,7 @@ test("Undo refuses when anything else on a logged Day changed since", async () =
   );
   const res = await undo(env, action);
 
-  assert.equal(res.status, 409);
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res, 409), {
     error: `YouTube on ${TODAY} changed since, so Undo would lose that change.`,
   });
   assert.equal((await durations(env)).length, 2);
@@ -385,8 +365,7 @@ test("Undo names a deleted Habit by its id when its count changed", async () => 
   await env.DB.exec("DELETE FROM habit_checks; DELETE FROM habits WHERE id = 'floss'");
   const res = await undo(env, action);
 
-  assert.equal(res.status, 409);
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res, 409), {
     error: `floss on ${TODAY} changed since (now 0), so Undo would lose that change.`,
   });
 });
@@ -398,8 +377,7 @@ test("Undo names a deleted Habit by its id when its entry is gone", async () => 
   await env.DB.exec("DELETE FROM habit_durations; DELETE FROM habits WHERE id = 'youtube'");
   const res = await undo(env, action);
 
-  assert.equal(res.status, 409);
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res, 409), {
     error: `youtube 8:00 AM–8:30 AM on ${TODAY} was deleted since, so Undo can't remove it.`,
   });
 });
@@ -420,8 +398,7 @@ test("Undo is single use", async () => {
   await undo(env, action);
   const res = await undo(env, action);
 
-  assert.equal(res.status, 409);
-  assert.deepEqual(await readJson(res), { error: "Already undone." });
+  assert.deepEqual(await expectJson(res, 409), { error: "Already undone." });
 });
 
 test("Undo of an unknown or malformed id returns 404", async () => {
@@ -435,7 +412,12 @@ test("a stranger can't Undo", async () => {
   const env = await makeUndoEnv();
   const action = await save(env, [watched("08:00")]);
 
-  assert.equal((await undo(env, action, STRANGER)).status, 403);
+  const res = await call(postUndo, env, `POST /api/log/${action}/undo`, {
+    params: { id: action },
+    email: STRANGER,
+  });
+
+  assert.equal(res.status, 403);
   assert.equal((await durations(env)).length, 1);
 });
 

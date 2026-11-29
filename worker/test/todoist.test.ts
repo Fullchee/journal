@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { sentText, urlOf } from "./helpers/fetch";
+import { sentText, urlOf } from "@worker/test/helpers/fetch";
 import { dropTask, listPlanTasks, postponeTask, scheduleTask } from "@worker/lib/todoist";
-import { makeEnv } from "./helpers/env";
+import { makeEnv } from "@worker/test/helpers/env";
 
 const env = { ...makeEnv(), TODOIST_TOKEN: "secret-token" };
 

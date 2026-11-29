@@ -8,17 +8,8 @@ import * as search from "@worker/api/search";
 import * as sessionBrief from "@worker/api/session-brief";
 import * as sessionBriefWindow from "@worker/api/session-brief-window";
 import * as weeklyReview from "@worker/api/weekly-review";
-import type { PagesContext } from "@worker/lib/env";
-import { apiRequest, makeEnv, OWNER } from "./helpers/env";
-
-type Handler = (context: PagesContext<"id" | "kind" | "period" | "type">) => Promise<Response>;
-
-const call = (handler: Handler, method: string, email: string | null) =>
-  handler({
-    env: makeEnv(),
-    params: {},
-    request: apiRequest(method, "https://x/api/thing", { email }),
-  });
+import { call } from "@worker/test/helpers/api";
+import { makeEnv } from "@worker/test/helpers/env";
 
 test.each([
   ["parts GET", parts.onRequestGet, "GET"],
@@ -30,31 +21,33 @@ test.each([
   ["evening review GET", eveningReview.onRequestGet, "GET"],
   ["evening review POST", eveningReview.onRequestPost, "POST"],
 ])("%s refuses a request that bypassed Access", async (_name, handler, method) => {
-  assert.equal((await call(handler, method, null)).status, 401);
+  assert.equal(
+    (await call(handler, makeEnv(), `${method} /api/thing`, { email: null })).status,
+    401,
+  );
 });
 
 test("search without a query lists everything", async () => {
-  assert.equal((await call(search.onRequestGet, "GET", OWNER)).status, 200);
+  assert.equal((await call(search.onRequestGet, makeEnv(), "GET /api/thing")).status, 200);
 });
 
 test("a notes request with no type is not found", async () => {
-  assert.equal((await call(notes.onRequestGet, "GET", OWNER)).status, 404);
+  assert.equal((await call(notes.onRequestGet, makeEnv(), "GET /api/thing")).status, 404);
 });
 
 test("a notes PATCH with a body that is not a goal is invalid", async () => {
-  const res = await notes.onRequestPatch({
-    env: makeEnv(),
+  const res = await call(notes.onRequestPatch, makeEnv(), "PATCH /api/notes/goals/1", {
+    body: "nope",
     params: { type: "goals", id: ["1"] },
-    request: apiRequest("PATCH", "https://x/api/notes/goals/1", { email: OWNER, body: "nope" }),
   });
 
   assert.equal(res.status, 400);
 });
 
 test("a session brief without a start date is invalid", async () => {
-  assert.equal((await call(sessionBrief.onRequestGet, "GET", OWNER)).status, 400);
+  assert.equal((await call(sessionBrief.onRequestGet, makeEnv(), "GET /api/thing")).status, 400);
 });
 
 test("a weekly review without a week is invalid", async () => {
-  assert.equal((await call(weeklyReview.onRequestGet, "GET", OWNER)).status, 400);
+  assert.equal((await call(weeklyReview.onRequestGet, makeEnv(), "GET /api/thing")).status, 400);
 });
