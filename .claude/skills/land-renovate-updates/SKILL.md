@@ -47,7 +47,7 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
    ```bash
    git push -u origin HEAD 2>&1 | grep -E -- '->|rejected|error:'
    gh pr create -R Fullchee/journal --title "chore(deps): land Renovate updates" --body "<one bullet per update: Renovate's line>"
-   gh pr merge -R Fullchee/journal --squash --auto
+   gh pr merge "$(git branch --show-current)" -R Fullchee/journal --squash --auto
    ```
 
    Auto-merge waits for the `check` and secrets-scan jobs. If CI fails, drop that update's commit with `git revert`, note it as red with CI's first error, and push again.
