@@ -5,8 +5,7 @@ import { router } from "expo-router";
 import { ConnectionList } from "@/components/connection-list";
 import type { NewConnection } from "@/lib/data/connections";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { connection } from "../../../jest/fixtures";
+import { connection } from "@test/fixtures";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },

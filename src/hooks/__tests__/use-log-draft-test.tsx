@@ -5,12 +5,8 @@ import type { ReactNode } from "react";
 import { useLogDraft } from "@/hooks/use-log-draft";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi } from "../../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi } from "@test/fake-api";
+import { habit } from "@test/fixtures";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();

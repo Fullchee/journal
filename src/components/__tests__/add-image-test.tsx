@@ -6,13 +6,11 @@ import { TextInput } from "react-native";
 import { AddImageButton, OFFLINE_IMAGES, useAddImage } from "@/components/add-image";
 import { pickImage, uploadImage } from "@/lib/image-upload";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { resetRouteMocks, setOnline } from "../../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../../jest/route-mocks";
+import { resetRouteMocks, setOnline } from "@test/route-mocks";
+import type * as RouteMocks from "@test/route-mocks";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/image-upload", () => ({ pickImage: jest.fn(), uploadImage: jest.fn() }));

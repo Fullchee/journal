@@ -10,25 +10,18 @@ import { ConnectionsTodaySection } from "@/components/connections-today-section"
 import { ApiError } from "@/lib/api/errors";
 import type { ConnectionDetail, NewConnection } from "@/lib/data/connections";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes, resetRouteMocks, setOnline } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { scrollableAround } from "../../jest/scrollable";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../jest/android-picker";
+import { setOnline } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { scrollableAround } from "@test/scrollable";
+import { pickOnAndroid } from "@test/android-picker";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
-);
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
 
 const person = (overrides: Partial<Connection> & Pick<Connection, "id" | "name">): Connection => ({
@@ -169,9 +162,7 @@ jest.mock("@/lib/contacts/pick-contact", () => ({
 
 jest.mock("@/lib/contacts/contact-photo", () => ({ useContactPhoto: () => mockContacts.photo }));
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest();
 
 beforeEach(() => {
   Object.assign(mockData, {
@@ -187,8 +178,6 @@ beforeEach(() => {
   });
   Object.assign(mockContacts, { pick: null, photo: null });
 });
-
-afterEach(resetRouteMocks);
 
 const listedNames = () =>
   screen.getAllByRole("link").map((link) =>

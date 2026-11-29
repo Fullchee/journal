@@ -32,12 +32,8 @@ import { shouldPersistMutation } from "@/lib/data/data-provider";
 import { useCheckHabit, useTodayHabits } from "@/lib/data/habits";
 import { createQueryClient, isUnsent, resumeQueuedMutations } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi } from "../../../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn } from "../../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi } from "@test/fake-api";
+import { checkIn } from "@test/fixtures";
 
 jest.mock("expo-crypto", () => {
   let next = 0;

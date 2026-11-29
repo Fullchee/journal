@@ -6,10 +6,7 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply, type Respond } from "../../../jest/fake-api";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi, reply, type Respond } from "@test/fake-api";
 
 // Thursday 2026-11-12 in EST (UTC-5).
 const DAY = "2026-11-12";

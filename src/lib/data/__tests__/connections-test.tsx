@@ -19,8 +19,6 @@ import {
 } from "@/lib/data/connections";
 import { createQueryClient } from "@/lib/data/query-client";
 
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
 jest.mock("expo-crypto", () => ({ randomUUID: () => "6f1c2e0a-8b4d-4f7e-a1c3-9d2e5b7f0a41" }));
 
 const makeDetail = (overrides: Partial<ConnectionDetail> = {}): ConnectionDetail => ({

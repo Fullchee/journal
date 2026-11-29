@@ -4,8 +4,7 @@ import { useState } from "react";
 import { ConnectionForm } from "@/components/connection-form";
 import type { ConnectionDraft } from "@/lib/data/connections";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../../jest/android-picker";
+import { pickOnAndroid } from "@test/android-picker";
 
 const DRAFT: ConnectionDraft = {
   name: "Mom",

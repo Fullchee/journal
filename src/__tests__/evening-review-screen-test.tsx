@@ -5,30 +5,21 @@ import { userEvent } from "@testing-library/react-native";
 
 import { ApiError } from "@/lib/api/errors";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes, resetRouteMocks, setRouteQueryClient } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply, type Respond } from "../../jest/fake-api";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, reply, type Respond } from "@test/fake-api";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
 
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest({
+  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+});
 
 const DAY = "2026-11-12";
 
@@ -108,14 +99,6 @@ const choicesIn = (name: string) =>
     .map((radio) => String(within(radio).getByText(/./).props["children"]));
 
 const open = () => renderRouter(APP_DIR, { initialUrl: `/evening-review?day=${DAY}` });
-
-beforeEach(() => {
-  setRouteQueryClient(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-});
-
-afterEach(() => {
-  resetRouteMocks();
-});
 
 it("starts assume done events ticked and ask ones unticked, then confirms the picks", async () => {
   const { writes } = serve(reply(ok([SIT, GYM])));

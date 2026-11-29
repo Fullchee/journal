@@ -1,10 +1,9 @@
 // Mocks for tests that render routes. jest.mock factories can't close over imports, so each test file wires them with
-// `jest.mock('@/lib/data/data-provider', () => jest.requireActual('<path>/jest/route-mocks').mockDataProvider())`
+// `jest.mock('@/lib/data/data-provider', () => jest.requireActual('@test/route-mocks').mockDataProvider())`
 // and imports the setters below; both resolve to one module instance per test file.
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { getMockContext } from "expo-router/testing-library";
 import { useSyncExternalStore, type ReactNode } from "react";
-import type * as Uniwind from "uniwind";
 
 import type { AuthStatus } from "@/lib/auth/auth-status";
 
@@ -91,14 +90,4 @@ export const mockAuthProvider = () => ({
     signIn,
     signOut,
   }),
-});
-
-/**
- * Uniwind's stylesheet isn't compiled in Jest, so tokens are absent and components fall back to their defaults.
- */
-export const mockUniwind = () => ({
-  ...jest.requireActual<typeof Uniwind>("uniwind"),
-  // eslint-disable-next-line eslint-react/no-unnecessary-use-prefix -- replaces Uniwind's hook of this name
-  useCSSVariable: (names: string | string[]) =>
-    Array.isArray(names) ? Array.from({ length: names.length }) : undefined,
 });

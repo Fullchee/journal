@@ -31,12 +31,8 @@ import { createQueryClient } from "@/lib/data/query-client";
 import JournalAndroid from "../../../../modules/journal-android";
 import type * as AlarmSound from "@/lib/alarms/alarm-sound.android";
 import type * as SilencedAlarms from "@/lib/alarms/silenced-alarms.android";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply } from "../../../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { connection, habit as fixtureHabit } from "../../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi, reply } from "@test/fake-api";
+import { connection, habit as fixtureHabit } from "@test/fixtures";
 
 jest.mock("@/lib/alarms/alarm-sound", () =>
   jest.requireActual<typeof AlarmSound>("@/lib/alarms/alarm-sound.android"),

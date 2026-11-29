@@ -15,21 +15,16 @@ import type * as ReactModule from "react";
 
 import type * as LogData from "@/lib/data/log";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes, resetRouteMocks, setOnline } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
+import { setOnline } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
-);
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
 
 // Screens stay loading: no request ever answers.
@@ -102,12 +97,9 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   default: () => ({ width: mockWindow.width, height: 900, scale: 1, fontScale: 1 }),
 }));
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest();
 
 afterEach(() => {
-  resetRouteMocks();
   jest.restoreAllMocks();
 });
 

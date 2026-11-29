@@ -15,10 +15,7 @@ import {
 import { calmAutoLog, useHealthConnectAutoLog } from "@/lib/health/health-connect-auto-log.android";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi } from "../../../../jest/fake-api";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi } from "@test/fake-api";
 
 jest.mock("expo-sqlite/kv-store", () => {
   const items = new Map<string, string>();

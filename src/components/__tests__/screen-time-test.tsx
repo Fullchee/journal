@@ -5,10 +5,7 @@ import type { ReactNode } from "react";
 import { ScreenTimeDays, UsageAccessPrompt } from "@/components/screen-time";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, pendingApi, reply } from "../../../jest/fake-api";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi, pendingApi, reply } from "@test/fake-api";
 
 interface AccessState {
   access: { granted: boolean; open: () => void } | null;

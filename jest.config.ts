@@ -51,6 +51,7 @@ const config: Config = {
     "\\.css$": "<rootDir>/jest/css-stub.ts",
     "^@/assets/(.*)$": "<rootDir>/assets/$1",
     "^@/(.*)$": "<rootDir>/src/$1",
+    "^@test/(.*)$": "<rootDir>/jest/$1",
     "^lucide-react-native/icons/(.*)$": `${lucideCjsIcons}/$1.js`,
     "^react-native-reanimated/mock$": "<rootDir>/jest/reanimated-mock.ts",
     "^sonner-native$": "<rootDir>/jest/sonner-native.ts",

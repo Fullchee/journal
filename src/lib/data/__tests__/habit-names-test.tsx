@@ -6,10 +6,7 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { useHabitNames } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn, habit, timedHabit } from "../../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { checkIn, habit, timedHabit } from "@test/fixtures";
 
 let client: QueryClient;
 

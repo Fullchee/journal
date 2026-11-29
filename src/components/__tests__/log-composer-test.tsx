@@ -7,9 +7,6 @@ import { LogComposer } from "@/components/log-composer";
 import { dismissModal } from "@/components/modal-header";
 import { useLogDraft } from "@/hooks/use-log-draft";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../../jest/route-mocks";
-
 jest.mock("@/hooks/use-log-draft", () => ({ useLogDraft: jest.fn() }));
 
 jest.mock("@/components/modal-header", () => ({ dismissModal: jest.fn() }));
@@ -28,10 +25,6 @@ jest.mock("@/components/log-receipt", () => {
 });
 
 jest.mock("@/lib/data/data-provider", () => ({ useIsOnline: () => true }));
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../../jest/route-mocks").mockUniwind(),
-);
 
 const open = jest.fn<Promise<boolean>, [string]>();
 const dismissReceipt = jest.fn();

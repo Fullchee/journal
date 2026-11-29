@@ -8,30 +8,19 @@ import type { DateFieldProps } from "@/ui/components/date-field";
 import type * as ReactNative from "react-native";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes, resetRouteMocks, setRouteQueryClient } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../jest/android-picker";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi } from "@test/fake-api";
+import { habit } from "@test/fixtures";
+import { pickOnAndroid } from "@test/android-picker";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
 
 // The web date input can be emptied; this button stands in for that on the native picker.
 jest.mock("@/ui/components/date-field", () => {
@@ -48,13 +37,7 @@ jest.mock("@/ui/components/date-field", () => {
   };
 });
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
-
-beforeEach(() => setRouteQueryClient(createQueryClient()));
-
-afterEach(resetRouteMocks);
+setupRouteTest({ client: createQueryClient });
 
 const TODAY = torontoDay(new Date());
 

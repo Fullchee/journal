@@ -20,10 +20,6 @@ import {
 } from "@/lib/data/check-ins";
 import { createQueryClient, isUnsent } from "@/lib/data/query-client";
 
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-jest.mock("expo-crypto", () => ({ randomUUID: () => "uuid-1" }));
-
 const clients: QueryClient[] = [];
 
 function testClient() {

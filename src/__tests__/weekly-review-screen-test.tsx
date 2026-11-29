@@ -13,36 +13,22 @@ import { Alert, Platform } from "react-native";
 
 import { ApiError } from "@/lib/api/errors";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import {
-  preloadRoutes,
-  resetRouteMocks,
-  routeQueryClient,
-  setOnline,
-  setRouteQueryClient,
-} from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply, type Respond } from "../../jest/fake-api";
+import { routeQueryClient, setOnline } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, reply, type Respond } from "@test/fake-api";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
 
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest({
+  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+});
 
 const day = (date: string, fields: Partial<WeekDay> = {}): WeekDay => ({
   day: date,
@@ -122,13 +108,8 @@ const answerConfirm = (choice: "Cancel" | "Replace") =>
     buttons?.find((button) => button.text === choice)?.onPress?.();
   });
 
-beforeEach(() => {
-  setRouteQueryClient(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-});
-
 afterEach(() => {
   jest.restoreAllMocks();
-  resetRouteMocks();
 });
 
 it("lists the week by Toronto day, hiding empty days", async () => {

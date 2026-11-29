@@ -17,12 +17,8 @@ import { checkInsQuery } from "@/lib/data/check-ins";
 import { STREAKS_KEY } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply } from "../../../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn } from "../../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi, reply } from "@test/fake-api";
+import { checkIn } from "@test/fixtures";
 
 const mockNavigate = jest.fn();
 

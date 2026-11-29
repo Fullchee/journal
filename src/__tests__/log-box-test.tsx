@@ -16,41 +16,23 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import {
-  preloadRoutes,
-  resetRouteMocks,
-  setOnline,
-  setRouteQueryClient,
-} from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply, type Respond } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit, timedHabit } from "../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../jest/android-picker";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { openMore } from "../../jest/habit-editor";
+import { setOnline, setRouteQueryClient } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, reply, type Respond } from "@test/fake-api";
+import { habit, timedHabit } from "@test/fixtures";
+import { pickOnAndroid } from "@test/android-picker";
+import { openMore } from "@test/habit-editor";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
 
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest();
 
 const HABITS = [
   timedHabit({ id: "walk", name: "Walk", targetMinutes: 30 }),
@@ -114,8 +96,6 @@ beforeEach(() => {
   client = createQueryClient();
   setRouteQueryClient(client);
 });
-
-afterEach(resetRouteMocks);
 
 // Waits for the Habits, which decide whether a draft saves at once or opens its form.
 type Entries = Extract<LogDraft, { type: "entries" }>["entries"];

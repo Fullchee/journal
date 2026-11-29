@@ -16,58 +16,36 @@ import { ApiError } from "@/lib/api/errors";
 import { STREAKS_KEY, type HabitsBody } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import {
-  preloadRoutes,
-  resetRouteMocks,
-  routeQueryClient,
-  setOnline,
-  setRouteQueryClient,
-} from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply, type Write } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { dayButton, findDayButton, holdWrites, showMonthOf } from "../../jest/habit-calendar";
-// eslint-disable-next-line no-restricted-imports -- Jest maps sonner-native to this stand-in, so both are one module
-import { toast } from "../../jest/sonner-native";
+import { routeQueryClient, setOnline, setRouteQueryClient } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, reply, type Write } from "@test/fake-api";
+import { habit } from "@test/fixtures";
+import { dayButton, findDayButton, holdWrites, showMonthOf } from "@test/habit-calendar";
+// Jest maps sonner-native to this stand-in, so both are one module
+import { toast } from "@test/sonner-native";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-jest.mock("expo-crypto", () => ({ randomUUID: () => "uuid-1" }));
 
 jest.mock("expo-haptics", () => ({
   notificationAsync: jest.fn(),
   NotificationFeedbackType: { Success: "success" },
 }));
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest({ client: createQueryClient });
 
 beforeEach(() => {
   jest.mocked(apiFetch).mockClear();
-  setRouteQueryClient(createQueryClient());
 });
 
 afterEach(() => {
   toast.dismiss();
-  resetRouteMocks();
   jest.restoreAllMocks();
 });
 

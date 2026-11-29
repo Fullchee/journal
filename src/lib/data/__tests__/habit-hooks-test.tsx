@@ -9,8 +9,6 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { useHabitLibrary, useHabitTracker, useTodayHabits } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
 // 23:50 on Tuesday Nov 3 in Toronto, already Nov 4 in UTC; six Days back still reaches before Nov 1.
 const LATE_TUESDAY = "2026-11-03T23:50:00-05:00";
 const EARLY_WEDNESDAY = "2026-11-04T00:10:00-05:00";

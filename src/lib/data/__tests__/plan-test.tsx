@@ -18,8 +18,6 @@ import {
 } from "@/lib/data/plan";
 import { createQueryClient } from "@/lib/data/query-client";
 
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
 const task = (id: string, content: string): SizedTask => ({
   id,
   content,

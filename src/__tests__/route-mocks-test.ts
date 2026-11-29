@@ -1,5 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes } from "../../jest/route-mocks";
+import { preloadRoutes } from "@test/route-mocks";
 
 declare global {
   var loadedRoutes: string[];

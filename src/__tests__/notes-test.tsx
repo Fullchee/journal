@@ -16,32 +16,18 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import type { GoalDraft, Note, NoteBody, NoteListBody, HealthPlanBody } from "@/lib/data/notes";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import {
-  preloadRoutes,
-  resetRouteMocks,
-  routeQueryClient,
-  setOnline,
-  setRouteQueryClient,
-} from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, type Respond } from "../../jest/fake-api";
+import { routeQueryClient, setOnline } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, type Respond } from "@test/fake-api";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
 
 const mockWindow = { width: 390 };
 
@@ -50,9 +36,9 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   default: () => ({ width: mockWindow.width, height: 900, scale: 1, fontScale: 1 }),
 }));
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest({
+  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+});
 
 const habit = (fields: Partial<Habit> & Pick<Habit, "id" | "name">): Habit => ({
   ...blankHabit("good"),
@@ -205,10 +191,7 @@ function serveNotes({
 
 beforeEach(() => {
   mockWindow.width = 390;
-  setRouteQueryClient(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
 });
-
-afterEach(resetRouteMocks);
 
 describe("Health plan", () => {
   it("shows the plan in large type with its links", async () => {

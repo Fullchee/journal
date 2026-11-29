@@ -15,32 +15,21 @@ import JournalAndroid from "../../modules/journal-android";
 import type * as AlarmSound from "@/lib/alarms/alarm-sound.android";
 import type * as FullScreenAlarms from "@/lib/alarms/full-screen-alarms";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes, resetRouteMocks, setRouteQueryClient } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, pendingApi, type ResponseBody, type Write } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn, habit } from "../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../jest/android-picker";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { openMore } from "../../jest/habit-editor";
+import { setRouteQueryClient } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, pendingApi, type ResponseBody, type Write } from "@test/fake-api";
+import { checkIn, habit } from "@test/fixtures";
+import { pickOnAndroid } from "@test/android-picker";
+import { openMore } from "@test/habit-editor";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
 
 jest.mock("@/lib/pick-csv", () => ({ pickCsvText: jest.fn() }));
 
@@ -70,9 +59,7 @@ jest.mock("@/lib/alarms/full-screen-alarms", () => ({
 // The Android date dialog picks this day, and the clock dialog this time, at once.
 const picker = pickOnAndroid(new Date(2026, 11, 24), new Date(2026, 0, 1, 7, 30));
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest({ client: createQueryClient });
 
 const TODAY = torontoDay(new Date());
 
@@ -145,10 +132,7 @@ const posted = (writes: Write[]) => writes.map(({ body }) => body);
 beforeEach(() => {
   mockWindow.width = 390;
   mockFullScreen.access = null;
-  setRouteQueryClient(createQueryClient());
 });
-
-afterEach(resetRouteMocks);
 
 const renderAt = async (url: string) => {
   const { writes } = fakeApi(HABITS_ROUTES);

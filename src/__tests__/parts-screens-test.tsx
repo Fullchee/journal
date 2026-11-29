@@ -7,44 +7,23 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NewPartButton } from "@/components/new-part-button";
 import { ApiError } from "@/lib/api/errors";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import {
-  preloadRoutes,
-  resetRouteMocks,
-  routeQueryClient,
-  setOnline,
-  setRouteQueryClient,
-} from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn } from "../../jest/fixtures";
+import { routeQueryClient, setOnline } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, reply } from "@test/fake-api";
+import { checkIn } from "@test/fixtures";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
 
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
-
-beforeEach(() => {
-  setRouteQueryClient(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+setupRouteTest({
+  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 });
-
-afterEach(resetRouteMocks);
 
 const part = (over: Partial<PartListRow> & Pick<PartListRow, "id" | "name">): PartListRow => ({
   role: "unknown",

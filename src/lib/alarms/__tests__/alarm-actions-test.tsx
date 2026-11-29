@@ -20,12 +20,9 @@ import { useSilencedAlarms } from "@/lib/alarms/silenced-alarms.android";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi } from "../../../../jest/fake-api";
+import { fakeApi } from "@test/fake-api";
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
 import JournalAndroid from "../../../../modules/journal-android";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
 
 jest.mock("@/lib/alarms/silenced-alarms", () =>
   jest.requireActual<object>("@/lib/alarms/silenced-alarms.android"),

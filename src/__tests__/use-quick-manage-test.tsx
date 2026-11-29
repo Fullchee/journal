@@ -16,34 +16,22 @@ import { ApiError } from "@/lib/api/errors";
 import type { HabitsBody } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes, resetRouteMocks, setRouteQueryClient } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, type Write } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- Jest maps sonner-native to this stand-in, so both are one module
-import { toast } from "../../jest/sonner-native";
+import type * as RouteMocks from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import { fakeApi, type Write } from "@test/fake-api";
+import { habit } from "@test/fixtures";
+// Jest maps sonner-native to this stand-in, so both are one module
+import { toast } from "@test/sonner-native";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
 
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest({ client: createQueryClient });
 
 const TODAY = torontoDay(new Date());
 
@@ -115,11 +103,8 @@ async function openWalk(options?: Parameters<typeof serve>[0]) {
   return api;
 }
 
-beforeEach(() => setRouteQueryClient(createQueryClient()));
-
 afterEach(() => {
   toast.dismiss();
-  resetRouteMocks();
 });
 
 describe("Manage on the Habit card", () => {

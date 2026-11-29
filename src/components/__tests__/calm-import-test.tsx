@@ -6,10 +6,7 @@ import { createQueryClient } from "@/lib/data/query-client";
 import type { CalmAutoLog, LinkResult } from "@/lib/health/health-connect-auto-log";
 import type * as AutoLogModule from "@/lib/health/health-connect-auto-log";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi } from "../../../jest/fake-api";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi } from "@test/fake-api";
 
 // Stands in for the Android link; the last test swaps in the off-Android stub's null.
 jest.mock("@/lib/health/health-connect-auto-log", () => ({

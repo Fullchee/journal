@@ -5,21 +5,15 @@ import { extractExpoPathFromURL } from "expo-router/build/fork/extractPathFromUR
 import { renderRouter, screen } from "expo-router/testing-library";
 import * as z from "zod/mini";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes, resetRouteMocks } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
-);
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
 
 // Screens stay loading: no request ever answers, and only the route matters here.
@@ -27,11 +21,7 @@ jest.mock("@/lib/api/api-fetch", () => ({
   apiFetch: () => Promise.withResolvers<never>().promise,
 }));
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
-
-afterEach(resetRouteMocks);
+setupRouteTest();
 
 // Every page URL of the SvelteKit `journal` app (src/routes); docs/url-parity.md keeps the same table.
 const JOURNAL_URLS: [string, string[]][] = [

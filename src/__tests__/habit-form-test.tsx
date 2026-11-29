@@ -3,22 +3,14 @@ import { Text } from "@/ui";
 import { render, screen, userEvent } from "@testing-library/react-native";
 
 import { HabitForm } from "@/components/habits/habit-form";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../jest/android-picker";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
+import { habit } from "@test/fixtures";
+import { pickOnAndroid } from "@test/android-picker";
 
 jest.mock("@/lib/data/check-ins", () => ({ useCheckInPlaces: () => ["Home", "Gym"] }));
 
 jest.mock("@/lib/data/data-provider", () => ({ useIsOnline: () => true }));
 
 jest.mock("@/lib/data/streaks", () => ({ useHabitRecords: () => ({ whole: null }) }));
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
 
 const form = (draft: Draft) => (
   <HabitForm

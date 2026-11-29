@@ -9,12 +9,8 @@ import { WeekTargets } from "@/components/target-review";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../../jest/android-picker";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, pendingApi, reply } from "../../../jest/fake-api";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { pickOnAndroid } from "@test/android-picker";
+import { fakeApi, pendingApi, reply } from "@test/fake-api";
 
 const HABITS = {
   habits: [
