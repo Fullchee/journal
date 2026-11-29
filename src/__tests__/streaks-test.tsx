@@ -7,23 +7,23 @@ import {
   type RestPeriod,
   type Skips,
 } from "@/core";
-import { QueryClient } from "@tanstack/react-query";
 import { act, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
-import { STREAKS_KEY, type HabitsBody } from "@/lib/data/habits";
+import { STREAKS_KEY } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import { routeQueryClient, setOnline, setRouteQueryClient } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, reply, type Write } from "@test/fake-api";
-import { habit } from "@test/fixtures";
+import { habit, habitsBody, streaksBody } from "@test/fixtures";
 import { dayButton, findDayButton, holdWrites, showMonthOf } from "@test/habit-calendar";
 // Jest maps sonner-native to this stand-in, so both are one module
 import { toast } from "@test/sonner-native";
+import { noRetryClient } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -62,19 +62,14 @@ const RECENT_COUNTS: Counts = { [ago(3)]: { walk: MISSED } };
 
 const SKIPS: Skips = { [ago(3)]: { walk: { cause: "outside", note: "" } } };
 
-const tracker = (): HabitsBody => ({
-  habits: [habit(), habit({ id: "snack", name: "Snack", kind: "bad" })],
-  counts: RECENT_COUNTS,
-  durations: {},
-  skips: SKIPS,
-});
+const tracker = () =>
+  habitsBody([habit(), habit({ id: "snack", name: "Snack", kind: "bad" })], {
+    counts: RECENT_COUNTS,
+    skips: SKIPS,
+  });
 
-const history = (restPeriods: RestPeriod[] = []) => ({
-  counts: HISTORY_COUNTS,
-  durations: {},
-  skips: SKIPS,
-  restPeriods,
-});
+const history = (restPeriods: RestPeriod[] = []) =>
+  streaksBody({ counts: HISTORY_COUNTS, skips: SKIPS, restPeriods });
 
 function serve(restPeriods: RestPeriod[] = []) {
   return fakeApi({
@@ -186,7 +181,7 @@ describe("Rest mode at the foot of the Habits tab", () => {
   });
 
   it("says so when Rest mode can't be loaded", async () => {
-    setRouteQueryClient(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    setRouteQueryClient(noRetryClient());
     fakeApi({
       "/api/habits": tracker,
       "/api/streaks": reply(new ApiError(500, null)),
@@ -218,13 +213,8 @@ const doneUpToYesterday = (days: number): Counts =>
 
 function serveToday(historyCounts: Counts) {
   fakeApi({
-    "/api/habits": () => ({
-      habits: [habit()],
-      counts: {},
-      durations: {},
-      skips: {},
-    }),
-    "/api/streaks": () => ({ counts: historyCounts, durations: {}, skips: {}, restPeriods: [] }),
+    "/api/habits": () => habitsBody([habit()]),
+    "/api/streaks": () => streaksBody({ counts: historyCounts }),
     "/api/check-ins": () => ({ checkIns: [] }),
     "/api/check-ins?at": () => ({ place: null }),
     "/api/connections": () => ({ connections: [] }),

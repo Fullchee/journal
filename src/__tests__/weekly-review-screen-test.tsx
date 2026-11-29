@@ -5,7 +5,6 @@ import {
   type WeekDay,
   type WeeklyReviewBody,
 } from "@/core";
-import { QueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { act, renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
@@ -17,6 +16,7 @@ import { routeQueryClient, setOnline } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, reply, type Respond } from "@test/fake-api";
+import { noRetryClient } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -27,7 +27,7 @@ jest.mock("@/lib/auth/auth-provider", () =>
 );
 
 setupRouteTest({
-  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  client: noRetryClient,
 });
 
 const day = (date: string, fields: Partial<WeekDay> = {}): WeekDay => ({

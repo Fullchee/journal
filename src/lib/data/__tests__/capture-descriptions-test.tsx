@@ -1,8 +1,6 @@
-import { QueryClientProvider, hydrate, type QueryClient } from "@tanstack/react-query";
+import { hydrate } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
-import { CelebrationProvider } from "@/components/celebration";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { useFailedCaptures } from "@/lib/data/captures";
 import {
@@ -18,15 +16,7 @@ import { useCheckHabit, type HabitCheck } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import { checkIn } from "@test/fixtures";
-
-const wrapperFor = (client: QueryClient) =>
-  function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={client}>
-        <CelebrationProvider>{children}</CelebrationProvider>
-      </QueryClientProvider>
-    );
-  };
+import { queryWrapper } from "@test/query";
 
 interface ReachOut {
   kind: string;
@@ -71,7 +61,7 @@ async function messagesFor(...captures: ReturnType<typeof refused>[]) {
 
       return useFailedCaptures().map(({ message }) => message);
     },
-    { wrapper: wrapperFor(client) },
+    { wrapper: queryWrapper({ client, celebrate: true }) },
   );
 
   client.clear();

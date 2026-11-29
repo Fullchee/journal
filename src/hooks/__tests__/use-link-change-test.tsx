@@ -1,8 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
 import { useLinkChange } from "@/hooks/use-link-change";
+
+import { queryWrapper } from "@test/query";
 
 const KEY = ["link"] as const;
 
@@ -10,11 +11,9 @@ async function renderLinkChange() {
   const client = new QueryClient();
   const invalidate = jest.spyOn(client, "invalidateQueries");
 
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  const { result } = await renderHook(() => useLinkChange(KEY, "Couldn't read."), { wrapper });
+  const { result } = await renderHook(() => useLinkChange(KEY, "Couldn't read."), {
+    wrapper: queryWrapper({ client }),
+  });
 
   return { result, invalidate };
 }

@@ -1,12 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 
 import { WorkAnchor } from "@/components/today/work-anchor";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
-import { createQueryClient } from "@/lib/data/query-client";
 
 import { fakeApi, reply, type Respond } from "@test/fake-api";
+import { renderWithQuery } from "@test/query";
 
 // Thursday 2026-11-12 in EST (UTC-5).
 const DAY = "2026-11-12";
@@ -15,12 +14,7 @@ const WORK_HOURS = new Date(`${DAY}T10:00:00-05:00`);
 const serve = (days: Respond, save: Respond = reply(undefined)) =>
   fakeApi({ [`/api/work/days?day=${DAY}`]: days, "POST /api/work/days": save });
 
-const show = (now = WORK_HOURS) =>
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <WorkAnchor now={now} />
-    </QueryClientProvider>,
-  );
+const show = (now = WORK_HOURS) => renderWithQuery(<WorkAnchor now={now} />);
 
 beforeEach(() => jest.mocked(apiFetch).mockClear());
 
@@ -38,11 +32,7 @@ describe("WorkAnchor", () => {
     jest.setSystemTime(WORK_HOURS);
     serve(reply({ days: [{ day: DAY, anchor: "Review APP-101" }] }));
 
-    await render(
-      <QueryClientProvider client={createQueryClient()}>
-        <WorkAnchor />
-      </QueryClientProvider>,
-    );
+    await renderWithQuery(<WorkAnchor />);
 
     expect(await screen.findByText("Review APP-101")).toBeOnTheScreen();
   });

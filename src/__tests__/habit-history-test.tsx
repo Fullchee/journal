@@ -16,13 +16,12 @@ import { userEvent } from "@testing-library/react-native";
 import * as z from "zod/mini";
 
 import { apiFetch } from "@/lib/api/api-fetch";
-import type { HabitsBody } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi } from "@test/fake-api";
-import { habit, timedHabit } from "@test/fixtures";
+import { habit, habitsBody, streaksBody, timedHabit } from "@test/fixtures";
 import {
   calendarCell,
   dayButton,
@@ -75,23 +74,17 @@ const HABITS: Habit[] = [
   habit({ id: "stoic", name: "Stoicism", target: { type: "none", count: 0, days: [] } }),
 ];
 
-const tracker = (): HabitsBody => ({
-  habits: HABITS,
-  counts: RECENT_COUNTS,
-  durations: {},
-  skips: SKIPS,
-});
+const tracker = () => habitsBody(HABITS, { counts: RECENT_COUNTS, skips: SKIPS });
 
 function serve() {
   fakeApi({
     "/api/habits": tracker,
-    "/api/streaks": () => ({
-      counts: COUNTS,
-      durations: {},
-      skips: SKIPS,
-      restPeriods: [],
-      notes: { [ago(2)]: { walk: ["Lakeshore", "High Park"] } },
-    }),
+    "/api/streaks": () =>
+      streaksBody({
+        counts: COUNTS,
+        skips: SKIPS,
+        notes: { [ago(2)]: { walk: ["Lakeshore", "High Park"] } },
+      }),
   });
 }
 
@@ -222,8 +215,8 @@ interface Records {
 // A server that keeps each check, so a refetch shows it as the real API does.
 function serveCalendar(habits: Habit[], { counts = {}, durations = {}, skips = {} }: Records = {}) {
   return fakeApi({
-    "/api/habits": () => ({ habits, counts, durations, skips }),
-    "/api/streaks": () => ({ counts, durations, skips, restPeriods: [] }),
+    "/api/habits": () => habitsBody(habits, { counts, durations, skips }),
+    "/api/streaks": () => streaksBody({ counts, durations, skips }),
     "POST /api/habits": ({ body }) => {
       const { date, habit: id, on, count } = Check.parse(body);
 

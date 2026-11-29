@@ -1,5 +1,4 @@
 import type { OtherEvent, ReviewEvent, ReviewNote } from "@/core";
-import { QueryClient } from "@tanstack/react-query";
 import { renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
 
@@ -8,6 +7,7 @@ import { ApiError } from "@/lib/api/errors";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, reply, type Respond } from "@test/fake-api";
+import { noRetryClient } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -18,7 +18,7 @@ jest.mock("@/lib/auth/auth-provider", () =>
 );
 
 setupRouteTest({
-  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  client: noRetryClient,
 });
 
 const DAY = "2026-11-12";

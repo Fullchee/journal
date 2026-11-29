@@ -1,7 +1,6 @@
 import { InteractionProposal } from "@/core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, NetworkError } from "@/lib/api/errors";
@@ -10,6 +9,8 @@ import {
   proposeInteraction,
   useSaveProposedInteraction,
 } from "@/lib/data/interaction-draft";
+
+import { queryWrapper } from "@test/query";
 
 const mockApiFetch = jest.mocked(apiFetch);
 
@@ -50,10 +51,6 @@ it("useSaveProposedInteraction posts the Interaction and refreshes Connections",
   const client = new QueryClient();
   const invalidate = jest.spyOn(client, "invalidateQueries");
 
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
   const body = {
     connectionIds: [1],
     day: "2026-11-11",
@@ -64,7 +61,10 @@ it("useSaveProposedInteraction posts the Interaction and refreshes Connections",
   } as const;
 
   mockApiFetch.mockResolvedValueOnce({ id: 9 });
-  const { result } = await renderHook(() => useSaveProposedInteraction(), { wrapper });
+
+  const { result } = await renderHook(() => useSaveProposedInteraction(), {
+    wrapper: queryWrapper({ client }),
+  });
 
   await act(() => result.current.mutateAsync({ ...body, connectionIds: [...body.connectionIds] }));
 

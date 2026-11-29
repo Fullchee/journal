@@ -1,44 +1,27 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { checksSince, shiftDay, torontoDay } from "@/core";
-import type { ReactNode } from "react";
 
-import { CelebrationProvider } from "@/components/celebration";
 import { apiFetch } from "@/lib/api/api-fetch";
-import { useCheckHabit, type HabitsBody } from "@/lib/data/habits";
+import { useCheckHabit } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 import { useHabitRecords } from "@/lib/data/streaks";
 
-import { habit } from "@test/fixtures";
-
-const wrapperFor = (client: QueryClient) =>
-  function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={client}>
-        <CelebrationProvider>{children}</CelebrationProvider>
-      </QueryClientProvider>
-    );
-  };
+import { habit, habitsBody, streaksBody } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
 
 const TODAY = torontoDay(new Date());
 const OLD_DAY = shiftDay(checksSince(), -3);
 const REST = [{ start: OLD_DAY, end: OLD_DAY }];
 
-const tracker: HabitsBody = {
-  habits: [habit(), habit({ id: "read", name: "Read" })],
+const tracker = habitsBody([habit(), habit({ id: "read", name: "Read" })], {
   counts: { [TODAY]: { walk: 1 } },
-  durations: {},
-  skips: {},
-};
+});
 
 // The history's copy of today is older than the tracker's, and only the history reaches back to OLD_DAY.
-const history = {
+const history = streaksBody({
   counts: { [OLD_DAY]: { walk: 1 }, [TODAY]: { walk: 2, read: 1 } },
-  durations: {},
-  skips: {},
   restPeriods: REST,
-  notes: {},
-};
+});
 
 const pending = () => Promise.withResolvers<never>().promise;
 
@@ -58,7 +41,7 @@ describe("useHabitRecords", () => {
     serve({ historyLoads: true });
 
     const { result } = await renderHook(useHabitRecords, {
-      wrapper: wrapperFor(createQueryClient()),
+      wrapper: queryWrapper({ celebrate: true }),
     });
 
     await waitFor(() => expect(result.current.whole).not.toBeNull());
@@ -76,7 +59,7 @@ describe("useHabitRecords", () => {
     serve({ historyLoads: false });
 
     const { result } = await renderHook(useHabitRecords, {
-      wrapper: wrapperFor(createQueryClient()),
+      wrapper: queryWrapper({ celebrate: true }),
     });
 
     await waitFor(() => expect(result.current.records.counts).toEqual(tracker.counts));
@@ -94,7 +77,7 @@ describe("useHabitRecords", () => {
 
     const { result } = await renderHook(
       () => ({ known: useHabitRecords(), check: useCheckHabit() }),
-      { wrapper: wrapperFor(client) },
+      { wrapper: queryWrapper({ client, celebrate: true }) },
     );
 
     await waitFor(() => expect(result.current.known.whole).not.toBeNull());

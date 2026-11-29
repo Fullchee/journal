@@ -29,7 +29,7 @@ import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { scrollableAround } from "@test/scrollable";
 import { fakeApi } from "@test/fake-api";
-import { checkIn, connection, habit, timedHabit } from "@test/fixtures";
+import { checkIn, connection, habit, habitsBody, timedHabit } from "@test/fixtures";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -97,7 +97,7 @@ const savedCheckIn = () => checkIn({ id: 9, score: 1, zone: "Storm" });
 const todayRoutes = ({ habits = HABITS }: { habits?: Habit[] }) => ({
   "/api/check-ins": () => ({ checkIns: [checkIn({ zone: "Sun" })] }),
   "/api/check-ins?at": () => ({ place: null }),
-  "/api/habits": () => ({ habits, counts: { [TODAY]: { walk: 1 } }, durations: {} }),
+  "/api/habits": () => habitsBody(habits, { counts: { [TODAY]: { walk: 1 } } }),
   "/api/connections": () => ({ connections: [mom] }),
   "/api/circles": () => ({ circles: [] }),
   "POST /api/check-ins": savedCheckIn,
@@ -145,11 +145,7 @@ function oneOffApi(startDate: string) {
 
   const api = fakeApi({
     ...todayRoutes({}),
-    "/api/habits": () => ({
-      habits: [habit({}), read, portage],
-      counts,
-      durations: {},
-    }),
+    "/api/habits": () => habitsBody([habit(), read, portage], { counts }),
     "POST /api/habits": ({ body }) => {
       const change = z
         .object({
@@ -324,11 +320,8 @@ describe("Today with an Opt-out Habit", () => {
   it("shows an untimed Opt-out Habit as planned, with Skip, until the day ends", async () => {
     fakeApi({
       ...todayRoutes({}),
-      "/api/habits": () => ({
-        habits: [habit({ id: "boat", name: "Dragon boat", optOutFrom: TODAY })],
-        counts: {},
-        durations: {},
-      }),
+      "/api/habits": () =>
+        habitsBody([habit({ id: "boat", name: "Dragon boat", optOutFrom: TODAY })]),
     });
     await renderRouter(APP_DIR, { initialUrl: "/today" });
 

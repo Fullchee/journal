@@ -1,4 +1,3 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import {
   CHECK_IN_PROMPT_IDS,
@@ -11,7 +10,6 @@ import {
   type Habit,
   type RestPeriod,
 } from "@/core";
-import type { ReactNode } from "react";
 import notifee, {
   AlarmType,
   AuthorizationStatus,
@@ -32,7 +30,8 @@ import JournalAndroid from "../../../../modules/journal-android";
 import type * as AlarmSound from "@/lib/alarms/alarm-sound.android";
 import type * as SilencedAlarms from "@/lib/alarms/silenced-alarms.android";
 import { fakeApi, reply } from "@test/fake-api";
-import { connection, habit as fixtureHabit } from "@test/fixtures";
+import { connection, habit as fixtureHabit, habitsBody, streaksBody } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
 
 jest.mock("@/lib/alarms/alarm-sound", () =>
   jest.requireActual<typeof AlarmSound>("@/lib/alarms/alarm-sound.android"),
@@ -84,22 +83,17 @@ interface Answers {
 
 function serve({ habits, counts = {}, connections, restPeriods = [], history = {} }: Answers) {
   fakeApi({
-    "/api/habits": reply(habits instanceof Error ? habits : { habits, counts }),
+    "/api/habits": reply(habits instanceof Error ? habits : habitsBody(habits, { counts })),
     "/api/connections": reply(connections instanceof Error ? connections : { connections }),
-    "/api/streaks": reply({ counts: history, durations: {}, skips: {}, restPeriods }),
+    "/api/streaks": reply(streaksBody({ counts: history, restPeriods })),
   });
 }
-
-const wrapperFor = (client: QueryClient) =>
-  function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  };
 
 async function mount(answers: Answers) {
   serve(answers);
   const client = createQueryClient();
 
-  await renderHook(useAlarmSchedule, { wrapper: wrapperFor(client) });
+  await renderHook(useAlarmSchedule, { wrapper: queryWrapper({ client }) });
 
   return client;
 }

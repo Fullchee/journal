@@ -2,7 +2,6 @@ import { shiftDay, torontoDay, type Target } from "@/core";
 import { renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
 
-import type { HabitsBody } from "@/lib/data/habits";
 import type * as DateFieldModule from "@/ui/components/date-field";
 import type { DateFieldProps } from "@/ui/components/date-field";
 import type * as ReactNative from "react-native";
@@ -11,7 +10,7 @@ import { createQueryClient } from "@/lib/data/query-client";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi } from "@test/fake-api";
-import { habit } from "@test/fixtures";
+import { habit, habitsBody, streaksBody } from "@test/fixtures";
 import { pickOnAndroid } from "@test/android-picker";
 
 jest.mock("@/lib/data/data-provider", () =>
@@ -48,19 +47,16 @@ const ONCE: Target = { type: "once", count: 1, days: [] };
 // The Android date dialog shows local fields, so a Day is local midnight.
 const pickDay = (day: string) => pickOnAndroid(new Date(`${day}T00:00`));
 
-const tracker = (): HabitsBody => ({
-  habits: [
+const tracker = () =>
+  habitsBody([
     habit({ startDate: MONTH_AGO }),
     habit({ id: "portage", name: "Portage", target: ONCE, startDate: TODAY }),
-  ],
-  counts: {},
-  durations: {},
-});
+  ]);
 
 function serve() {
   return fakeApi({
     "/api/habits": tracker,
-    "/api/streaks": () => ({ counts: {}, durations: {}, skips: {}, restPeriods: [] }),
+    "/api/streaks": () => streaksBody(),
     "/api/check-ins": () => ({ checkIns: [] }),
     "POST /api/habits": () => ({ id: "stretch" }),
   });

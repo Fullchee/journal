@@ -8,7 +8,7 @@ import { createQueryClient } from "@/lib/data/query-client";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, type Write } from "@test/fake-api";
-import { habit } from "@test/fixtures";
+import { circle, habit, habitsBody, streaksBody } from "@test/fixtures";
 import { openMore } from "@test/habit-editor";
 
 jest.mock("@/lib/data/data-provider", () =>
@@ -46,25 +46,20 @@ const practice = habit({
   ],
 });
 
-const team = (over: Partial<Circle> = {}): Circle => ({
-  id: 5,
-  name: `Shockwave dragon boat ${LAST_YEAR}`,
-  habitId: "boat",
-  followsFrom: `${LAST_YEAR}-04-01`,
-  members: [ANA, BEN],
-  ...over,
-});
+const team = (over: Partial<Circle> = {}) =>
+  circle({
+    id: 5,
+    name: `Shockwave dragon boat ${LAST_YEAR}`,
+    habitId: "boat",
+    followsFrom: `${LAST_YEAR}-04-01`,
+    members: [ANA, BEN],
+    ...over,
+  });
 
 function serve(habits: Habit[], circles: Circle[]) {
   return fakeApi({
-    "/api/habits": () => ({
-      habits,
-      goals: [],
-      counts: {},
-      durations: {},
-      skips: {},
-    }),
-    "/api/streaks": () => ({ counts: {}, durations: {}, skips: {}, restPeriods: [] }),
+    "/api/habits": () => habitsBody(habits, { goals: [] }),
+    "/api/streaks": () => streaksBody(),
     "/api/check-ins": () => ({ checkIns: [] }),
     "/api/check-ins?at": () => ({ place: null }),
     "/api/connections": () => ({ connections: [] }),

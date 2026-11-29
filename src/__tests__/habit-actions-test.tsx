@@ -11,7 +11,7 @@ import type * as RouteMocks from "@test/route-mocks";
 import { setRouteQueryClient } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import { fakeApi } from "@test/fake-api";
-import { checkIn, habit } from "@test/fixtures";
+import { checkIn, habit, habitsBody, streaksBody } from "@test/fixtures";
 import { dayButton, showMonthOf } from "@test/habit-calendar";
 // Jest maps sonner-native to this stand-in, so both are one module
 import { toast } from "@test/sonner-native";
@@ -65,7 +65,7 @@ function habitsApi() {
   return fakeApi({
     "/api/check-ins": () => ({ checkIns: [checkIn({})] }),
     "/api/check-ins?at": () => ({ place: null }),
-    "/api/habits": () => ({ habits, counts, durations: {} }),
+    "/api/habits": () => habitsBody(habits, { counts }),
     "/api/connections": () => ({ connections: [] }),
     "/api/health-plan": () => ({ item: { body: "", updatedAt: null } }),
     "POST /api/habits": ({ body }) => {
@@ -350,8 +350,8 @@ describe("Habit actions in History", () => {
     const water = habit({ id: "water", name: "Water", record: "count", startDate: daysAgo(40) });
 
     const { writes } = fakeApi({
-      "/api/habits": () => ({ habits: [water], counts: {}, durations: {} }),
-      "/api/streaks": () => ({ counts, durations: {}, skips: {}, restPeriods: [] }),
+      "/api/habits": () => habitsBody([water]),
+      "/api/streaks": () => streaksBody({ counts }),
     });
 
     await renderRouter(APP_DIR, { initialUrl: "/habit/water/history" });

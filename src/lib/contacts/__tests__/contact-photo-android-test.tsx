@@ -1,4 +1,3 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react-native";
 import {
   Contact,
@@ -6,10 +5,10 @@ import {
   getPermissionsAsync,
   requestPermissionsAsync,
 } from "expo-contacts";
-import type { ReactNode } from "react";
 
 import { useContactPhoto } from "@/lib/contacts/contact-photo.android";
-import { createQueryClient } from "@/lib/data/query-client";
+
+import { queryWrapper } from "@test/query";
 
 const mockGetImage = jest.fn<Promise<string | null>, []>();
 
@@ -30,12 +29,10 @@ const allow = (granted: boolean) =>
     expires: "never",
   });
 
-function Wrapper({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={createQueryClient()}>{children}</QueryClientProvider>;
-}
-
 const photoOf = async (contactId: string | null) => {
-  const { result } = await renderHook(() => useContactPhoto(contactId), { wrapper: Wrapper });
+  const { result } = await renderHook(() => useContactPhoto(contactId), {
+    wrapper: queryWrapper(),
+  });
 
   return result;
 };

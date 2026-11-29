@@ -6,7 +6,7 @@ import {
   type HabitDetails,
   type LogDraft,
 } from "@/core";
-import { QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { renderRouter, screen, waitFor } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
 import { Alert } from "react-native";
@@ -20,9 +20,10 @@ import { setOnline, setRouteQueryClient } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, reply, type Respond } from "@test/fake-api";
-import { habit, timedHabit } from "@test/fixtures";
+import { habit, habitsBody, timedHabit } from "@test/fixtures";
 import { pickOnAndroid } from "@test/android-picker";
 import { openMore } from "@test/habit-editor";
+import { noRetryClient } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -86,7 +87,7 @@ function logRoutes(
 
       return { id: "stretch" };
     },
-    "/api/habits": () => ({ habits, goals: [], counts: {}, durations }),
+    "/api/habits": () => habitsBody(habits, { goals: [], durations }),
   };
 }
 
@@ -409,7 +410,7 @@ describe("log box", () => {
   });
 
   it("opens the form when the Habits could not load", async () => {
-    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client = noRetryClient();
     setRouteQueryClient(client);
 
     const { writes: posts } = fakeApi({
@@ -687,7 +688,7 @@ describe("log entry form", () => {
   });
 
   it("says so when the Habits can't be read", async () => {
-    setRouteQueryClient(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    setRouteQueryClient(noRetryClient());
     fakeApi();
 
     await renderRouter(APP_DIR, { initialUrl: "/log-entry" });

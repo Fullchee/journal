@@ -1,9 +1,7 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 import type { FitbitRule, RecordStyle } from "@/core";
 
 import { FitbitImport } from "@/components/habits/fitbit-import";
-import { createQueryClient } from "@/lib/data/query-client";
 import type { LinkResult } from "@/lib/health/health-connect-auto-log";
 import type {
   FitbitAutoLog,
@@ -14,6 +12,7 @@ import type {
 import type * as FitbitAutoLogModule from "@/lib/health/fitbit-auto-log";
 
 import { fakeApi } from "@test/fake-api";
+import { renderWithQuery } from "@test/query";
 
 // Stands in for the Android link; the last test swaps in the off-Android stub's null.
 jest.mock("@/lib/health/fitbit-auto-log", () => ({
@@ -71,11 +70,7 @@ function linkedTo(links: FitbitLinks, result = LINKED) {
 }
 
 const show = (record: RecordStyle = "check") =>
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <FitbitImport habit="walk" record={record} />
-    </QueryClientProvider>,
-  );
+  renderWithQuery(<FitbitImport habit="walk" record={record} />);
 
 // The button stays disabled until the links load from storage.
 async function press(name: string) {

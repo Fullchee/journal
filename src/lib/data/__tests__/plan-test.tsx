@@ -1,7 +1,6 @@
-import { QueryClientProvider, dehydrate, type QueryClient } from "@tanstack/react-query";
+import { dehydrate, type QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { PoolPlan, SizedTask } from "@/core";
-import type { ReactNode } from "react";
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, NetworkError } from "@/lib/api/errors";
@@ -17,6 +16,8 @@ import {
   type SavedPlan,
 } from "@/lib/data/plan";
 import { createQueryClient } from "@/lib/data/query-client";
+
+import { queryWrapper } from "@test/query";
 
 const task = (id: string, content: string): SizedTask => ({
   id,
@@ -102,11 +103,7 @@ function setup() {
   const client = createQueryClient();
   clients.push(client);
 
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  return { client, wrapper };
+  return { client, wrapper: queryWrapper({ client }) };
 }
 
 describe("useWriteBlocks", () => {

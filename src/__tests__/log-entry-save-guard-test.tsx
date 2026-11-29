@@ -8,7 +8,7 @@ import { createQueryClient } from "@/lib/data/query-client";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi } from "@test/fake-api";
-import { habit } from "@test/fixtures";
+import { habit, habitsBody } from "@test/fixtures";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -34,12 +34,7 @@ setupRouteTest({ client: createQueryClient });
 
 it("sends nothing when Save is pressed before the form is ready", async () => {
   const { writes } = fakeApi({
-    "/api/habits": () => ({
-      habits: [habit()],
-      goals: [],
-      counts: {},
-      durations: {},
-    }),
+    "/api/habits": () => habitsBody([habit()], { goals: [] }),
   });
 
   await renderRouter(APP_DIR, { initialUrl: "/log-entry" });

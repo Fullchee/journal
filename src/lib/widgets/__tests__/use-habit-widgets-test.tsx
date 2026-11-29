@@ -1,9 +1,6 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react-native";
 import { torontoDay } from "@/core";
-import type { ReactNode } from "react";
 
-import { createQueryClient } from "@/lib/data/query-client";
 import { useHabitWidgets } from "@/lib/widgets/use-habit-widgets.android";
 import { useHabitWidgets as useWebHabitWidgets } from "@/lib/widgets/use-habit-widgets";
 
@@ -11,11 +8,7 @@ import { useHabitWidgets as useWebHabitWidgets } from "@/lib/widgets/use-habit-w
 import JournalAndroid from "../../../../modules/journal-android";
 import { fakeApi, reply } from "@test/fake-api";
 import { habit } from "@test/fixtures";
-
-const wrapperFor = (client: QueryClient) =>
-  function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  };
+import { queryWrapper } from "@test/query";
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -24,7 +17,7 @@ it("pushes today's open Habits to Android once the Habits load", async () => {
     "/api/habits": reply({ habits: [habit({ id: "walk", name: "Walk" })] }),
   });
 
-  await renderHook(useHabitWidgets, { wrapper: wrapperFor(createQueryClient()) });
+  await renderHook(useHabitWidgets, { wrapper: queryWrapper() });
 
   await waitFor(() => expect(JournalAndroid.setHabits).toHaveBeenCalled());
   expect(JSON.parse(jest.mocked(JournalAndroid.setHabits).mock.calls[0]![0])).toEqual({

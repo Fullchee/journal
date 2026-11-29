@@ -7,7 +7,7 @@ import { HabitFilterBar } from "@/components/habits/habit-filter-bar";
 import { HistorySummary } from "@/components/habits/habit-history";
 import { useIsOnline } from "@/lib/data/data-provider";
 
-import { habit, timedHabit } from "@test/fixtures";
+import { circle, habit, timedHabit } from "@test/fixtures";
 
 interface CirclesState {
   data: { circles: Circle[] };
@@ -32,15 +32,6 @@ jest.mock("@/lib/data/data-provider", () => ({ useIsOnline: jest.fn() }));
 jest.mock("@/lib/data/habits", () => ({ useDeleteDuration: () => mockMutations.remove }));
 
 const TODAY = torontoDay(new Date());
-
-const circle = (over: Partial<Circle>): Circle => ({
-  id: 1,
-  name: "Boat 2020",
-  habitId: null,
-  followsFrom: null,
-  members: [],
-  ...over,
-});
 
 const idle = () => ({ mutate: jest.fn(), isPending: false, isError: false });
 
@@ -149,7 +140,7 @@ describe("HabitCircle", () => {
   const recurring = habit({ id: "walk" });
 
   it("says when picking a Circle fails", async () => {
-    hasData([circle({})]);
+    hasData([circle()]);
     mockMutations.follow.isError = true;
 
     await render(<HabitCircle draft={recurring} />);

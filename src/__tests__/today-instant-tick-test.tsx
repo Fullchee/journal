@@ -8,7 +8,7 @@ import { createQueryClient } from "@/lib/data/query-client";
 import type * as RouteMocks from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import { fakeApi } from "@test/fake-api";
-import { checkIn, habit } from "@test/fixtures";
+import { checkIn, habit, habitsBody } from "@test/fixtures";
 // Jest maps sonner-native to this stand-in, so both are one module
 import { toast } from "@test/sonner-native";
 
@@ -37,11 +37,8 @@ async function renderWithPendingWrites() {
   fakeApi({
     "/api/check-ins": () => ({ checkIns: [checkIn({})] }),
     "/api/check-ins?at": () => ({ place: null }),
-    "/api/habits": () => ({
-      habits: [habit({ id: "read", name: "Read" }), habit({ id: "stretch", name: "Stretch" })],
-      counts: {},
-      durations: {},
-    }),
+    "/api/habits": () =>
+      habitsBody([habit({ id: "read", name: "Read" }), habit({ id: "stretch", name: "Stretch" })]),
     "/api/connections": () => ({ connections: [] }),
     "/api/health-plan": () => ({ item: { body: "", updatedAt: null } }),
   });

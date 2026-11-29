@@ -1,5 +1,4 @@
-import { blankHabit, type Habit } from "@/core";
-import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { onlineManager } from "@tanstack/react-query";
 import { router } from "expo-router";
 import {
   act,
@@ -20,6 +19,8 @@ import { routeQueryClient, setOnline } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, type Respond } from "@test/fake-api";
+import { habit } from "@test/fixtures";
+import { noRetryClient } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -37,12 +38,7 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
 }));
 
 setupRouteTest({
-  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-});
-
-const habit = (fields: Partial<Habit> & Pick<Habit, "id" | "name">): Habit => ({
-  ...blankHabit("good"),
-  ...fields,
+  client: noRetryClient,
 });
 
 const LIBRARY = [

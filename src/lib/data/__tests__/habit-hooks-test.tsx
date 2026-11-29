@@ -1,13 +1,14 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { renderRouter } from "expo-router/testing-library";
-import type { ReactNode } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { useHabitLibrary, useHabitTracker, useTodayHabits } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
+
+import { queryWrapper } from "@test/query";
 
 // 23:50 on Tuesday Nov 3 in Toronto, already Nov 4 in UTC; six Days back still reaches before Nov 1.
 const LATE_TUESDAY = "2026-11-03T23:50:00-05:00";
@@ -57,10 +58,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={client}>{children}</QueryClientProvider>
-);
-
 function TodayHabits() {
   useTodayHabits();
 
@@ -84,7 +81,7 @@ it.each([
   async (_name, useView, path) => {
     startLateTuesday();
 
-    const { result } = await renderHook(useView, { wrapper });
+    const { result } = await renderHook(useView, { wrapper: queryWrapper({ client }) });
 
     await waitFor(() => expect(result.current.data).toBeDefined());
     expect(habitPaths()).toEqual([path]);
@@ -93,7 +90,7 @@ it.each([
 
 it("moves to the new Day's window when the app comes back to the foreground", async () => {
   startLateTuesday();
-  const { result } = await renderHook(useHabitTracker, { wrapper });
+  const { result } = await renderHook(useHabitTracker, { wrapper: queryWrapper({ client }) });
   await waitFor(() => expect(result.current.data).toBeDefined());
 
   jest.setSystemTime(new Date(EARLY_WEDNESDAY));
@@ -113,7 +110,10 @@ it("moves to the new Day's window when the app comes back to the foreground", as
 
 it("moves to the new Day's window when the screen gains focus", async () => {
   startLateTuesday();
-  await renderRouter({ index: TodayHabits, "log-entry": Blank }, { wrapper });
+  await renderRouter(
+    { index: TodayHabits, "log-entry": Blank },
+    { wrapper: queryWrapper({ client }) },
+  );
   await waitFor(() => expect(habitPaths()).toHaveLength(1));
   await act(() => router.push("/log-entry"));
 
@@ -125,7 +125,7 @@ it("moves to the new Day's window when the screen gains focus", async () => {
 
 it("gives the Habits tab and a Goal's page one tracker fetch", async () => {
   const { result } = await renderHook(() => ({ tab: useHabitTracker(), goal: useHabitTracker() }), {
-    wrapper,
+    wrapper: queryWrapper({ client }),
   });
 
   await waitFor(() => expect(result.current.goal.data).toBeDefined());

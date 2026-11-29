@@ -1,6 +1,5 @@
-import { QueryClientProvider, onlineManager, type QueryClient } from "@tanstack/react-query";
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import {
@@ -18,6 +17,8 @@ import {
   type ConnectionDetail,
 } from "@/lib/data/connections";
 import { createQueryClient } from "@/lib/data/query-client";
+
+import { queryWrapper } from "@test/query";
 
 jest.mock("expo-crypto", () => ({ randomUUID: () => "6f1c2e0a-8b4d-4f7e-a1c3-9d2e5b7f0a41" }));
 
@@ -58,11 +59,7 @@ function setup() {
   client.mount();
   clients.push(client);
 
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  return { client, wrapper };
+  return { client, wrapper: queryWrapper({ client }) };
 }
 
 beforeEach(() => {

@@ -1,6 +1,6 @@
 import { headingLabel, isoWeekOf, shiftDay, torontoDay, weekDays, weekLabel } from "@/core";
 import { setStringAsync } from "expo-clipboard";
-import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { onlineManager } from "@tanstack/react-query";
 import { act, renderRouter, screen } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
 import { Linking } from "react-native";
@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api/errors";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, pendingApi, reply, type ResponseBody } from "@test/fake-api";
+import { noRetryClient } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -23,7 +24,7 @@ jest.mock("@/lib/auth/auth-provider", () =>
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn() }));
 
 setupRouteTest({
-  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  client: noRetryClient,
 });
 
 const WEEK = isoWeekOf(torontoDay(new Date()));

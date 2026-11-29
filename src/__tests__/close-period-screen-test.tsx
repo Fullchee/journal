@@ -1,5 +1,4 @@
 import { currentPeriod, type CloseDraft, type CloseSourcesBody } from "@/core";
-import { QueryClient } from "@tanstack/react-query";
 import { act, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
 import { router } from "expo-router";
@@ -12,6 +11,7 @@ import { setOnline } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, pendingApi, reply, type Respond } from "@test/fake-api";
+import { noRetryClient } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -22,7 +22,7 @@ jest.mock("@/lib/auth/auth-provider", () =>
 );
 
 setupRouteTest({
-  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  client: noRetryClient,
 });
 
 const QUARTER: CloseSourcesBody = {

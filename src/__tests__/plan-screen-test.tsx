@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, userEvent, within } from "@testing-library/react-native";
+import type { QueryClient } from "@tanstack/react-query";
+import { act, screen, userEvent, within } from "@testing-library/react-native";
 import { planActionTask, type PlanTask } from "@/core";
 
 import PlanScreen from "@/app/plan";
@@ -11,6 +11,7 @@ import { resetRouteMocks, setOnline } from "@test/route-mocks";
 import type * as RouteMocks from "@test/route-mocks";
 import { scrollableAround } from "@test/scrollable";
 import { fakeApi, pendingApi, reply } from "@test/fake-api";
+import { noRetryClient, renderWithQuery } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -57,18 +58,13 @@ const planRoutes = ({
   "POST /api/plan/blocks": reply(blocks ?? { status: "ok", events: 1, tasks: 1 }),
 });
 
-// Each render gets a fresh client; the holder lets cleanup reach it.
-const rendered = { client: new QueryClient() };
+let client: QueryClient;
 
-async function renderPlan() {
-  rendered.client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+beforeEach(() => {
+  client = noRetryClient();
+});
 
-  await render(
-    <QueryClientProvider client={rendered.client}>
-      <PlanScreen />
-    </QueryClientProvider>,
-  );
-}
+const renderPlan = () => renderWithQuery(<PlanScreen />, { client });
 
 const press = (name: string | RegExp) => userEvent.press(screen.getByRole("button", { name }));
 
@@ -80,8 +76,8 @@ const chooseForOldIdea = (option: string) =>
 beforeEach(() => jest.mocked(apiFetch).mockReset());
 
 afterEach(() => {
-  rendered.client.unmount();
-  rendered.client.clear();
+  client.unmount();
+  client.clear();
   resetRouteMocks();
 });
 

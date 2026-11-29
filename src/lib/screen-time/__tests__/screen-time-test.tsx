@@ -1,9 +1,7 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import * as BackgroundTask from "expo-background-task";
 import storage from "expo-sqlite/kv-store";
 import * as TaskManager from "expo-task-manager";
-import type { ReactNode } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 
 import {
@@ -18,6 +16,7 @@ import { createQueryClient } from "@/lib/data/query-client";
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
 import JournalAndroid from "../../../../modules/journal-android";
 import { fakeApi } from "@test/fake-api";
+import { queryWrapper } from "@test/query";
 
 jest.mock("expo-background-task", () => ({
   BackgroundTaskResult: { Success: 1, Failed: 2 },
@@ -153,11 +152,9 @@ async function renderSync() {
   const client = createQueryClient();
   const invalidate = jest.spyOn(client, "invalidateQueries");
 
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  const { unmount } = await renderHook(() => useScreenTimeSync(), { wrapper });
+  const { unmount } = await renderHook(() => useScreenTimeSync(), {
+    wrapper: queryWrapper({ client }),
+  });
 
   return { unmount, invalidate };
 }

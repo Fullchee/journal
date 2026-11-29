@@ -1,11 +1,9 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, userEvent } from "@testing-library/react-native";
-import type { ReactNode } from "react";
+import { screen, userEvent } from "@testing-library/react-native";
 
 import { ScreenTimeDays, UsageAccessPrompt } from "@/components/screen-time";
-import { createQueryClient } from "@/lib/data/query-client";
 
 import { fakeApi, pendingApi, reply } from "@test/fake-api";
+import { renderWithQuery } from "@test/query";
 
 interface AccessState {
   access: { granted: boolean; open: () => void } | null;
@@ -16,9 +14,6 @@ const mockAccess: AccessState = { access: null };
 jest.mock("@/lib/screen-time/screen-time", () => ({
   useUsageAccess: () => mockAccess.access,
 }));
-
-const show = (node: ReactNode) =>
-  render(<QueryClientProvider client={createQueryClient()}>{node}</QueryClientProvider>);
 
 describe("ScreenTimeDays", () => {
   it("lists the last 7 Days, newest first, saying which no device sent", async () => {
@@ -31,7 +26,7 @@ describe("ScreenTimeDays", () => {
       }),
     });
 
-    await show(<ScreenTimeDays today="2026-11-12" />);
+    await renderWithQuery(<ScreenTimeDays today="2026-11-12" />);
 
     expect(await screen.findByText("Today")).toBeOnTheScreen();
     expect(screen.getByText("45 m")).toBeOnTheScreen();
@@ -43,7 +38,7 @@ describe("ScreenTimeDays", () => {
   it("shows nothing until the Days load", async () => {
     pendingApi();
 
-    await show(<ScreenTimeDays today="2026-11-12" />);
+    await renderWithQuery(<ScreenTimeDays today="2026-11-12" />);
 
     expect(screen.queryByText("Today")).toBeNull();
   });
@@ -54,7 +49,7 @@ describe("UsageAccessPrompt", () => {
     const open = jest.fn();
     mockAccess.access = { granted: false, open };
 
-    await show(<UsageAccessPrompt />);
+    await renderWithQuery(<UsageAccessPrompt />);
     await userEvent.press(screen.getByText("Open Usage access"));
 
     expect(open).toHaveBeenCalled();
@@ -66,7 +61,7 @@ describe("UsageAccessPrompt", () => {
   ])("stays quiet when %s", async (_case, access) => {
     mockAccess.access = access;
 
-    await show(<UsageAccessPrompt />);
+    await renderWithQuery(<UsageAccessPrompt />);
 
     expect(screen.queryByText("Open Usage access")).toBeNull();
   });
