@@ -71,7 +71,7 @@ The run is **scheduled** when the prompt says `scheduled` (the Orca automation):
 
    ```bash
    node_modules/.bin/oxfmt docs/rex-mobile-parity.md
-   git switch -c docs/parity-<date>
+   git switch -c docs/parity-<date> origin/main
    git commit -m "docs(parity): compare with rex-mobile at <short rex sha>" -- docs/rex-mobile-parity.md
    git push -u origin HEAD 2>&1 | grep -E -- '->|rejected|error:'
    GH_TOKEN=$(gh auth token --user Fullchee) gh pr create --fill
