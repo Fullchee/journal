@@ -61,7 +61,7 @@ For a sideload APK, `bun run android:apk` beats EAS. It needs `ccache` and runs 
 
 Land every change through a pull request: a GitHub ruleset rejects direct pushes to `main`, for the owner too. Push the branch, run `gh pr create --fill`, then `gh pr merge --squash --auto`; it merges once the `check` and secrets-scan jobs pass. Title the PR as a conventional commit: the squash commit takes its title.
 
-After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking. Land shared setup on `main` first and name one owner per shared file in each brief.
+After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking. Merge shared setup's PR first and name one owner per shared file in each brief.
 
 - **Issue tracker**: GitHub Issues in `Fullchee/journal`. See `docs/agents/issue-tracker.md`.
 - **Triage labels**: the five defaults (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
