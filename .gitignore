@@ -62,3 +62,8 @@ coverage/
 .env.local
 # roborev snapshots
 /.roborev/
+
+# Stryker
+reports/mutation/
+.stryker-tmp/
+reports/stryker-incremental.json

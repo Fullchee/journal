@@ -19,6 +19,8 @@ Parse JSON from outside the app (API responses, storage, model output) with a `z
 
 Jest requires 100% coverage in every suite: the app (`jest.config.ts`), `src/core` (`bun run test:core`) and the Worker (`bun run test:api`). After `bun run test`, `bun run coverage:gaps` lists each gap. Drop a branch the types make unreachable instead of testing it.
 
+`bun run test:mutation` runs Stryker over `src/core`; it is slow and stays out of CI, so pass `--mutate src/core/<file>.ts` to check one file.
+
 Write property tests with fast-check in `<name>.property.test.ts`.
 
 In app tests, press and type with `userEvent` (`press`, `paste`); keep `fireEvent` for layout, scroll, blur and other events with a payload. Jest fakes timers in every test, so move the clock with `jest.advanceTimersByTime` when code waits on a delay.
@@ -106,6 +108,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - Fallow adds each destructured prop to a component's cognitive score. When a component fails `complexity-cognitive` with few branches, pass the props it only forwards as one `...rest` object (2026-11-23).
 - Keep `metro.config.cjs`, `babel.config.cjs` and `fingerprint.config.cjs` as CommonJS: a typed Metro config needs casts (Expo pins Metro 0.87.1, Sentry pulls 0.87.3), and fingerprint loads only `.js` and `.cjs` (2026-11-13). Write config plugins in TypeScript.
 - When you enable a Claude plugin in `.claude/settings.json`, add its MCP server to `opencode.json` and its skills repo to `setup.sh`'s OpenCode stage: OpenCode can't load Claude plugins. `scripts/repo-config.test.ts` checks the MCP half (2026-11-27).
+- Keep `@babel/core` 7 a direct devDependency: Stryker needs Babel 8, and without the pin bun hoists 8 over Expo's Jest preset, which fails every app suite with `Requires Babel "^7.0.0-0"` (#65, 2026-11-29).
 - Bun runs a dependency's install scripts only if `trustedDependencies` lists it, and that list replaces bun's default. After adding a dependency, run `bun pm untrusted` and trust each blocked script the package needs.
 - Find a package's files with `require.resolve`, never a hard-coded `node_modules` path: the linker decides where packages live (the pnpm-to-bun switch broke a hard-coded lucide path).
 - Set `compatibility_date` in `wrangler.jsonc` no later than the installed workerd supports, or `wrangler dev` refuses to start; bun's `minimumReleaseAge` can block the newest wrangler.

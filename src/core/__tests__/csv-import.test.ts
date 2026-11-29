@@ -8,6 +8,17 @@ test("csvRows splits rows and cells, keeping a trailing cell without a newline",
   ]);
 });
 
+test("csvRows reads Windows line endings and adds no row for a trailing newline", () => {
+  assert.deepEqual(csvRows("a,b\r\nc,d\r\n"), [
+    ["a", "b"],
+    ["c", "d"],
+  ]);
+});
+
+test("csvRows reads empty text as no rows", () => {
+  assert.deepEqual(csvRows(""), []);
+});
+
 test("csvRows reads an unclosed quote to the end of the text", () => {
   assert.deepEqual(csvRows('"a,b'), [["a,b"]]);
 });
