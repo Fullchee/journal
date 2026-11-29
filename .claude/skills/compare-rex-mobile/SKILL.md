@@ -67,15 +67,14 @@ The run is **scheduled** when the prompt says `scheduled` (the Orca automation):
 
 7. Set both rows of the "Last checked" table to `git rev-parse origin/main` of each repo and today's date.
 
-8. Format, commit on a fresh branch off `origin/main`, and merge it through a PR (`main` rejects direct pushes):
+8. Format, commit on a fresh branch off `origin/main`, and open a draft PR (`main` rejects direct pushes; the owner merges it after the AI review):
 
    ```bash
    node_modules/.bin/oxfmt docs/rex-mobile-parity.md
    git switch -c docs/parity-<date> origin/main
    git commit -m "docs(parity): compare with rex-mobile at <short rex sha>" -- docs/rex-mobile-parity.md
    git push -u origin HEAD 2>&1 | grep -E -- '->|rejected|error:'
-   GH_TOKEN=$(gh auth token --user Fullchee) gh pr create --fill
-   GH_TOKEN=$(gh auth token --user Fullchee) gh pr merge --squash --auto
+   GH_TOKEN=$(gh auth token --user Fullchee) gh pr create --draft --fill
    ```
 
    With no doc changes beyond the hashes, use the subject `docs(parity): no setup changes since <date>`. If step 1 recorded answers, say so in the subject.

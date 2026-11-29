@@ -12,9 +12,11 @@ import Sprout from "lucide-react-native/icons/sprout";
 import Users from "lucide-react-native/icons/users";
 import type { LucideIcon } from "lucide-react-native";
 import { createContext, use, useState, type ReactNode } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Image, Modal, Pressable, ScrollView, View } from "react-native";
 
+import appIcon from "@/assets/images/icon.png";
 import { useIsWide } from "@/hooks/use-is-wide";
+import { showVersion } from "@/lib/version-info";
 
 interface Page {
   href: Href & string;
@@ -48,6 +50,16 @@ function PageLinks({ onNavigate }: { onNavigate: () => void }) {
       className="bg-background flex-1"
       contentContainerClassName="pt-safe pb-safe gap-1 p-2"
     >
+      <Pressable
+        role="img"
+        aria-label="Journal"
+        accessibilityActions={[{ name: "longpress", label: "Show version" }]}
+        onAccessibilityAction={showVersion}
+        onLongPress={showVersion}
+        className="self-start p-3"
+      >
+        <Image source={appIcon} aria-hidden className="size-10 rounded-md" />
+      </Pressable>
       {PAGES.map(({ href, label, icon }) => {
         const selected = isOpen(href, path);
 

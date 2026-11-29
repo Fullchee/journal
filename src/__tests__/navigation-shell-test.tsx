@@ -8,6 +8,7 @@ import {
   within,
 } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import { Uniwind } from "uniwind";
 
 import type * as ReactModule from "react";
@@ -105,7 +106,10 @@ const APP_DIR = "./src/app";
 
 beforeAll(() => preloadRoutes(APP_DIR));
 
-afterEach(resetRouteMocks);
+afterEach(() => {
+  resetRouteMocks();
+  jest.restoreAllMocks();
+});
 
 // Jest renders iOS, where a tab is a button named by its label.
 const tab = (name: string) => screen.getByRole("button", { name });
@@ -145,6 +149,21 @@ describe("phone layout", () => {
 
     expect(screen).toHavePathname("/habits");
     expect(screen.queryByTestId("sidebar")).not.toBeOnTheScreen();
+  });
+
+  it("shows the app icon atop the sidebar, which shows the version on long press", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(jest.fn());
+    await renderRouter(APP_DIR);
+
+    await userEvent.press(screen.getByRole("button", { name: "Open sidebar" }));
+    await userEvent.longPress(
+      within(screen.getByTestId("sidebar")).getByRole("img", { name: "Journal" }),
+    );
+
+    expect(alert).toHaveBeenCalledWith(
+      "Version",
+      expect.stringMatching(/^[A-Z][a-z]{2} \d{1,2}, \d{4}, /),
+    );
   });
 
   it("closes the sidebar from the scrim and from Back", async () => {
@@ -308,6 +327,19 @@ describe("wide layout", () => {
 
     expect(screen).toHavePathname("/today");
     expect(screen.getByTestId("sidebar")).toBeOnTheScreen();
+  });
+
+  it("shows the version from the app icon's accessibility action", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(jest.fn());
+    await renderRouter(APP_DIR);
+
+    const icon = within(screen.getByTestId("sidebar")).getByRole("img", { name: "Journal" });
+    await fireEvent(icon, "accessibilityAction", { nativeEvent: { actionName: "longpress" } });
+
+    expect(alert).toHaveBeenCalledWith(
+      "Version",
+      expect.stringMatching(/^[A-Z][a-z]{2} \d{1,2}, \d{4}, /),
+    );
   });
 
   it("marks a page's sidebar link on its child pages too", async () => {
