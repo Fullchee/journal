@@ -3,45 +3,39 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { onRequestGet, onRequestPost } from "@worker/api/screen-time";
-import type { Env, Json } from "@worker/lib/env";
+import type { Env } from "@worker/lib/env";
 import worker from "@worker/index";
-import { accessJwt, apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
-import { readJson } from "./helpers/json";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { accessJwt, apiRequest, makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 const serviceToken = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }) };
 
-const post = (env: Env, body: Json, email: string | null = OWNER) =>
-  onRequestPost({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/screen-time", { email, body }),
-  });
+const Day = z.object({ day: z.string(), minutes: z.number() });
 
-const get = (env: Env, from: string, email: string | null = OWNER) =>
-  onRequestGet({
-    env,
-    params: {},
-    request: apiRequest("GET", `https://x/api/screen-time?from=${from}`, { email }),
-  });
+const days = async (env: Env) => {
+  const res = call(onRequestGet, env, "GET /api/screen-time?from=2026-11-01");
 
-interface Body {
-  days: { day: string; minutes: number }[];
-}
-
-const days = async (env: Env) => (await readJson<Body>(await get(env, "2026-11-01"))).days;
+  return (await expectJson(res, 200, z.object({ days: z.array(Day) }))).days;
+};
 
 test("GET sums each Day across devices from `from` on", async () => {
   const env = makeEnv();
 
-  await post(env, {
-    device: "phone",
-    days: [
-      { day: "2026-10-31", minutes: 50 },
-      { day: "2026-11-01", minutes: 90 },
-      { day: "2026-11-02", minutes: 30 },
-    ],
+  await call(onRequestPost, env, "POST /api/screen-time", {
+    body: {
+      device: "phone",
+      days: [
+        { day: "2026-10-31", minutes: 50 },
+        { day: "2026-11-01", minutes: 90 },
+        { day: "2026-11-02", minutes: 30 },
+      ],
+    },
   });
-  await post(env, { device: "laptop", days: [{ day: "2026-11-01", minutes: 120 }] });
+  await call(onRequestPost, env, "POST /api/screen-time", {
+    body: { device: "laptop", days: [{ day: "2026-11-01", minutes: 120 }] },
+  });
 
   assert.deepEqual(await days(env), [
     { day: "2026-11-01", minutes: 210 },
@@ -51,10 +45,15 @@ test("GET sums each Day across devices from `from` on", async () => {
 
 test("resending a Day replaces that device's row instead of adding to it", async () => {
   const env = makeEnv();
-  const res = await post(env, { device: "phone", days: [{ day: "2026-11-01", minutes: 40 }] });
 
-  assert.deepEqual(await readJson(res), { stored: 1 });
-  await post(env, { device: "phone", days: [{ day: "2026-11-01", minutes: 95 }] });
+  const res = call(onRequestPost, env, "POST /api/screen-time", {
+    body: { device: "phone", days: [{ day: "2026-11-01", minutes: 40 }] },
+  });
+
+  assert.deepEqual(await expectJson(res), { stored: 1 });
+  await call(onRequestPost, env, "POST /api/screen-time", {
+    body: { device: "phone", days: [{ day: "2026-11-01", minutes: 95 }] },
+  });
 
   assert.deepEqual(await days(env), [{ day: "2026-11-01", minutes: 95 }]);
 });
@@ -84,18 +83,23 @@ test("POST refuses a bad device, Day or minutes, and an empty upload", async () 
     { device: "phone", days: [{ day: "2026-11-01", minutes: 1.5 }] },
     { device: "phone", days: [] },
   ]) {
-    assert.equal((await post(env, body)).status, 400);
+    assert.equal((await call(onRequestPost, env, "POST /api/screen-time", { body })).status, 400);
   }
 });
 
 test("GET refuses a bad from, and both refuse a stranger", async () => {
   const env = makeEnv();
 
-  assert.equal((await get(env, "soon")).status, 400);
-  assert.equal((await get(env, "2026-11-01", STRANGER)).status, 403);
+  const body = { device: "phone", days: [{ day: "2026-11-01", minutes: 1 }] };
+
+  assert.equal((await call(onRequestGet, env, "GET /api/screen-time?from=soon")).status, 400);
   assert.equal(
-    (await post(env, { device: "phone", days: [{ day: "2026-11-01", minutes: 1 }] }, STRANGER))
+    (await call(onRequestGet, env, "GET /api/screen-time?from=2026-11-01", { email: STRANGER }))
       .status,
+    403,
+  );
+  assert.equal(
+    (await call(onRequestPost, env, "POST /api/screen-time", { body, email: STRANGER })).status,
     403,
   );
 });
@@ -103,12 +107,8 @@ test("GET refuses a bad from, and both refuse a stranger", async () => {
 test("the owner's service token can't read the totals", async () => {
   const env = makeEnv();
 
-  const res = await onRequestGet({
-    env,
-    params: {},
-    request: apiRequest("GET", "https://x/api/screen-time?from=2026-11-01", {
-      headers: serviceToken,
-    }),
+  const res = await call(onRequestGet, env, "GET /api/screen-time?from=2026-11-01", {
+    headers: serviceToken,
   });
 
   assert.equal(res.status, 401);

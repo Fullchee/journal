@@ -1,12 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { D1, D1Statement, SqlValue } from "@worker/lib/env";
+import type { D1, D1Statement, Env, SqlValue } from "@worker/lib/env";
 
 const MIGRATIONS = path.join(__dirname, "../../migrations");
 const SEED = path.join(__dirname, "../fixtures/seed.sql");
 
-/** D1 reports a failed statement as a rejected promise, never a synchronous throw. */
 /** One bound statement. D1 reports a failed one as a rejected promise, never a synchronous throw. */
 function boundStatement(db: DatabaseSync, sql: string, args: SqlValue[]): D1Statement {
   const run = () => {
@@ -50,11 +49,14 @@ export function withVanishingRows(db: D1, sql: RegExp, nth = 1): D1 {
   };
 }
 
+/** The fake also runs raw SQL scripts, so tests can seed rows the API has no route for. */
+export type TestD1 = D1 & { exec: (sql: string) => Promise<void> };
+
 /**
  * In-memory SQLite exposing the slice of the D1 API the handlers use, built from the real migrations plus the example rows in `fixtures/seed.sql`.
  * `seeded: false` starts goals empty.
  */
-export function makeD1({ seeded = true } = {}): D1 & { exec: (sql: string) => Promise<void> } {
+export function makeD1({ seeded = true } = {}): TestD1 {
   const db = new DatabaseSync(":memory:");
 
   const migrations = readdirSync(MIGRATIONS)
@@ -90,3 +92,17 @@ export function makeD1({ seeded = true } = {}): D1 & { exec: (sql: string) => Pr
     prepare: (sql) => ({ bind: (...args) => boundStatement(db, sql, args) }),
   };
 }
+
+/** Runs one statement, e.g. to seed a row. */
+export const sql = ({ DB }: Pick<Env, "DB">, text: string, ...args: SqlValue[]) =>
+  DB.prepare(text)
+    .bind(...args)
+    .run();
+
+/** The rows a SELECT returns. */
+export const rows = async <Row>({ DB }: Pick<Env, "DB">, text: string, ...args: SqlValue[]) =>
+  (
+    await DB.prepare(text)
+      .bind(...args)
+      .all<Row>()
+  ).results;

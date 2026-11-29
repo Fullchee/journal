@@ -3,9 +3,9 @@ import type { Json } from "@worker/lib/env";
 import { REQUEST_BUDGET, SCAN_EVERY_MS, syncHevy } from "@worker/lib/hevy-sync";
 import { HEVY_SYNC_CRON } from "@worker/lib/crons";
 import worker from "@worker/index";
-import { makeD1 } from "./helpers/d1";
-import { makeEnv } from "./helpers/env";
-import { sentText, urlOf } from "./helpers/fetch";
+import { makeD1, rows, sql } from "@worker/test/helpers/d1";
+import { makeEnv } from "@worker/test/helpers/env";
+import { sentText, urlOf } from "@worker/test/helpers/fetch";
 
 const NOW = new Date("2026-11-12T07:23:00Z");
 const LATER = new Date("2026-12-31T00:00:00Z").toISOString();
@@ -106,25 +106,23 @@ async function seedAuth(
     expires = LATER,
   }: { access?: string | null; expires?: string | null } = {},
 ) {
-  await db
-    .prepare(
-      "INSERT INTO hevy_auth (id, refresh_token, access_token, expires_at) VALUES (1, 'old-refresh', ?, ?)",
-    )
-    .bind(access, expires)
-    .run();
+  await sql(
+    { DB: db },
+    "INSERT INTO hevy_auth (id, refresh_token, access_token, expires_at) VALUES (1, 'old-refresh', ?, ?)",
+    access,
+    expires,
+  );
 }
 
-const rows = async <Row>(db: Db, sql: string) => (await db.prepare(sql).bind().all<Row>()).results;
-
 const storedIndexes = async (db: Db) =>
-  (await rows<{ index: number }>(db, 'SELECT "index" FROM hevy_workouts ORDER BY "index"')).map(
-    (r) => r.index,
-  );
+  (
+    await rows<{ index: number }>({ DB: db }, 'SELECT "index" FROM hevy_workouts ORDER BY "index"')
+  ).map((r) => r.index);
 
 const scanState = async (db: Db) =>
   (
     await rows<{ scan_started_at: string | null; next_index: number; finished_at: string | null }>(
-      db,
+      { DB: db },
       "SELECT scan_started_at, next_index, finished_at FROM hevy_scan",
     )
   )[0];
@@ -162,7 +160,7 @@ describe("tokens", () => {
     const hevy = fakeHevy({
       workouts: [workout(0)],
       batch: (index) => {
-        savedBeforeFirstBatch ??= rows(db, "SELECT * FROM hevy_auth");
+        savedBeforeFirstBatch ??= rows({ DB: db }, "SELECT * FROM hevy_auth");
 
         return index === 0 ? undefined : Response.json([]);
       },
@@ -241,7 +239,7 @@ describe("tokens", () => {
       "Hevy sign-in failed: auth/refresh_token answered 400. Re-copy refresh_token from the auth2.0-token cookie at hevy.com and seed hevy_auth (docs/research/hevy-data.md).",
     ]);
     assert.deepEqual(
-      (await rows<{ refresh_token: string }>(db, "SELECT refresh_token FROM hevy_auth"))[0],
+      (await rows<{ refresh_token: string }>({ DB: db }, "SELECT refresh_token FROM hevy_auth"))[0],
       { refresh_token: "old-refresh" },
     );
   });
@@ -264,7 +262,7 @@ describe("sync", () => {
 
     await syncHevy(db, NOW, fakeHevy({ workouts: [workout(0), bare(1)] }).fetcher);
 
-    assert.deepEqual(await rows(db, "SELECT * FROM hevy_workouts ORDER BY id"), [
+    assert.deepEqual(await rows({ DB: db }, "SELECT * FROM hevy_workouts ORDER BY id"), [
       {
         id: "w-0",
         index: 0,
@@ -286,53 +284,56 @@ describe("sync", () => {
         seen_at: NOW.toISOString(),
       },
     ]);
-    assert.deepEqual(await rows(db, "SELECT * FROM hevy_sets ORDER BY workout_id, set_index"), [
-      {
-        workout_id: "w-0",
-        exercise_index: 0,
-        set_index: 0,
-        exercise_title: "Bench Press (Barbell)",
-        exercise_template_id: "79D0BB3A",
-        exercise_notes: "Pause reps",
-        superset_id: 1,
-        set_type: "warmup",
-        weight_kg: 40,
-        reps: 10,
-        rpe: null,
-        distance_m: null,
-        duration_s: null,
-      },
-      {
-        workout_id: "w-0",
-        exercise_index: 0,
-        set_index: 1,
-        exercise_title: "Bench Press (Barbell)",
-        exercise_template_id: "79D0BB3A",
-        exercise_notes: "Pause reps",
-        superset_id: 1,
-        set_type: "normal",
-        weight_kg: 60,
-        reps: 8,
-        rpe: 8.5,
-        distance_m: 0,
-        duration_s: 30,
-      },
-      {
-        workout_id: "w-1",
-        exercise_index: 0,
-        set_index: 0,
-        exercise_title: "Running",
-        exercise_template_id: null,
-        exercise_notes: null,
-        superset_id: null,
-        set_type: "normal",
-        weight_kg: null,
-        reps: null,
-        rpe: null,
-        distance_m: null,
-        duration_s: null,
-      },
-    ]);
+    assert.deepEqual(
+      await rows({ DB: db }, "SELECT * FROM hevy_sets ORDER BY workout_id, set_index"),
+      [
+        {
+          workout_id: "w-0",
+          exercise_index: 0,
+          set_index: 0,
+          exercise_title: "Bench Press (Barbell)",
+          exercise_template_id: "79D0BB3A",
+          exercise_notes: "Pause reps",
+          superset_id: 1,
+          set_type: "warmup",
+          weight_kg: 40,
+          reps: 10,
+          rpe: null,
+          distance_m: null,
+          duration_s: null,
+        },
+        {
+          workout_id: "w-0",
+          exercise_index: 0,
+          set_index: 1,
+          exercise_title: "Bench Press (Barbell)",
+          exercise_template_id: "79D0BB3A",
+          exercise_notes: "Pause reps",
+          superset_id: 1,
+          set_type: "normal",
+          weight_kg: 60,
+          reps: 8,
+          rpe: 8.5,
+          distance_m: 0,
+          duration_s: 30,
+        },
+        {
+          workout_id: "w-1",
+          exercise_index: 0,
+          set_index: 0,
+          exercise_title: "Running",
+          exercise_template_id: null,
+          exercise_notes: null,
+          superset_id: null,
+          set_type: "normal",
+          weight_kg: null,
+          reps: null,
+          rpe: null,
+          distance_m: null,
+          duration_s: null,
+        },
+      ],
+    );
   });
 
   test("a history bigger than one run's budget backfills across runs with no duplicates or gaps", async () => {
@@ -457,13 +458,13 @@ describe("full scan", () => {
 
     await syncHevy(db, day(1), fakeHevy({ workouts: [edited, workout(2)] }).fetcher);
 
-    assert.deepEqual(await rows(db, "SELECT id, title FROM hevy_workouts ORDER BY id"), [
+    assert.deepEqual(await rows({ DB: db }, "SELECT id, title FROM hevy_workouts ORDER BY id"), [
       { id: "w-0", title: "Push (edited)" },
       { id: "w-2", title: "Push 2" },
     ]);
     assert.deepEqual(
       await rows(
-        db,
+        { DB: db },
         "SELECT workout_id, exercise_title, set_type FROM hevy_sets ORDER BY workout_id, set_index",
       ),
       [
@@ -499,7 +500,7 @@ describe("full scan", () => {
       range(total).filter((i) => i !== 3),
     );
     assert.deepEqual(
-      await rows(db, "SELECT DISTINCT workout_id FROM hevy_sets WHERE workout_id = 'w-3'"),
+      await rows({ DB: db }, "SELECT DISTINCT workout_id FROM hevy_sets WHERE workout_id = 'w-3'"),
       [],
     );
   });
@@ -557,7 +558,7 @@ test("the sync writes no Duration entries: Health Connect logs Lift weights", as
   await syncHevy(db, NOW, fakeHevy({ workouts: [workout(0)] }).fetcher);
 
   assert.deepEqual(await storedIndexes(db), [0]);
-  assert.deepEqual(await rows(db, "SELECT id FROM habit_durations"), []);
+  assert.deepEqual(await rows({ DB: db }, "SELECT id FROM habit_durations"), []);
 });
 
 const runCron = async (cron: string) => {

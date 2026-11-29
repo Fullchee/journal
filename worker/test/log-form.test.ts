@@ -1,22 +1,22 @@
 import assert from "node:assert/strict";
-import { freezeDate } from "./helpers/clock";
 import { MODEL_DOWN } from "@worker/lib/log-model";
 import { onRequestPost as postDraft } from "@worker/api/log/draft";
 import { onRequestPost as postEntries } from "@worker/api/log/entries";
-import type { Ai, Env, Json, SqlValue } from "@worker/lib/env";
+import type { Ai } from "@worker/lib/env";
 import { insertHabit, readNotes } from "@worker/lib/habit-records";
 import type { ModelReply } from "@worker/lib/log-thread";
-import { makeD1 } from "./helpers/d1";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { freezeEachTestAt } from "@worker/test/helpers/clock";
+import { rows } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 import { makeHabit } from "@/core/__tests__/helpers/habit";
-import { readJson } from "./helpers/json";
 
 const TODAY = "2026-11-06";
 
 // 15:00 UTC is 10:00 in Toronto (EST).
-beforeEach(() => freezeDate(Date.parse(`${TODAY}T15:00:00Z`)));
-
-afterEach(() => jest.useRealTimers());
+freezeEachTestAt(TODAY, "15:00");
 
 const youtube = makeHabit({
   id: "youtube",
@@ -28,14 +28,13 @@ const youtube = makeHabit({
 
 const pushups = makeHabit({ id: "pushups", name: "Push-ups", record: "count" });
 
-type TestEnv = Env & { DB: ReturnType<typeof makeD1>; inputs: Parameters<Ai["run"]>[1][] };
+type TestEnv = ReturnType<typeof makeEnv> & { inputs: Parameters<Ai["run"]>[1][] };
 
 async function makeFormEnv(reply: ModelReply = {}): Promise<TestEnv> {
   const inputs: TestEnv["inputs"] = [];
 
   const env: TestEnv = {
     ...makeEnv(),
-    DB: makeD1(),
     inputs,
     AI: {
       run: (_model, input) => {
@@ -53,25 +52,7 @@ async function makeFormEnv(reply: ModelReply = {}): Promise<TestEnv> {
   return env;
 }
 
-const draft = (env: Env, body: Json, email: string | null = OWNER) =>
-  postDraft({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/log/draft", { email, body }),
-  });
-
-const save = (env: Env, body: Json, email: string | null = OWNER) =>
-  postEntries({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/log/entries", { email, body }),
-  });
-
-// node:sqlite rows have no prototype, so they are copied before a deep-equal.
-const rows = async (env: TestEnv, sql: string) =>
-  (await env.DB.prepare(sql).bind().all<Record<string, SqlValue>>()).results.map((row) => ({
-    ...row,
-  }));
+const Receipt = z.object({ type: z.string() });
 
 const written = async (env: TestEnv) => [
   ...(await rows(env, "SELECT habit, date, start_time, minutes FROM habit_durations")),
@@ -84,10 +65,11 @@ test("a draft returns the model's guess as a form and writes nothing", async () 
     log: [{ habit: "youtube", start_time: "8:00", minutes: 30 }],
   });
 
-  const res = await draft(env, { text: "watched youtube 30 min at 8am" });
+  const res = await call(postDraft, env, "POST /api/log/draft", {
+    body: { text: "watched youtube 30 min at 8am" },
+  });
 
-  assert.equal(res.status, 200);
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res), {
     type: "entries",
     entries: [{ habit: "youtube", start_time: "08:00", minutes: 30 }],
   });
@@ -98,7 +80,7 @@ test("a draft returns the model's guess as a form and writes nothing", async () 
 test("a draft sends the model one user message and the log box's context", async () => {
   const env = await makeFormEnv({ action: "log", log: [{ habit: "pushups", count: 5 }] });
 
-  await draft(env, { text: "5 pushups" });
+  await call(postDraft, env, "POST /api/log/draft", { body: { text: "5 pushups" } });
 
   const messages = env.inputs[0]?.messages ?? [];
 
@@ -120,19 +102,21 @@ test("a draft sends the model one user message and the log box's context", async
 
 test("a draft the model can't make sense of is unclear", async () => {
   const env = await makeFormEnv({ action: "ask", question: "When did you start?" });
-  const res = await draft(env, { text: "youtube" });
+  const res = await call(postDraft, env, "POST /api/log/draft", { body: { text: "youtube" } });
 
-  assert.deepEqual(await readJson(res), { type: "unclear", text: "When did you start?" });
+  assert.deepEqual(await expectJson(res), { type: "unclear", text: "When did you start?" });
 });
 
 test("a draft returns 502 when the model can't be reached", async () => {
   const env = await makeFormEnv();
 
   env.AI = { run: () => Promise.reject(new Error("down")) };
-  const res = await draft(env, { text: "watched youtube" });
 
-  assert.equal(res.status, 502);
-  assert.deepEqual(await readJson(res), { error: MODEL_DOWN });
+  const res = await call(postDraft, env, "POST /api/log/draft", {
+    body: { text: "watched youtube" },
+  });
+
+  assert.deepEqual(await expectJson(res, 502), { error: MODEL_DOWN });
 });
 
 test("a draft with bad text returns 400 and no model call", async () => {
@@ -145,10 +129,9 @@ test("a draft with bad text returns 400 and no model call", async () => {
     { text: 3 },
     { text: "x".repeat(2001) },
   ]) {
-    const res = await draft(env, body);
+    const res = await call(postDraft, env, "POST /api/log/draft", { body });
 
-    assert.equal(res.status, 400);
-    assert.deepEqual(await readJson(res), { error: "bad text" });
+    assert.deepEqual(await expectJson(res, 400), { error: "bad text" });
   }
 
   assert.equal(env.inputs.length, 0);
@@ -157,24 +140,33 @@ test("a draft with bad text returns 400 and no model call", async () => {
 test("a draft needs the owner", async () => {
   const env = await makeFormEnv();
 
-  assert.equal((await draft(env, { text: "x" }, STRANGER)).status, 403);
-  assert.equal((await draft(env, { text: "x" }, null)).status, 401);
+  assert.equal(
+    (await call(postDraft, env, "POST /api/log/draft", { body: { text: "x" }, email: STRANGER }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await call(postDraft, env, "POST /api/log/draft", { body: { text: "x" }, email: null }))
+      .status,
+    401,
+  );
   assert.equal(env.inputs.length, 0);
 });
 
 test("saving entries writes them and returns the receipt and Undo action", async () => {
   const env = await makeFormEnv();
 
-  const res = await save(env, {
-    text: "youtube at 8 and 5 pushups",
-    log: [
-      { habit: "youtube", start_time: "08:00", minutes: 30 },
-      { habit: "pushups", count: 5 },
-    ],
+  const res = await call(postEntries, env, "POST /api/log/entries", {
+    body: {
+      text: "youtube at 8 and 5 pushups",
+      log: [
+        { habit: "youtube", start_time: "08:00", minutes: 30 },
+        { habit: "pushups", count: 5 },
+      ],
+    },
   });
 
-  assert.equal(res.status, 200);
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res), {
     type: "logged",
     text: [
       "Logged YouTube: 30 min at 8:00 AM (today 30 min of 1 h).",
@@ -197,9 +189,11 @@ test("a draft keeps the note the model gave, on one line", async () => {
     log: [{ habit: "youtube", minutes: 120, note: " Android\nwrapper " }],
   });
 
-  const res = await draft(env, { text: "Side projects for the past two hours: Android wrapper" });
+  const res = await call(postDraft, env, "POST /api/log/draft", {
+    body: { text: "Side projects for the past two hours: Android wrapper" },
+  });
 
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res), {
     type: "entries",
     entries: [{ habit: "youtube", minutes: 120, note: "Android wrapper" }],
   });
@@ -208,14 +202,16 @@ test("a draft keeps the note the model gave, on one line", async () => {
 test("saving entries keeps each note, and readNotes lists a Day's notes by start, then the check's", async () => {
   const env = await makeFormEnv();
 
-  await save(env, {
-    text: "notes",
-    log: [
-      { habit: "youtube", start_time: "09:00", minutes: 30, note: "Android wrapper" },
-      { habit: "youtube", start_time: "08:00", minutes: 30, note: "Talk on Hermes" },
-      { habit: "youtube", start_time: "07:00", minutes: 30 },
-      { habit: "pushups", count: 5, note: "Before lunch" },
-    ],
+  await call(postEntries, env, "POST /api/log/entries", {
+    body: {
+      text: "notes",
+      log: [
+        { habit: "youtube", start_time: "09:00", minutes: 30, note: "Android wrapper" },
+        { habit: "youtube", start_time: "08:00", minutes: 30, note: "Talk on Hermes" },
+        { habit: "youtube", start_time: "07:00", minutes: 30 },
+        { habit: "pushups", count: 5, note: "Before lunch" },
+      ],
+    },
   });
 
   assert.deepEqual(
@@ -235,8 +231,12 @@ test("saving entries keeps each note, and readNotes lists a Day's notes by start
 test("a log without a note keeps the check's note", async () => {
   const env = await makeFormEnv();
 
-  await save(env, { text: "", log: [{ habit: "pushups", count: 5, note: "Before lunch" }] });
-  await save(env, { text: "", log: [{ habit: "pushups", count: 2 }] });
+  await call(postEntries, env, "POST /api/log/entries", {
+    body: { text: "", log: [{ habit: "pushups", count: 5, note: "Before lunch" }] },
+  });
+  await call(postEntries, env, "POST /api/log/entries", {
+    body: { text: "", log: [{ habit: "pushups", count: 2 }] },
+  });
 
   assert.deepEqual(await rows(env, "SELECT count, note FROM habit_checks"), [
     { count: 7, note: "Before lunch" },
@@ -247,27 +247,27 @@ test("saving an entry that overlaps a logged one writes it without asking", asyn
   const env = await makeFormEnv();
   const body = { text: "", log: [{ habit: "youtube", start_time: "08:00", minutes: 30 }] };
 
-  await save(env, body);
-  const res = await save(env, body);
+  await call(postEntries, env, "POST /api/log/entries", { body });
+  const res = await call(postEntries, env, "POST /api/log/entries", { body });
 
-  assert.equal(res.status, 200);
-  assert.equal((await readJson<{ type: string }>(res)).type, "logged");
+  assert.equal((await expectJson(res, 200, Receipt)).type, "logged");
   assert.equal((await written(env)).length, 2);
 });
 
 test("saving an entry that doesn't check out returns 400 with the question and writes nothing", async () => {
   const env = await makeFormEnv();
 
-  const res = await save(env, {
-    text: "",
-    log: [
-      { habit: "pushups", count: 1 },
-      { habit: "reading", minutes: 20 },
-    ],
+  const res = await call(postEntries, env, "POST /api/log/entries", {
+    body: {
+      text: "",
+      log: [
+        { habit: "pushups", count: 1 },
+        { habit: "reading", minutes: 20 },
+      ],
+    },
   });
 
-  assert.equal(res.status, 400);
-  assert.deepEqual(await readJson(res), { error: 'Which Habit is "reading"?' });
+  assert.deepEqual(await expectJson(res, 400), { error: 'Which Habit is "reading"?' });
   assert.deepEqual(await written(env), []);
 });
 
@@ -284,10 +284,9 @@ test("saving a malformed body returns 400", async () => {
     { text: 3, log },
     { text: "x".repeat(2001), log },
   ]) {
-    const res = await save(env, body);
+    const res = await call(postEntries, env, "POST /api/log/entries", { body });
 
-    assert.equal(res.status, 400);
-    assert.deepEqual(await readJson(res), { error: "bad entries" });
+    assert.deepEqual(await expectJson(res, 400), { error: "bad entries" });
   }
 
   assert.deepEqual(await written(env), []);
@@ -297,7 +296,13 @@ test("saving entries needs the owner", async () => {
   const env = await makeFormEnv();
   const body = { text: "", log: [{ habit: "pushups" }] };
 
-  assert.equal((await save(env, body, STRANGER)).status, 403);
-  assert.equal((await save(env, body, null)).status, 401);
+  assert.equal(
+    (await call(postEntries, env, "POST /api/log/entries", { body, email: STRANGER })).status,
+    403,
+  );
+  assert.equal(
+    (await call(postEntries, env, "POST /api/log/entries", { body, email: null })).status,
+    401,
+  );
   assert.deepEqual(await written(env), []);
 });

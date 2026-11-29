@@ -1,55 +1,67 @@
 import assert from "node:assert/strict";
 import { onRequestGet, onRequestPut } from "@worker/api/health-plan";
-import type { Env, Json } from "@worker/lib/env";
-import { apiRequest, makeEnv, OWNER } from "./helpers/env";
-
-const get = (env: Env, email: string | null) =>
-  onRequestGet({
-    env,
-    params: {},
-    request: apiRequest("GET", "https://x/api/health-plan", { email }),
-  });
-
-const put = (env: Env, email: string | null, body: Json) =>
-  onRequestPut({
-    env,
-    params: {},
-    request: apiRequest("PUT", "https://x/api/health-plan", { email, body }),
-  });
+import { call } from "@worker/test/helpers/api";
+import { rows } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 test("an unwritten plan reads as empty", async () => {
-  const { item } = await (await get(makeEnv(), OWNER)).json();
+  const { item } = await expectJson(call(onRequestGet, makeEnv(), "GET /api/health-plan"));
   assert.deepEqual(item, { body: "", updatedAt: null });
 });
 
 test("the owner writes the plan, then rewrites it, and it stays one row", async () => {
   const env = makeEnv();
-  assert.equal((await put(env, OWNER, { body: "first" })).status, 200);
-  const { item } = await (await put(env, OWNER, { body: "second" })).json();
+  const first = await call(onRequestPut, env, "PUT /api/health-plan", { body: { body: "first" } });
+  assert.equal(first.status, 200);
+
+  const { item } = await expectJson(
+    call(onRequestPut, env, "PUT /api/health-plan", { body: { body: "second" } }),
+  );
+
   assert.equal(item.body, "second");
   assert.notEqual(item.updatedAt, undefined);
 
-  const { results } = await env.DB.prepare("SELECT COUNT(*) AS n FROM health_plan")
-    .bind()
-    .all<{ n: number }>();
+  const [count] = await rows<{ n: number }>(env, "SELECT COUNT(*) AS n FROM health_plan");
 
-  assert.equal(results[0]?.n, 1);
+  assert.equal(count?.n, 1);
 });
 
 test("a non-owner can neither read nor change the plan", async () => {
   const env = makeEnv();
-  await put(env, OWNER, { body: "plan" });
-  assert.equal((await get(env, "stranger@example.com")).status, 403);
-  assert.equal((await put(env, "stranger@example.com", { body: "x" })).status, 403);
+  await call(onRequestPut, env, "PUT /api/health-plan", { body: { body: "plan" } });
+  assert.equal(
+    (await call(onRequestGet, env, "GET /api/health-plan", { email: STRANGER })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await call(onRequestPut, env, "PUT /api/health-plan", {
+        body: { body: "x" },
+        email: STRANGER,
+      })
+    ).status,
+    403,
+  );
 });
 
 test("an invalid body is rejected and nothing is stored", async () => {
   const env = makeEnv();
-  assert.equal((await put(env, OWNER, { body: 5 })).status, 400);
-  assert.equal((await put(env, OWNER, { body: "x".repeat(90_001) })).status, 413);
-  assert.equal((await (await get(env, OWNER)).json()).item.body, "");
+  const numeric = call(onRequestPut, env, "PUT /api/health-plan", { body: { body: 5 } });
+  assert.equal((await numeric).status, 400);
+
+  const long = call(onRequestPut, env, "PUT /api/health-plan", {
+    body: { body: "x".repeat(90_001) },
+  });
+
+  assert.equal((await long).status, 413);
+
+  assert.equal((await expectJson(call(onRequestGet, env, "GET /api/health-plan"))).item.body, "");
 });
 
 test("requests without the Access header are rejected", async () => {
-  assert.equal((await get(makeEnv(), null)).status, 401);
+  assert.equal(
+    (await call(onRequestGet, makeEnv(), "GET /api/health-plan", { email: null })).status,
+    401,
+  );
 });

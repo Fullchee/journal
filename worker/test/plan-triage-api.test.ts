@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { urlOf } from "./helpers/fetch";
 import { onRequestGet as getTasks } from "@worker/api/plan/tasks";
 import { onRequestPost as postTriage } from "@worker/api/plan/triage";
 import { insertHabit } from "@worker/lib/habit-records";
 import { makeHabit } from "@/core/__tests__/helpers/habit";
-import { apiRequest, makeEnv, OWNER, STRANGER, type RequestBody } from "./helpers/env";
+import { call } from "@worker/test/helpers/api";
+import { sql } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER, type RequestBody } from "@worker/test/helpers/env";
+import { urlOf } from "@worker/test/helpers/fetch";
+import { expectJson } from "@worker/test/helpers/json";
 
 const BODY =
   "## 🌧 Rain — cope\n\n### Reach for\n\n- **Protect the base** — bedtime.\n\n## ☀️ Sun — thrive\n";
@@ -49,33 +52,21 @@ const seeded = async (zone: "Rain" | "Sun") => {
     env,
     makeHabit({ id: "practice-storm-to-sun", name: "Storm to Sun", description: BODY }),
   );
-  await env.DB.prepare("INSERT INTO check_ins (checked_in_at, zone, score) VALUES (?, ?, ?)")
-    .bind("2026-11-06T12:00:00.000Z", zone, zone === "Rain" ? 3 : 7)
-    .run();
+  await sql(
+    env,
+    "INSERT INTO check_ins (checked_in_at, zone, score) VALUES (?, ?, ?)",
+    "2026-11-06T12:00:00.000Z",
+    zone,
+    zone === "Rain" ? 3 : 7,
+  );
 
   return env;
 };
 
-const read = (env: Awaited<ReturnType<typeof seeded>>, email: string | null = OWNER) =>
-  getTasks({
-    env,
-    params: {},
-    request: apiRequest("GET", "https://x/api/plan/tasks?day=2026-11-07", { email }),
-  });
-
-const triage = (
-  env: Awaited<ReturnType<typeof seeded>>,
-  body: RequestBody,
-  email: string | null = OWNER,
-) =>
-  postTriage({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/plan/triage", { email, body }),
-  });
+const TASKS = "GET /api/plan/tasks?day=2026-11-07";
 
 test("tasks come with the latest zone and its reminders", async () => {
-  const body = await (await read(await seeded("Rain"))).json();
+  const body = await expectJson(call(getTasks, await seeded("Rain"), TASKS));
 
   assert.equal(body.zone, "Rain");
   assert.equal(body.reminders, "- **Protect the base** — bedtime.");
@@ -109,7 +100,7 @@ test("tasks come with the day's pending, planned Work Plan actions in rank order
     ),
   ]);
 
-  const body = await (await read(env)).json();
+  const body = await expectJson(call(getTasks, env, TASKS));
 
   assert.deepEqual(
     body.workPlan.map((t: { id: string; content: string }) => [t.id, t.content]),
@@ -123,43 +114,44 @@ test("tasks come with the day's pending, planned Work Plan actions in rank order
 test("tasks need a valid day to plan", async () => {
   const env = await seeded("Rain");
 
-  const res = await getTasks({
-    env,
-    params: {},
-    request: apiRequest("GET", "https://x/api/plan/tasks?day=tomorrow", { email: OWNER }),
-  });
+  const res = await call(getTasks, env, "GET /api/plan/tasks?day=tomorrow");
 
   assert.equal(res.status, 400);
 });
 
 test("a Sun check-in shows no reminders", async () => {
-  const body = await (await read(await seeded("Sun"))).json();
+  const body = await expectJson(call(getTasks, await seeded("Sun"), TASKS));
 
   assert.equal(body.reminders, "");
 });
 
 test("no check-in means no zone and no reminders", async () => {
   const env = makeEnv();
-  const body = await (await read(env)).json();
+  const body = await expectJson(call(getTasks, env, TASKS));
 
   assert.equal(body.zone, null);
   assert.equal(body.reminders, "");
 });
 
 test("tasks need an Access sign-in", async () => {
-  assert.equal((await read(await seeded("Rain"), null)).status, 401);
+  assert.equal((await call(getTasks, await seeded("Rain"), TASKS, { email: null })).status, 401);
 });
 
 test("a stranger can't read the owner's tasks", async () => {
-  assert.equal((await read(await seeded("Rain"), STRANGER)).status, 403);
+  assert.equal(
+    (await call(getTasks, await seeded("Rain"), TASKS, { email: STRANGER })).status,
+    403,
+  );
   assert.equal(calls.length, 0);
 });
 
 test("triage postpones and drops the chosen tasks", async () => {
-  const res = await triage(await seeded("Rain"), {
-    postpone: ["a"],
-    drop: ["b"],
-    postponeTo: "2026-11-08",
+  const res = await call(postTriage, await seeded("Rain"), "POST /api/plan/triage", {
+    body: {
+      postpone: ["a"],
+      drop: ["b"],
+      postponeTo: "2026-11-08",
+    },
   });
 
   assert.equal(res.status, 200);
@@ -173,11 +165,10 @@ test("triage postpones and drops the chosen tasks", async () => {
 });
 
 test("a non-owner cannot triage", async () => {
-  const res = await triage(
-    await seeded("Rain"),
-    { postpone: [], drop: ["b"], postponeTo: "2026-11-08" },
-    "other@example.com",
-  );
+  const res = await call(postTriage, await seeded("Rain"), "POST /api/plan/triage", {
+    body: { postpone: [], drop: ["b"], postponeTo: "2026-11-08" },
+    email: STRANGER,
+  });
 
   assert.equal(res.status, 403);
   assert.equal(calls.length, 0);
@@ -190,7 +181,7 @@ for (const [name, body] of [
   ["a missing list", { postponeTo: "2026-11-08" }],
 ] satisfies [string, RequestBody][])
   test(`triage rejects ${name} and writes nothing`, async () => {
-    const res = await triage(await seeded("Rain"), body);
+    const res = await call(postTriage, await seeded("Rain"), "POST /api/plan/triage", { body });
 
     assert.equal(res.status, 400);
     assert.equal(calls.length, 0);
@@ -201,10 +192,10 @@ test("tasks carry the model's proposals, or null when it fails", async () => {
   const reply = { tasks: [{ id: "t1", disposition: "drop", reason: "Stale", minutes: 15 }] };
 
   env.AI = { run: () => Promise.resolve({ response: JSON.stringify(reply) }) };
-  assert.deepEqual((await (await read(env)).json()).proposals, {
+  assert.deepEqual((await expectJson(call(getTasks, env, TASKS))).proposals, {
     t1: { disposition: "drop", reason: "Stale", minutes: 15 },
   });
 
   env.AI = { run: () => Promise.resolve({ response: "" }) };
-  assert.equal((await (await read(env)).json()).proposals, null);
+  assert.equal((await expectJson(call(getTasks, env, TASKS))).proposals, null);
 });

@@ -21,7 +21,11 @@ import {
   upcomingDates,
 } from "@/core";
 import { makeConnection } from "@/core/__tests__/helpers/connection";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
+import { call } from "@worker/test/helpers/api";
+import { rows } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
+import * as z from "zod/mini";
 
 for (const [name, date, yearly, expected] of [
   ["a yearly date still ahead falls this year", "1990-11-10", true, "2026-11-10"],
@@ -130,13 +134,11 @@ test("an empty meetup time saves as no time", async () => {
   const env = makeEnv();
   const id = await create(env);
 
-  const { item } = await (
-    await call(onRequestPatch, env, {
-      method: "PATCH",
-      id,
+  const { item } = await expectJson(
+    call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
       body: { meetups: [{ label: "Dragon boat", days: [3], time: "" }] },
-    })
-  ).json();
+    }),
+  );
 
   assert.deepEqual(item.meetups, [{ label: "Dragon boat", days: [3] }]);
 });
@@ -153,26 +155,16 @@ test("lastContactedLabel counts calendar days", () => {
   assert.equal(lastContactedLabel("2026-11-03", NOW), "3 days ago");
 });
 
-const URL_BASE = "https://x/api/connections";
-
-const call = (
-  handler: typeof onRequestGet,
-  env: Env,
-  {
-    method = "GET",
-    id,
-    body,
-    email = OWNER,
-  }: { method?: string; id?: number; body?: Json; email?: string } = {},
-) =>
-  handler({
-    env,
-    params: id === undefined ? {} : { id: [String(id)] },
-    request: apiRequest(method, id === undefined ? URL_BASE : `${URL_BASE}/${id}`, { email, body }),
-  });
+const Created = z.object({ id: z.number() });
 
 const create = async (env: Env, name = "Sam") =>
-  (await (await call(onRequestPost, env, { method: "POST", body: { name } })).json()).id;
+  (
+    await expectJson(
+      call(onRequestPost, env, "POST /api/connections", { body: { name } }),
+      201,
+      Created,
+    )
+  ).id;
 
 test("the owner adds a person with dates and follow-ups, and the list returns them", async () => {
   const env = makeEnv();
@@ -184,9 +176,7 @@ test("the owner adds a person with dates and follow-ups, and the list returns th
     { label: "Book club", days: [] },
   ];
 
-  const saved = await call(onRequestPatch, env, {
-    method: "PATCH",
-    id,
+  const saved = await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
     body: {
       closeness: "close",
       circles: ["Shockwave dragon boat", "Coworkers"],
@@ -199,7 +189,7 @@ test("the owner adds a person with dates and follow-ups, and the list returns th
   });
 
   assert.equal(saved.status, 200);
-  const { connections } = await (await call(onRequestGet, env)).json();
+  const { connections } = await expectJson(call(onRequestGet, env, "GET /api/connections"));
   assert.deepEqual(connections, [
     {
       id,
@@ -228,14 +218,15 @@ test("saving Circles replaces their old ones, reusing a Circle whatever its case
   const priya = await create(env, "Priya");
 
   const setCircles = (id: number, circles: string[]) =>
-    call(onRequestPatch, env, { method: "PATCH", id, body: { circles } });
+    call(onRequestPatch, env, `PATCH /api/connections/${id}`, { body: { circles } });
 
   await setCircles(sam, ["Coworkers", "Mahjong"]);
   await setCircles(priya, [" coworkers ", "Mahjong"]);
   await setCircles(sam, ["Shockwave dragon boat", "Coworkers"]);
 
-  const { connections } = ConnectionsBody.parse(await (await call(onRequestGet, env)).json());
-  const { results } = await env.DB.prepare("SELECT name FROM circles ORDER BY id").bind().all();
+  const list = call(onRequestGet, env, "GET /api/connections");
+  const { connections } = await expectJson(list, 200, ConnectionsBody);
+  const results = await rows(env, "SELECT name FROM circles ORDER BY id");
 
   assert.deepEqual(
     [connections.map((c) => c.circles), results],
@@ -252,11 +243,15 @@ test("saving Circles replaces their old ones, reusing a Circle whatever its case
 test("saving no Circles leaves them all", async () => {
   const env = makeEnv();
   const id = await create(env);
-  await call(onRequestPatch, env, { method: "PATCH", id, body: { circles: ["Mahjong"] } });
+  await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
+    body: { circles: ["Mahjong"] },
+  });
 
-  const saved = await call(onRequestPatch, env, { method: "PATCH", id, body: { circles: [] } });
+  const saved = await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
+    body: { circles: [] },
+  });
 
-  assert.deepEqual((await saved.json()).item.circles, []);
+  assert.deepEqual((await expectJson(saved)).item.circles, []);
 });
 
 test("saving dates replaces the old ones", async () => {
@@ -264,13 +259,13 @@ test("saving dates replaces the old ones", async () => {
   const id = await create(env);
 
   const patchDates = (dates: Json) =>
-    call(onRequestPatch, env, { method: "PATCH", id, body: { dates } });
+    call(onRequestPatch, env, `PATCH /api/connections/${id}`, { body: { dates } });
 
   await patchDates([{ label: "Birthday", date: "1990-03-12", yearly: true }]);
 
-  const { item } = await (
-    await patchDates([{ label: "Wedding", date: "2027-06-05", yearly: false }])
-  ).json();
+  const { item } = await expectJson(
+    patchDates([{ label: "Wedding", date: "2027-06-05", yearly: false }]),
+  );
 
   assert.deepEqual(item.dates, [{ label: "Wedding", date: "2027-06-05", yearly: false }]);
 });
@@ -310,13 +305,11 @@ test("growCloser saves, and planChecked stamps when I answered", async () => {
   const env = makeEnv();
   const id = await create(env);
 
-  const { item } = await (
-    await call(onRequestPatch, env, {
-      method: "PATCH",
-      id,
+  const { item } = await expectJson(
+    call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
       body: { growCloser: true, planChecked: true },
-    })
-  ).json();
+    }),
+  );
 
   assert.equal(item.growCloser, true);
   assert.ok(Date.now() - Date.parse(item.planCheckedAt) < 60_000);
@@ -351,19 +344,22 @@ for (const [name, body] of REJECTED)
     const env = makeEnv();
     const id = await create(env);
 
-    assert.equal((await call(onRequestPatch, env, { method: "PATCH", id, body })).status, 400);
+    assert.equal(
+      (await call(onRequestPatch, env, `PATCH /api/connections/${id}`, { body })).status,
+      400,
+    );
   });
 
 test("a create saves every field a PATCH takes in one call", async () => {
   const env = makeEnv();
   const dates = [{ label: "Birthday", date: "1990-03-12", yearly: true }];
 
-  const created = await call(onRequestPost, env, {
-    method: "POST",
+  const created = await call(onRequestPost, env, "POST /api/connections", {
     body: { name: "Priya", closeness: "friend", howWeMet: "Climbing gym", growCloser: true, dates },
   });
 
-  const { item } = await (await call(onRequestGet, env, { id: (await created.json()).id })).json();
+  const { id } = await expectJson(created, 201, Created);
+  const { item } = await expectJson(call(onRequestGet, env, `GET /api/connections/${id}`));
 
   assert.deepEqual(
     [created.status, item.closeness, item.howWeMet, item.growCloser, item.dates],
@@ -375,12 +371,12 @@ test("a create saves a picked contact's id and birthday, and GET returns them", 
   const env = makeEnv();
   const dates = [{ label: "Birthday", date: "2000-03-12", yearly: true }];
 
-  const created = await call(onRequestPost, env, {
-    method: "POST",
+  const created = await call(onRequestPost, env, "POST /api/connections", {
     body: { name: "Priya", dates, contactId: "0r1-2A3B" },
   });
 
-  const { item } = await (await call(onRequestGet, env, { id: (await created.json()).id })).json();
+  const { id } = await expectJson(created, 201, Created);
+  const { item } = await expectJson(call(onRequestGet, env, `GET /api/connections/${id}`));
 
   assert.deepEqual([item.contactId, item.dates], ["0r1-2A3B", dates]);
 });
@@ -388,12 +384,15 @@ test("a create saves a picked contact's id and birthday, and GET returns them", 
 test("contactId: null unlinks the contact, and a PATCH without it keeps the link", async () => {
   const env = makeEnv();
 
-  const { id } = await (
-    await call(onRequestPost, env, { method: "POST", body: { name: "Priya", contactId: "42" } })
-  ).json();
+  const created = call(onRequestPost, env, "POST /api/connections", {
+    body: { name: "Priya", contactId: "42" },
+  });
+
+  const { id } = await expectJson(created, 201, Created);
 
   const patch = async (body: Json) =>
-    (await (await call(onRequestPatch, env, { method: "PATCH", id, body })).json()).item.contactId;
+    (await expectJson(call(onRequestPatch, env, `PATCH /api/connections/${id}`, { body }))).item
+      .contactId;
 
   assert.deepEqual(
     [await patch({ howWeMet: "Climbing gym" }), await patch({ contactId: null })],
@@ -404,12 +403,11 @@ test("contactId: null unlinks the contact, and a PATCH without it keeps the link
 test("a create with an invalid field saves nobody", async () => {
   const env = makeEnv();
 
-  const created = await call(onRequestPost, env, {
-    method: "POST",
+  const created = await call(onRequestPost, env, "POST /api/connections", {
     body: { name: "Priya", closeness: "work" },
   });
 
-  const { connections } = await (await call(onRequestGet, env)).json();
+  const { connections } = await expectJson(call(onRequestGet, env, "GET /api/connections"));
 
   assert.deepEqual([created.status, connections], [400, []]);
 });
@@ -419,7 +417,7 @@ test("a second person with the same name is a conflict", async () => {
   await create(env);
 
   assert.equal(
-    (await call(onRequestPost, env, { method: "POST", body: { name: "Sam" } })).status,
+    (await call(onRequestPost, env, "POST /api/connections", { body: { name: "Sam" } })).status,
     409,
   );
 });
@@ -429,9 +427,7 @@ test("renaming a person to a taken name is a conflict", async () => {
   await create(env);
   const priya = await create(env, "Priya");
 
-  const renamed = await call(onRequestPatch, env, {
-    method: "PATCH",
-    id: priya,
+  const renamed = await call(onRequestPatch, env, `PATCH /api/connections/${priya}`, {
     body: { name: "Sam" },
   });
 
@@ -442,9 +438,9 @@ test("a PATCH, GET or DELETE of an unknown person is not found", async () => {
   const env = makeEnv();
 
   const statuses = await Promise.all([
-    call(onRequestPatch, env, { method: "PATCH", id: 99, body: { growCloser: true } }),
-    call(onRequestGet, env, { id: 99 }),
-    call(onRequestDelete, env, { method: "DELETE", id: 99 }),
+    call(onRequestPatch, env, "PATCH /api/connections/99", { body: { growCloser: true } }),
+    call(onRequestGet, env, "GET /api/connections/99"),
+    call(onRequestDelete, env, "DELETE /api/connections/99"),
   ]);
 
   assert.deepEqual(
@@ -454,10 +450,8 @@ test("a PATCH, GET or DELETE of an unknown person is not found", async () => {
 });
 
 test("an id that is not a number is not found", async () => {
-  const res = await onRequestGet({
-    env: makeEnv(),
+  const res = await call(onRequestGet, makeEnv(), "GET /api/connections/abc", {
     params: { id: ["abc"] },
-    request: apiRequest("GET", `${URL_BASE}/abc`, { email: OWNER }),
   });
 
   assert.equal(res.status, 404);
@@ -467,13 +461,9 @@ test("a create refuses a stranger, a person id and a met-through pointer to nobo
   const env = makeEnv();
 
   const statuses = await Promise.all([
-    call(onRequestPost, env, { method: "POST", body: { name: "Sam" }, email: STRANGER }),
-    onRequestPost({
-      env,
-      params: { id: ["1"] },
-      request: apiRequest("POST", `${URL_BASE}/1`, { email: OWNER, body: { name: "Sam" } }),
-    }),
-    call(onRequestPost, env, { method: "POST", body: { name: "Sam", metThroughId: 99 } }),
+    call(onRequestPost, env, "POST /api/connections", { body: { name: "Sam" }, email: STRANGER }),
+    call(onRequestPost, env, "POST /api/connections/1", { body: { name: "Sam" } }),
+    call(onRequestPost, env, "POST /api/connections", { body: { name: "Sam", metThroughId: 99 } }),
   ]);
 
   assert.deepEqual(
@@ -487,24 +477,25 @@ test("saving empty dates and links clears them", async () => {
   const id = await create(env);
   const friend = await create(env, "Priya");
 
-  await call(onRequestPatch, env, {
-    method: "PATCH",
-    id,
+  await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
     body: {
       dates: [{ label: "Birthday", date: "1990-03-12", yearly: true }],
       links: [{ id: friend, label: "sister" }],
     },
   });
 
-  const { item } = await (
-    await call(onRequestPatch, env, { method: "PATCH", id, body: { dates: [], links: [] } })
-  ).json();
+  const { item } = await expectJson(
+    call(onRequestPatch, env, `PATCH /api/connections/${id}`, { body: { dates: [], links: [] } }),
+  );
 
   assert.deepEqual([item.dates, item.links], [[], []]);
 });
 
 test("strangers can't see Connections", async () => {
-  assert.equal((await call(onRequestGet, makeEnv(), { email: STRANGER })).status, 403);
+  assert.equal(
+    (await call(onRequestGet, makeEnv(), "GET /api/connections", { email: STRANGER })).status,
+    403,
+  );
 });
 
 for (const [handler, method] of [
@@ -516,11 +507,18 @@ for (const [handler, method] of [
     const env = makeEnv();
     const id = await create(env);
 
-    assert.equal((await call(handler, env, { method, id, email: STRANGER })).status, 403);
+    assert.equal(
+      (await call(handler, env, `${method} /api/connections/${id}`, { email: STRANGER })).status,
+      403,
+    );
   });
 
   test(`a ${method} without a person id is not found`, async () => {
-    assert.equal((await call(handler, makeEnv(), { method, body: { body: "x" } })).status, 404);
+    assert.equal(
+      (await call(handler, makeEnv(), `${method} /api/connections`, { body: { body: "x" } }))
+        .status,
+      404,
+    );
   });
 }
 
@@ -528,9 +526,11 @@ test("the owner saves notes, and the detail carries them as a note body", async 
   const env = makeEnv();
   const id = await create(env);
 
-  const { item } = await (
-    await call(onRequestPut, env, { method: "PUT", id, body: { body: "Nov 6: new job is rough" } })
-  ).json();
+  const { item } = await expectJson(
+    call(onRequestPut, env, `PUT /api/connections/${id}`, {
+      body: { body: "Nov 6: new job is rough" },
+    }),
+  );
 
   assert.deepEqual([item.title, item.body], ["Sam", "Nov 6: new job is rough"]);
 });
@@ -538,44 +538,38 @@ test("the owner saves notes, and the detail carries them as a note body", async 
 test("deleting a person removes them, their dates and their Circle memberships", async () => {
   const env = makeEnv();
   const id = await create(env);
-  await call(onRequestPatch, env, {
-    method: "PATCH",
-    id,
+  await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
     body: {
       dates: [{ label: "Birthday", date: "1990-03-12", yearly: true }],
       circles: ["Mahjong"],
     },
   });
 
-  const deleted = await call(onRequestDelete, env, { method: "DELETE", id });
+  const deleted = await call(onRequestDelete, env, `DELETE /api/connections/${id}`);
 
   const [dates, members] = await Promise.all(
-    ["connection_dates", "connection_circles"].map(
-      async (table) => (await env.DB.prepare(`SELECT 1 FROM ${table}`).bind().all()).results,
+    ["connection_dates", "connection_circles"].map(async (table) =>
+      rows(env, `SELECT 1 FROM ${table}`),
     ),
   );
 
   assert.deepEqual([deleted.status, dates, members], [204, [], []]);
 });
 
-const searchFor = async (env: Env, q: string, email = OWNER) =>
-  onRequestGet({
-    env,
-    params: {},
-    request: apiRequest("GET", `${URL_BASE}?${new URLSearchParams({ q })}`, { email }),
-  });
+/** The people a search for `q` finds. */
+const searchFor = async (env: Env, q: string) =>
+  (await expectJson(call(onRequestGet, env, `GET /api/connections?${new URLSearchParams({ q })}`)))
+    .found;
 
 test("search finds people by their notes and shows the matching line", async () => {
   const env = makeEnv();
   const id = await create(env);
   await create(env, "Priya");
-  await call(onRequestPut, env, {
-    method: "PUT",
-    id,
+  await call(onRequestPut, env, `PUT /api/connections/${id}`, {
     body: { body: "Met at work.\n- **Nov 6:** talked about her MOVE to Ottawa" },
   });
 
-  const { found } = await (await searchFor(env, "move")).json();
+  const found = await searchFor(env, "move");
 
   assert.deepEqual(found, [{ id, name: "Sam", match: "Nov 6: talked about her MOVE to Ottawa" }]);
 });
@@ -583,13 +577,11 @@ test("search finds people by their notes and shows the matching line", async () 
 test("search finds people by a date label, with no matching line", async () => {
   const env = makeEnv();
   const id = await create(env);
-  await call(onRequestPatch, env, {
-    method: "PATCH",
-    id,
+  await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
     body: { dates: [{ label: "Anniversary", date: "2020-06-01", yearly: true }] },
   });
 
-  const { found } = await (await searchFor(env, "annivers")).json();
+  const found = await searchFor(env, "annivers");
 
   assert.deepEqual(found, [{ id, name: "Sam", match: "" }]);
 });
@@ -597,9 +589,11 @@ test("search finds people by a date label, with no matching line", async () => {
 test("search finds people by how we met and shows it", async () => {
   const env = makeEnv();
   const id = await create(env);
-  await call(onRequestPatch, env, { method: "PATCH", id, body: { howWeMet: "Climbing gym" } });
+  await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
+    body: { howWeMet: "Climbing gym" },
+  });
 
-  const { found } = await (await searchFor(env, "climbing")).json();
+  const found = await searchFor(env, "climbing");
 
   assert.deepEqual(found, [{ id, name: "Sam", match: "Climbing gym" }]);
 });
@@ -608,27 +602,27 @@ test("search treats % as plain text", async () => {
   const env = makeEnv();
   await create(env);
 
-  const { found } = await (await searchFor(env, "%")).json();
+  const found = await searchFor(env, "%");
 
   assert.deepEqual(found, []);
 });
 
 test("strangers can't search Connections", async () => {
-  assert.equal((await searchFor(makeEnv(), "Sam", STRANGER)).status, 403);
+  const res = await call(onRequestGet, makeEnv(), "GET /api/connections?q=Sam", {
+    email: STRANGER,
+  });
+
+  assert.equal(res.status, 403);
 });
 
 test("search matches meetup labels, not their JSON keys", async () => {
   const env = makeEnv();
   const id = await create(env);
-  await call(onRequestPatch, env, {
-    method: "PATCH",
-    id,
+  await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
     body: { meetups: [{ label: "Dragon boat", days: [3], time: "18:30" }] },
   });
 
-  const [byKey, byLabel] = await Promise.all(
-    ["tim", "dragon"].map(async (q) => (await (await searchFor(env, q)).json()).found),
-  );
+  const [byKey, byLabel] = await Promise.all(["tim", "dragon"].map(async (q) => searchFor(env, q)));
 
   assert.deepEqual([byKey, byLabel], [[], [{ id, name: "Sam", match: "" }]]);
 });
@@ -637,13 +631,11 @@ test("search finds people by a Circle's name, with no matching line", async () =
   const env = makeEnv();
   const id = await create(env);
   await create(env, "Priya");
-  await call(onRequestPatch, env, {
-    method: "PATCH",
-    id,
+  await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
     body: { circles: ["Shockwave dragon boat"] },
   });
 
-  const { found } = await (await searchFor(env, "shockwave")).json();
+  const found = await searchFor(env, "shockwave");
 
   assert.deepEqual(found, [{ id, name: "Sam", match: "" }]);
 });

@@ -1,43 +1,28 @@
 import assert from "node:assert/strict";
-import type { Counts, Durations, Habit } from "@/core";
+import { Counts, Habit } from "@/core";
 import { onRequestGet, onRequestPost } from "@worker/api/habits";
 import { onRequestGet as getStreaks } from "@worker/api/streaks";
 import type { Env, Json } from "@worker/lib/env";
 import { readHabitsDone } from "@worker/lib/habits-done";
-import { freezeDate } from "./helpers/clock";
-import { apiRequest, makeEnv, OWNER } from "./helpers/env";
-import { readJson } from "./helpers/json";
+import * as z from "zod/mini";
+import { call } from "@worker/test/helpers/api";
+import { freezeEachTestAt } from "@worker/test/helpers/clock";
+import { makeEnv } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 // A Saturday; 15:00 UTC is 10:00 in Toronto, an hour after practice starts.
 const SATURDAY = "2026-11-14";
 const LAST_SATURDAY = "2026-11-07";
 
-beforeEach(() => freezeDate(Date.parse(`${SATURDAY}T15:00:00Z`)));
+freezeEachTestAt(SATURDAY, "15:00");
 
-afterEach(() => jest.useRealTimers());
+const HabitsBody = z.object({ habits: z.array(Habit) });
 
-interface Body {
-  habits: Habit[];
-  counts: Counts;
-  durations: Durations;
-}
-
-const post = (env: Env, body: Json) =>
-  onRequestPost({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/habits", { body, email: OWNER }),
-  });
-
-const read = async (env: Env) =>
-  readJson<Body>(
-    await onRequestGet({
-      env,
-      params: {},
-      request: apiRequest("GET", "https://x/api/habits?view=tracker&since=2026-11-01", {
-        email: OWNER,
-      }),
-    }),
+const read = (env: Env) =>
+  expectJson(
+    call(onRequestGet, env, "GET /api/habits?view=tracker&since=2026-11-01"),
+    200,
+    HabitsBody,
   );
 
 const PRACTICE = {
@@ -52,10 +37,9 @@ const PRACTICE = {
 const TIMED = { ...PRACTICE, record: "duration", targetMinutes: 60, usualMinutes: 120 };
 
 const create = async (env: Env, body: Json) => {
-  const res = await post(env, body);
-  assert.equal(res.status, 201);
+  const created = call(onRequestPost, env, "POST /api/habits", { body });
 
-  return (await readJson<{ id: string }>(res)).id;
+  return (await expectJson(created, 201, z.object({ id: z.string() }))).id;
 };
 
 const habitOf = async (env: Env, id: string) =>
@@ -68,7 +52,11 @@ test("an Opt-out Duration Habit saves its usual length", async () => {
 });
 
 test("an Opt-out Duration Habit needs a usual length", async () => {
-  assert.equal((await post(makeEnv(), { ...TIMED, usualMinutes: null })).status, 400);
+  const res = await call(onRequestPost, makeEnv(), "POST /api/habits", {
+    body: { ...TIMED, usualMinutes: null },
+  });
+
+  assert.equal(res.status, 400);
 });
 
 test("a Habit that can't be Opt-out saves without it, and a Habit that isn't timed drops its usual length", async () => {
@@ -88,13 +76,8 @@ test("a counted check day is stored as done, for Streaks and the period close to
   const env = makeEnv();
   const id = await create(env, PRACTICE);
 
-  const streaks = await getStreaks({
-    env,
-    params: {},
-    request: apiRequest("GET", "https://x/api/streaks", { email: OWNER }),
-  });
-
-  const { counts } = await readJson<{ counts: Counts }>(streaks);
+  const streaks = call(getStreaks, env, "GET /api/streaks");
+  const { counts } = await expectJson(streaks, 200, z.object({ counts: Counts }));
 
   assert.deepEqual([counts[LAST_SATURDAY]?.[id], counts[SATURDAY]?.[id]], [1, 1]);
   assert.deepEqual(

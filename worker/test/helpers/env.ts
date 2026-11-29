@@ -1,13 +1,13 @@
 import { generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import type { Env, Json } from "@worker/lib/env";
-import { makeD1 } from "./d1";
-import { urlOf } from "./fetch";
+import { makeD1, type TestD1 } from "@worker/test/helpers/d1";
+import { urlOf } from "@worker/test/helpers/fetch";
 
 export const OWNER = "me@example.com";
 export const STRANGER = "stranger@example.com";
 
 /** Only the attachments tests read R2, so every other test gets an empty bucket. */
-export const makeEnv = (): Env => ({
+export const makeEnv = (): Env & { DB: TestD1 } => ({
   OWNER_EMAIL: OWNER,
   TEAM_DOMAIN,
   POLICY_AUD,

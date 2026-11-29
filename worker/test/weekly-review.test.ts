@@ -1,21 +1,10 @@
 import assert from "node:assert/strict";
 import { onRequestGet } from "@worker/api/weekly-review";
-import type { Env, SqlValue } from "@worker/lib/env";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
-
-const seed = (env: Env, sql: string, ...args: SqlValue[]) =>
-  env.DB.prepare(sql)
-    .bind(...args)
-    .run();
-
-const call = (env: Env, week: string, email: string | null = OWNER) =>
-  onRequestGet({
-    env,
-    params: {},
-    request: apiRequest("GET", `https://x/api/weekly-review?week=${encodeURIComponent(week)}`, {
-      email,
-    }),
-  });
+import type { Env } from "@worker/lib/env";
+import { call } from "@worker/test/helpers/api";
+import { sql } from "@worker/test/helpers/d1";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 const PROSE = JSON.stringify({
   summary: "A steady week.",
@@ -27,27 +16,27 @@ async function envWith(
   reply: () => Promise<{ response?: string }> = () => Promise.resolve({ response: PROSE }),
 ) {
   const env = makeEnv();
-  await seed(env, "DELETE FROM goal_habits");
-  await seed(env, "DELETE FROM goals");
+  await sql(env, "DELETE FROM goal_habits");
+  await sql(env, "DELETE FROM goals");
   env.AI = { run: reply };
 
   return env;
 }
 
 async function seedWeek(env: Env) {
-  await seed(
+  await sql(
     env,
     "INSERT INTO check_ins (checked_in_at, zone, score, note) VALUES ('2026-11-09T04:30:00Z', 'Rain', 3, 'late Sunday'), ('2026-11-09T05:30:00Z', 'Sun', 8, 'next Monday'), ('2026-11-02T04:30:00Z', 'Sun', 8, 'previous Sunday')",
   );
-  await seed(
+  await sql(
     env,
     "INSERT INTO sleep (date, sleep_start, sleep_end, duration_min, sleep_score) VALUES ('2026-11-03', 'a', 'b', 420, 80), ('2026-11-10', 'a', 'b', 300, 40)",
   );
-  await seed(
+  await sql(
     env,
     "INSERT INTO activity (date, steps) VALUES ('2026-11-04', 9000), ('2026-11-01', 100)",
   );
-  await seed(
+  await sql(
     env,
     "INSERT INTO habit_checks (date, habit, count) VALUES ('2026-11-05', 'sit', 1), ('2026-11-06', 'sit', -1), ('2026-11-09', 'sit', 1)",
   );
@@ -72,24 +61,38 @@ const flat = (days: FlatDay[]) =>
 test("the weekly review needs sign-in, and a stranger gets none", async () => {
   const env = await envWith();
 
-  assert.equal((await call(env, "2026-W45", null)).status, 401);
-  assert.equal((await call(env, "2026-W45", STRANGER)).status, 403);
+  const signedOut = await call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45", {
+    email: null,
+  });
+
+  const stranger = await call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45", {
+    email: STRANGER,
+  });
+
+  assert.equal(signedOut.status, 401);
+  assert.equal(stranger.status, 403);
 });
 
 for (const week of ["soon", "2026-45", "2027-W53", "2026-W00"])
   test(`a bad week ${week} is a 400`, async () => {
-    assert.equal((await call(await envWith(), week)).status, 400);
+    const res = await call(
+      onRequestGet,
+      await envWith(),
+      `GET /api/weekly-review?week=${encodeURIComponent(week)}`,
+    );
+
+    assert.equal(res.status, 400);
   });
 
 test("it returns only that week's rows, by Toronto day, and the saved retro", async () => {
   const env = await envWith();
   await seedWeek(env);
-  await seed(
+  await sql(
     env,
     "INSERT INTO reflections (period_kind, period, body) VALUES ('week', '2026-W45', 'Saved'), ('week', '2026-W44', 'Older')",
   );
 
-  const body = await (await call(env, "2026-W45")).json();
+  const body = await expectJson(call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45"));
 
   assert.deepEqual(flat(body.days), [
     "2026-11-03 sleep",
@@ -103,36 +106,39 @@ test("it returns only that week's rows, by Toronto day, and the saved retro", as
 
 test("a work Reflection for the week never shows as the saved retro", async () => {
   const env = await envWith();
-  await seed(
+  await sql(
     env,
     "INSERT INTO reflections (track, period_kind, period, body) VALUES ('work', 'week', '2026-W45', 'Shipped DEV-N')",
   );
 
-  assert.equal((await (await call(env, "2026-W45")).json()).existing, null);
+  assert.equal(
+    (await expectJson(call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45"))).existing,
+    null,
+  );
 });
 
 test("a good duration Habit is done only on a Day its minutes reach the target", async () => {
   const env = await envWith();
-  await seed(env, "UPDATE habits SET record = 'duration', target_minutes = 15 WHERE id = 'sit'");
-  await seed(
+  await sql(env, "UPDATE habits SET record = 'duration', target_minutes = 15 WHERE id = 'sit'");
+  await sql(
     env,
     "INSERT INTO habit_durations (habit, date, start_time, minutes) VALUES ('sit', '2026-11-04', '08:00', 10), ('sit', '2026-11-05', '08:00', 15)",
   );
 
-  const body = await (await call(env, "2026-W45")).json();
+  const body = await expectJson(call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45"));
 
   assert.deepEqual(flat(body.days), ["2026-11-05 habit Bedtime meditation (15 min)"]);
 });
 
 test("it drafts one Directions bullet per active Goal with the model's movement", async () => {
   const env = await envWith();
-  await seed(
+  await sql(
     env,
     "INSERT INTO goals (id, title, why, state) VALUES (1, 'Move every day', 'Energy', 'active'), (2, 'Old goal', '', 'retired'), (3, 'Done goal', '', 'achieved')",
   );
-  await seed(env, "INSERT INTO goal_habits (goal_id, habit_id) VALUES (1, 'sit')");
+  await sql(env, "INSERT INTO goal_habits (goal_id, habit_id) VALUES (1, 'sit')");
 
-  const body = await (await call(env, "2026-W45")).json();
+  const body = await expectJson(call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45"));
 
   assert.deepEqual(body.goals, [
     { id: 1, title: "Move every day", why: "Energy", habits: ["Bedtime meditation (15 min)"] },
@@ -151,10 +157,8 @@ for (const [name, reply] of [
     const env = await envWith(reply);
     await seedWeek(env);
 
-    const res = await call(env, "2026-W45");
-    const body = await res.json();
+    const body = await expectJson(call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45"));
 
-    assert.equal(res.status, 200);
     assert.equal(body.drafted, false);
     assert.equal(flat(body.days).length, 4);
     assert.match(
@@ -166,7 +170,7 @@ for (const [name, reply] of [
 test("an empty week with no Goals never calls the AI", async () => {
   const env = await envWith(() => assert.fail("AI must not run"));
 
-  const body = await (await call(env, "2026-W45")).json();
+  const body = await expectJson(call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45"));
 
   assert.equal(body.drafted, false);
   assert.doesNotMatch(body.draft, /Signals/);

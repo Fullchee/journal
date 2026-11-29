@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { sentText, urlOf } from "./helpers/fetch";
 import type { Env } from "@worker/lib/env";
 import { onRequestGet as getBusy } from "@worker/api/plan/busy";
 import { onRequestPost as postBlocks } from "@worker/api/plan/blocks";
-import { apiRequest, makeEnv, OWNER, STRANGER, type RequestBody } from "./helpers/env";
+import { call } from "@worker/test/helpers/api";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { sentText, urlOf } from "@worker/test/helpers/fetch";
+import { expectJson } from "@worker/test/helpers/json";
 
 const connected = (): Env => ({
   ...makeEnv(),
@@ -49,20 +51,6 @@ afterEach(() => {
   calls.length = 0;
 });
 
-const busy = (env: Env, day: string) =>
-  getBusy({
-    env,
-    params: {},
-    request: apiRequest("GET", `https://x/api/plan/busy?day=${day}`, { email: OWNER }),
-  });
-
-const write = (env: Env, body: RequestBody) =>
-  postBlocks({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/plan/blocks", { email: OWNER, body }),
-  });
-
 const BLOCKS = {
   day: "2026-11-06",
   blocks: [
@@ -77,7 +65,7 @@ const BLOCKS = {
 };
 
 test("busy returns the day's busy intervals", async () => {
-  const body = await (await busy(connected(), "2026-11-06")).json();
+  const body = await expectJson(call(getBusy, connected(), "GET /api/plan/busy?day=2026-11-06"));
 
   assert.deepEqual(body, {
     status: "ok",
@@ -86,20 +74,22 @@ test("busy returns the day's busy intervals", async () => {
 });
 
 test("busy says 'not-connected' without a refresh token, never an empty day", async () => {
-  const body = await (await busy(makeEnv(), "2026-11-06")).json();
+  const body = await expectJson(call(getBusy, makeEnv(), "GET /api/plan/busy?day=2026-11-06"));
 
   assert.deepEqual(body, { status: "not-connected" });
   assert.equal(calls.length, 0);
 });
 
 test("busy rejects a bad day", async () => {
-  assert.equal((await busy(connected(), "tomorrow")).status, 400);
+  assert.equal((await call(getBusy, connected(), "GET /api/plan/busy?day=tomorrow")).status, 400);
 });
 
 test("blocks add one event per block, then set each task's time", async () => {
-  const res = await write(connected(), BLOCKS);
+  const body = await expectJson(
+    call(postBlocks, connected(), "POST /api/plan/blocks", { body: BLOCKS }),
+  );
 
-  assert.deepEqual(await res.json(), { status: "ok", events: 1, tasks: 2 });
+  assert.deepEqual(body, { status: "ok", events: 1, tasks: 2 });
 
   const writes = calls.filter((c) => c.method === "POST" && !c.url.includes("/token"));
 
@@ -119,9 +109,11 @@ test("blocks add one event per block, then set each task's time", async () => {
 });
 
 test("blocks write nothing when the calendar is not connected", async () => {
-  const res = await write(makeEnv(), BLOCKS);
+  const body = await expectJson(
+    call(postBlocks, makeEnv(), "POST /api/plan/blocks", { body: BLOCKS }),
+  );
 
-  assert.deepEqual(await res.json(), { status: "not-connected" });
+  assert.deepEqual(body, { status: "not-connected" });
   assert.equal(calls.length, 0);
 });
 
@@ -131,38 +123,29 @@ test("blocks answer 502 and change no task when Google fails", async () => {
     .mockImplementationOnce(() => Promise.resolve(Response.json({ access_token: "tok" })))
     .mockImplementationOnce(() => Promise.resolve(new Response("down", { status: 500 })));
 
-  const res = await write(connected(), BLOCKS);
+  const body = await expectJson(
+    call(postBlocks, connected(), "POST /api/plan/blocks", { body: BLOCKS }),
+    502,
+  );
 
-  assert.equal(res.status, 502);
-  assert.deepEqual(await res.json(), { status: "unreachable" });
+  assert.deepEqual(body, { status: "unreachable" });
 });
 
 test("busy rejects a missing day and a stranger", async () => {
-  const noDay = await getBusy({
-    env: connected(),
-    params: {},
-    request: apiRequest("GET", "https://x/api/plan/busy", { email: OWNER }),
-  });
-
-  const noToken = await getBusy({
-    env: connected(),
-    params: {},
-    request: apiRequest("GET", "https://x/api/plan/busy?day=2026-11-06", { email: null }),
-  });
-
-  const stranger = await getBusy({
-    env: connected(),
-    params: {},
-    request: apiRequest("GET", "https://x/api/plan/busy?day=2026-11-06", { email: STRANGER }),
-  });
+  const noDay = await call(getBusy, connected(), "GET /api/plan/busy");
+  const day = "GET /api/plan/busy?day=2026-11-06";
+  const noToken = await call(getBusy, connected(), day, { email: null });
+  const stranger = await call(getBusy, connected(), day, { email: STRANGER });
 
   assert.deepEqual([noDay.status, noToken.status, stranger.status], [400, 401, 403]);
 });
 
 test("blocks reject an invalid body and write nothing", async () => {
-  const res = await write(connected(), {
-    day: "2026-11-06",
-    blocks: [{ label: "x", start: 600, end: 540, taskIds: [], description: "" }],
+  const res = await call(postBlocks, connected(), "POST /api/plan/blocks", {
+    body: {
+      day: "2026-11-06",
+      blocks: [{ label: "x", start: 600, end: 540, taskIds: [], description: "" }],
+    },
   });
 
   assert.equal(res.status, 400);

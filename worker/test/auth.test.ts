@@ -9,8 +9,9 @@ import {
   makeEnv,
   POLICY_AUD,
   signJwt,
+  STRANGER,
   TEAM_DOMAIN,
-} from "./helpers/env";
+} from "@worker/test/helpers/env";
 
 const env = makeEnv();
 
@@ -74,7 +75,7 @@ const forgeries: [string, () => string][] = [
   [
     "a token whose claims were edited after signing",
     () => {
-      const [header, , signature] = accessJwt({ email: "stranger@example.com" }).split(".", 3);
+      const [header, , signature] = accessJwt({ email: STRANGER }).split(".", 3);
       const claims: Json = { ...OWNER_CLAIMS, exp: inAnHour() };
 
       return `${header}.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.${signature}`;
@@ -182,20 +183,20 @@ const refusal = async (req: Request, withEnv: Env = env) => {
 
 const FORBIDDEN = { status: 403, body: { error: "forbidden" } };
 
-const STRANGER = accessHeaders("stranger@example.com");
+const STRANGER_HEADERS = accessHeaders(STRANGER);
 
 test("the Access JWT wins over DEV_EMAIL", async () => {
   const withDev = { ...env, DEV_EMAIL: "me@example.com" };
 
-  assert.deepEqual(await refusal(request("GET", STRANGER), withDev), FORBIDDEN);
+  assert.deepEqual(await refusal(request("GET", STRANGER_HEADERS), withDev), FORBIDDEN);
 });
 
 test("an Access user other than the owner is forbidden", async () => {
-  assert.deepEqual(await refusal(request("GET", STRANGER)), FORBIDDEN);
+  assert.deepEqual(await refusal(request("GET", STRANGER_HEADERS)), FORBIDDEN);
 });
 
 test("a stranger's POST is forbidden", async () => {
-  assert.deepEqual(await refusal(request("POST", STRANGER)), FORBIDDEN);
+  assert.deepEqual(await refusal(request("POST", STRANGER_HEADERS)), FORBIDDEN);
 });
 
 test("the owner is matched case-insensitively", async () => {

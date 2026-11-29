@@ -5,11 +5,11 @@ import {
   NOBODY_NAMED,
   onRequestPost as postDraft,
 } from "@worker/api/interactions/draft";
-import type { Ai, Env, Json } from "@worker/lib/env";
+import type { Ai, Json } from "@worker/lib/env";
 import { matchesOf, proposalOf, type InteractionContext } from "@worker/lib/interaction-model";
-import { makeD1 } from "./helpers/d1";
-import { apiRequest, makeEnv, OWNER, STRANGER } from "./helpers/env";
-import { readJson } from "./helpers/json";
+import { call } from "@worker/test/helpers/api";
+import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { expectJson } from "@worker/test/helpers/json";
 
 const CINDY = { id: 1, name: "Cindy" };
 const RAJ = { id: 2, name: "Raj Patel" };
@@ -70,9 +70,8 @@ test("proposalOf falls back to today, a message and empty text for fields that d
 async function makeDraftEnv(answer: () => Promise<{ response: string }>) {
   const inputs: Parameters<Ai["run"]>[1][] = [];
 
-  const env: Env & { DB: ReturnType<typeof makeD1>; inputs: typeof inputs } = {
+  const env = {
     ...makeEnv(),
-    DB: makeD1(),
     inputs,
     AI: {
       run: (_model, input) => {
@@ -80,7 +79,7 @@ async function makeDraftEnv(answer: () => Promise<{ response: string }>) {
 
         return answer();
       },
-    },
+    } satisfies Ai,
   };
 
   await env.DB.exec("INSERT INTO connections (id, name) VALUES (1, 'Cindy'), (2, 'Raj Patel');");
@@ -90,13 +89,6 @@ async function makeDraftEnv(answer: () => Promise<{ response: string }>) {
 
 const replying = (reply: Json) =>
   makeDraftEnv(() => Promise.resolve({ response: JSON.stringify(reply) }));
-
-const draft = (env: Env, body: Json, email: string | null = OWNER) =>
-  postDraft({
-    env,
-    params: {},
-    request: apiRequest("POST", "https://x/api/interactions/draft", { email, body }),
-  });
 
 const CINDY_SENTENCE = { text: "Today I talked to Cindy about how she went to Taiwan last week" };
 
@@ -108,10 +100,9 @@ test("the Cindy sentence proposes an Interaction with her, today, and a follow-u
     follow_up: "Ask about the Taiwan photos",
   });
 
-  const res = await draft(env, CINDY_SENTENCE);
+  const res = call(postDraft, env, "POST /api/interactions/draft", { body: CINDY_SENTENCE });
 
-  assert.equal(res.status, 200);
-  assert.deepEqual(await readJson(res), {
+  assert.deepEqual(await expectJson(res), {
     people: [{ said: "Cindy", matches: [CINDY] }],
     day: torontoDay(new Date()),
     kind: "in-person",
@@ -124,7 +115,9 @@ test("sends the sentence, today and the Connections' names, never their ids", as
   const yesterday = shiftDay(torontoDay(new Date()), -1);
   const env = await replying({ people: ["Cindy"], date: yesterday });
 
-  await draft(env, { text: "Called Cindy yesterday" });
+  await call(postDraft, env, "POST /api/interactions/draft", {
+    body: { text: "Called Cindy yesterday" },
+  });
 
   const [system, user] = env.inputs[0]?.messages ?? [];
   const context = JSON.parse(system?.content.split("Context: ", 2)[1] ?? "");
@@ -137,10 +130,12 @@ test("sends the sentence, today and the Connections' names, never their ids", as
 
 test("a reply naming nobody asks for a name", async () => {
   const env = await replying({ people: [] });
-  const res = await draft(env, { text: "Had a nice day" });
 
-  assert.equal(res.status, 422);
-  assert.deepEqual(await readJson(res), { error: NOBODY_NAMED });
+  const res = call(postDraft, env, "POST /api/interactions/draft", {
+    body: { text: "Had a nice day" },
+  });
+
+  assert.deepEqual(await expectJson(res, 422), { error: NOBODY_NAMED });
 });
 
 test("answers 502 when Workers AI fails or replies with no JSON", async () => {
@@ -148,17 +143,25 @@ test("answers 502 when Workers AI fails or replies with no JSON", async () => {
   const garbled = await makeDraftEnv(() => Promise.resolve({ response: "Sure! Cindy." }));
 
   for (const env of [down, garbled]) {
-    const res = await draft(env, CINDY_SENTENCE);
+    const res = call(postDraft, env, "POST /api/interactions/draft", { body: CINDY_SENTENCE });
 
-    assert.equal(res.status, 502);
-    assert.deepEqual(await readJson(res), { error: INTERACTION_MODEL_DOWN });
+    assert.deepEqual(await expectJson(res, 502), { error: INTERACTION_MODEL_DOWN });
   }
 });
 
 test("refuses a stranger and a blank sentence", async () => {
   const env = await replying({ people: ["Cindy"] });
 
-  assert.equal((await draft(env, CINDY_SENTENCE, STRANGER)).status, 403);
-  assert.equal((await draft(env, { text: "  " })).status, 400);
+  const strangers = await call(postDraft, env, "POST /api/interactions/draft", {
+    body: CINDY_SENTENCE,
+    email: STRANGER,
+  });
+
+  const blank = await call(postDraft, env, "POST /api/interactions/draft", {
+    body: { text: "  " },
+  });
+
+  assert.equal(strangers.status, 403);
+  assert.equal(blank.status, 400);
   assert.equal(env.inputs.length, 0);
 });
