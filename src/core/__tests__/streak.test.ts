@@ -398,6 +398,39 @@ test("a timed Habit is done on days that reach its minutes", () => {
   assert.equal(streak.current, 2);
 });
 
+// Streak milestones replay every tracker Habit on each render, so one Habit's long import mustn't slow the rest (#44).
+test("a Streak does no work for Days only other Habits logged", () => {
+  const pastDays = Array.from({ length: 1000 }, (_, offset) => shiftDay(START, -offset - 1));
+
+  const liftYears = Object.fromEntries(
+    pastDays.map((date, id) => [date, { lift: [{ id, startTime: "08:00", minutes: 45 }] }]),
+  );
+
+  const readYears = Object.fromEntries(pastDays.map((date) => [date, { read: 1 }]));
+
+  const own = records("DD.");
+
+  const clockReads = jest.spyOn(Intl.DateTimeFormat.prototype, "formatToParts");
+
+  try {
+    const alone = habitStreak(daily, own, noonOn(2));
+    const readsAlone = clockReads.mock.calls.length;
+
+    clockReads.mockClear();
+
+    const beside = habitStreak(
+      daily,
+      { ...own, counts: { ...readYears, ...own.counts }, durations: liftYears },
+      noonOn(2),
+    );
+
+    assert.deepEqual(beside, alone);
+    assert.equal(clockReads.mock.calls.length, readsAlone);
+  } finally {
+    clockReads.mockRestore();
+  }
+});
+
 test("a week slot with no days is still open today", () => {
   const facts = { value: 0, rest: false, outside: false };
 
