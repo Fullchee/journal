@@ -102,17 +102,17 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - `tsc` is TypeScript 7 from `@typescript/native`; the `typescript` package stays the TS 6 alias typescript-eslint needs (`scripts/repo-config.test.ts` guards it).
 - Expo's typed-route types (`.expo/types`, `expo-env.d.ts`) come from the `postinstall`; never write `expo-env.d.ts` by hand, or `Href` is `string` on one machine and a route union on another.
 - Fallow adds each destructured prop to a component's cognitive score. When a component fails `complexity-cognitive` with few branches, pass the props it only forwards as one `...rest` object (2026-11-23).
-- Keep `metro.config.cjs`, `babel.config.cjs` and `fingerprint.config.cjs` as CommonJS: a typed Metro config needs casts (Expo pins Metro 0.87.1, Sentry pulls 0.87.3), and fingerprint loads only `.js` and `.cjs` (2026-11-13). `jest/lucide-react-native.cjs` stays CommonJS for its lazy per-icon getters on `exports`. Write config plugins in TypeScript.
+- Keep `metro.config.cjs`, `babel.config.cjs` and `fingerprint.config.cjs` as CommonJS: a typed Metro config needs casts (Expo pins Metro 0.87.1, Sentry pulls 0.87.3), and fingerprint loads only `.js` and `.cjs` (2026-11-13). Write config plugins in TypeScript.
 - When you enable a Claude plugin in `.claude/settings.json`, add its MCP server to `opencode.json` and its skills repo to `setup.sh`'s OpenCode stage: OpenCode can't load Claude plugins. `scripts/repo-config.test.ts` checks the MCP half (2026-11-27).
 - Bun runs a dependency's install scripts only if `trustedDependencies` lists it, and that list replaces bun's default. After adding a dependency, run `bun pm untrusted` and trust each blocked script the package needs.
-- Find a package's files with `require.resolve`, never a hard-coded `node_modules` path: the linker decides where packages live (the pnpm-to-bun switch broke `jest/lucide-react-native.cjs`).
+- Find a package's files with `require.resolve`, never a hard-coded `node_modules` path: the linker decides where packages live (the pnpm-to-bun switch broke a hard-coded lucide path).
 - Set `compatibility_date` in `wrangler.jsonc` no later than the installed workerd supports, or `wrangler dev` refuses to start; bun's `minimumReleaseAge` can block the newest wrangler.
 
 ### Jest
 
 - Never add `--forceExit`: `jest/setup.ts` gives TanStack unref'd timers, so a hanging file means a new open handle (find it with `--detectOpenHandles`).
 - Jest measures a never-imported file only under the config's `roots`; keep `roots` wide enough to hold every source file, or an untested file passes the 100% gate unseen (2026-11-13).
-- Map `lucide-react-native` to `jest/lucide-react-native.cjs`, never its CJS entry: the entry requires all ~4,600 icon files, slow under on-access antivirus scanning.
+- Import each lucide icon from `lucide-react-native/icons/<name>`, never the package entry (Oxlint enforces it): the entry loads all ~4,600 icon files, which bloats the bundle and slows Jest under on-access antivirus scanning.
 - In a suite that calls `renderRouter(APP_DIR)`, add `beforeAll(() => preloadRoutes(APP_DIR))`: loading every route in the first test outlasts the 30s timeout, and later tests fail on overlapping `act()` calls.
 - Route tests that render `src/app` must mock `DataProvider` with a real `QueryClientProvider`: the root layout calls `useQueryClient()`.
 - To cover a screen's offline, error and loading branches, give the test a fresh `QueryClient` with `retry: false`, hold loading with `pendingApi()` or `Promise.withResolvers`, and drop the connection with `act(() => setOnline(false))`.

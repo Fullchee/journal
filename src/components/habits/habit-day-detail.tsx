@@ -9,7 +9,7 @@ import {
   isoAt,
 } from "@/core";
 import { BottomSheet, Button, HabitDurationBar, Icon, Text } from "@/ui";
-import { Trash2 } from "lucide-react-native";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 

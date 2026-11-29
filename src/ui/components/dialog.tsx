@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@rn-primitives/dialog";
-import { X } from "lucide-react-native";
+import X from "lucide-react-native/icons/x";
 import { Platform, Text, View, type GestureResponderEvent, type ViewProps } from "react-native";
 import { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 

@@ -8,7 +8,7 @@ import {
 } from "@/core";
 import { Button, Icon, Text } from "@/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Activity } from "lucide-react-native";
+import Activity from "lucide-react-native/icons/activity";
 import { useState } from "react";
 import { View, type TextInputProps } from "react-native";
 

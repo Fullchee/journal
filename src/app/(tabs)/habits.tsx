@@ -19,7 +19,10 @@ import {
 } from "@/core";
 import { Button, HabitCard, Icon, Text, type HabitCardProps } from "@/ui";
 import { router, useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronDown, ChevronRight, Minus, Plus } from "lucide-react-native";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 

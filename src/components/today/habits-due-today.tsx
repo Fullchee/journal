@@ -30,7 +30,8 @@ import {
   type HabitDueRowProps,
 } from "@/ui";
 import { router } from "expo-router";
-import { ChevronDown, ChevronRight } from "lucide-react-native";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 

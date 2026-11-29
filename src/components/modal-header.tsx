@@ -1,6 +1,6 @@
 import { Button, Icon, Text } from "@/ui";
 import { router } from "expo-router";
-import { X } from "lucide-react-native";
+import X from "lucide-react-native/icons/x";
 import { View } from "react-native";
 
 /** A modal opened from a deep link or a launcher shortcut has nothing under it to go back to. */
