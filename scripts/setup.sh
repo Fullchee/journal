@@ -115,7 +115,7 @@ finish() {
 
 run_wizard() {
 
-	TOTAL_STAGES=9
+	TOTAL_STAGES=10
 
 	cd "$(git rev-parse --show-toplevel)"
 	MISE_FILE="mise.local.toml"
@@ -262,6 +262,27 @@ run_wizard() {
 				SKIPPED+=("bunx skills add $repo --global --agent opencode")
 			fi
 		done
+	fi
+
+	stage "roborev"
+	say "roborev reviews each commit with an AI agent from a post-commit hook, and its agent hooks prompt Claude Code to triage the findings."
+	if ! have_cmd roborev; then
+		ok "skipped: roborev is not installed (brew install roborev)"
+	else
+		if grep -qs roborev "$(git rev-parse --git-path hooks/post-commit)"; then
+			ok "post-commit review hook installed"
+		elif roborev init >/dev/null; then
+			ok "ran roborev init: post-commit review hook installed"
+		else
+			warn "roborev init failed."
+			SKIPPED+=("roborev init")
+		fi
+		if roborev agent hook install >/dev/null; then
+			ok "agent hooks and skills installed"
+		else
+			warn "Installing the roborev agent hooks failed."
+			SKIPPED+=("roborev agent hook install")
+		fi
 	fi
 
 	stage "Environment"
