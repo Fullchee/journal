@@ -1,7 +1,7 @@
 export const meta = {
   name: "android-ux-fix",
   description:
-    "Fix every Android UX audit finding in five file-disjoint worktree batches, review each, squash-merge to main and recheck",
+    "Fix every Android UX audit finding in five file-disjoint worktree batches, review each, squash them into one PR and recheck",
   whenToUse: "After android-ux-audit writes a report: turn its findings into shipped fixes",
   phases: [
     { title: "Fix", detail: "One worktree agent per batch; each owns its files" },
@@ -11,7 +11,7 @@ export const meta = {
     },
     {
       title: "Merge",
-      detail: "Squash-merge each branch to main, run the full check, push, re-shoot",
+      detail: "Squash each branch onto one PR branch, run the full check, open the PR, re-shoot",
     },
   ],
 };
@@ -201,7 +201,7 @@ if (failed.length) log(`No branch from: ${failed.join(", ")}; the merge skips th
 
 phase("Merge");
 const merge = await agent(
-  `Squash-merge the Android UX fix branches into main, check the result, push, and re-shoot the web app.
+  `Squash the Android UX fix branches onto one branch, check the result, open a PR, and re-shoot the web app.
 
 Branches, in this order (controls and shell first: others rely on them):
 ${ready
@@ -217,10 +217,10 @@ ${ready
 2. For each branch: \`git merge --squash <branch>\`, then commit with that branch's own commit message (\`git log -1 --format=%B <branch>\`). Run git commands one at a time. On a conflict, keep both sides' intent; never drop a fix. After each merge scan \`git diff HEAD~1\` for repeated lines (the weave merge driver duplicates declarations).
 3. On the merged tree run \`bun run check\` (lint, typecheck, test, fallow). Fix every failure in a separate \`fix:\` commit.
 4. Re-shoot: \`scripts/web-preview.sh node ${CAPTURE}\` with the capture script's output dir pointed at ${SHOTS} (edit a copy of the script, not the original, if it hard-codes its out dir). Open the shots for /, /habits, /habit/stretch, /check-ins, /close-period and /notes at 412-light, 412-text200 and 1440-light. Confirm the P0 crash is gone, buttons look 48dp, tab labels read, plates don't clip.
-5. Push: \`git log --oneline origin/main..HEAD\` must list only these commits; then \`git push origin HEAD:main\` and read the result with \`grep -E -- '->|rejected|error:'\`. If rejected, fetch, rebase, rerun the check, push again.
-6. After a successful push, in a later command, remove ../journal-native.ux-merge and every ux/* worktree and branch listed above (\`git worktree remove --force\` in the background).
+5. Open the PR (\`main\` rejects direct pushes): \`git log --oneline origin/main..HEAD\` must list only these commits; then \`git push -u origin HEAD\` (read it with \`grep -E -- '->|rejected|error:'\`), \`gh pr create --fill --title "fix(ui): fix the Android UX audit findings"\` (on a branch with several commits, \`--fill\` alone titles the PR, and so the squash commit, with the branch name) and \`gh pr merge --squash --auto\`.
+6. After the push succeeds, in a later command, remove ../journal-native.ux-merge and every ux/* worktree and branch listed above (\`git worktree remove --force\` in the background).
 
-Return: the pushed commits, the check result, what the screenshots show for each confirmed fix, and anything still broken.`,
+Return: the PR link, the check result, what the screenshots show for each confirmed fix, and anything still broken.`,
   { label: "merge:main", phase: "Merge" },
 );
 

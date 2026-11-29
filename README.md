@@ -65,7 +65,7 @@ The pre-push hook runs Oxlint and Stylelint on the pushed files.
 
 ## Deploy
 
-CI (`.github/workflows/ci.yml`) runs on every push to `main`:
+CI (`.github/workflows/ci.yml`) checks every pull request; a merge to `main` then ships:
 
 - **Web**: deploys to the `journal` Worker at https://journal.fullchee.workers.dev after checks pass.
 - **Android**: publishes an over-the-air update with `eas update`. A change to native code needs a new APK; CI opens an issue when that happens.
