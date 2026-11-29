@@ -8,7 +8,7 @@ import {
   type Season,
 } from "@/core";
 import { Button, DateField, Icon, Text } from "@/ui";
-import { X } from "lucide-react-native";
+import X from "lucide-react-native/icons/x";
 import { View } from "react-native";
 
 interface SeasonFieldsProps {

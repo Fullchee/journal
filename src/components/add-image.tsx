@@ -6,7 +6,7 @@ import {
   uploadingPlaceholder,
 } from "@/core";
 import { Button, Icon, Text } from "@/ui";
-import { ImagePlus } from "lucide-react-native";
+import ImagePlus from "lucide-react-native/icons/image-plus";
 import { useEffect, useRef, useState } from "react";
 import { View, type TextInputSelectionChangeEvent } from "react-native";
 

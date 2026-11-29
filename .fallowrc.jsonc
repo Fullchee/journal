@@ -15,7 +15,6 @@
     // Jest `setupFiles` and `moduleNameMapper` targets in jest.config.ts
     "jest/setup.ts",
     "jest/css-stub.ts",
-    "jest/lucide-react-native.cjs",
     "jest/reanimated-mock.ts",
     "jest/sonner-native.ts",
     // Maestro: the fake AI worker (fake-ai.wrangler.toml `main`) and `runScript` files

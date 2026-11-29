@@ -8,7 +8,13 @@ import {
   type TimedDay,
   type TimedHabit,
 } from "@/core";
-import { BellOff, CalendarClock, Check, Minus, Plus, SkipForward, X } from "lucide-react-native";
+import BellOff from "lucide-react-native/icons/bell-off";
+import CalendarClock from "lucide-react-native/icons/calendar-clock";
+import Check from "lucide-react-native/icons/check";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
+import SkipForward from "lucide-react-native/icons/skip-forward";
+import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { Pressable, View, type AccessibilityActionEvent } from "react-native";
 

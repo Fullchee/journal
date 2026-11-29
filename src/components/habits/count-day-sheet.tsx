@@ -1,6 +1,7 @@
 import type { Habit } from "@/core";
 import { Button, Icon, Text } from "@/ui";
-import { Minus, Plus } from "lucide-react-native";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
 import { View } from "react-native";
 
 import { DaySheet } from "@/components/habits/habit-day-detail";
