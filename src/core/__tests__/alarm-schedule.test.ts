@@ -6,6 +6,7 @@ import type { HabitRecords } from "@/core/habit-day";
 import type { Counts, Habit } from "@/core/habits-view";
 import { makeConnection } from "./helpers/connection";
 import { makeHabit } from "./helpers/habit";
+import { emptyRecords } from "./helpers/records";
 
 // A Friday morning, local time (America/Toronto).
 const NOW = new Date(2026, 10, 6, 8, 0);
@@ -16,11 +17,9 @@ const wake = makeHabit({
   alarm: { time: "07:15", kind: "alarm" },
 });
 
-const NO_RECORDS: HabitRecords = { counts: {}, durations: {}, skips: {}, restPeriods: [] };
-
 /** Only the recent Days known: the history hasn't loaded. */
 const recent = (records: Partial<HabitRecords>, silenced: string[] = []) => ({
-  records: { ...NO_RECORDS, ...records },
+  records: emptyRecords(records),
   whole: null,
   silenced,
 });
@@ -397,7 +396,7 @@ describe("reschedulePlan for a plant", () => {
     for (const [day, count] of Object.entries(over))
       counts[day] = count === null ? {} : { up: count };
 
-    return { counts, durations: {}, skips: {}, restPeriods: [], ...extra };
+    return emptyRecords({ counts, ...extra });
   }
 
   const firstRings = (habit: Habit, records: HabitRecords) =>
@@ -474,7 +473,7 @@ describe("reschedulePlan for a plant", () => {
       "2026-11-17": { up: 1 },
       "2026-11-18": { up: 1 },
     });
-    const records = { ...NO_RECORDS, counts };
+    const records = emptyRecords({ counts });
 
     assert.deepEqual(
       reschedulePlan([weekly], [], monday, {
@@ -499,7 +498,7 @@ describe("reschedulePlan for a plant", () => {
   });
 
   test("a seed rings as before, and a Habit without an alarm plans nothing", () => {
-    assert.deepEqual(firstRings(plant, NO_RECORDS), [daily("2026-11-22")]);
+    assert.deepEqual(firstRings(plant, emptyRecords()), [daily("2026-11-22")]);
     assert.deepEqual(firstRings({ ...plant, alarm: null }, history()), []);
   });
 

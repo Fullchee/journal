@@ -11,6 +11,7 @@ import {
   type DraftProblem,
   HabitChange,
 } from "@/core";
+import { target } from "./helpers/habit";
 
 const GARDEN = {
   name: "Scrolling on the laptop",
@@ -19,7 +20,7 @@ const GARDEN = {
   description: "Most nights, on the couch.",
   startDate: "2026-11-01",
   cueType: "action",
-  target: { type: "weekly", count: 2, days: [] },
+  target: target.weekly(2),
 } satisfies HabitChange;
 
 const RUN = { ...GARDEN, name: "Run 5 km", kind: "good", target: { type: "daily" } } as const;
@@ -58,21 +59,17 @@ const PROBLEMS: [string, HabitChange, DraftProblem][] = [
     "weekdays",
   ],
   ["once_without_date", { ...GARDEN, startDate: "", target: { type: "once" } }, "startDate"],
-  ["weekly_count_zero", { ...GARDEN, target: { type: "weekly", count: 0, days: [] } }, "count"],
-  ["weekly_count_eight", { ...GARDEN, target: { type: "weekly", count: 8, days: [] } }, "count"],
-  [
-    "weekly_count_fractional",
-    { ...GARDEN, target: { type: "weekly", count: 1.5, days: [] } },
-    "count",
-  ],
-  ["monthly_count_32", { ...GARDEN, target: { type: "monthly", count: 32, days: [] } }, "count"],
+  ["weekly_count_zero", { ...GARDEN, target: target.weekly(0) }, "count"],
+  ["weekly_count_eight", { ...GARDEN, target: target.weekly(8) }, "count"],
+  ["weekly_count_fractional", { ...GARDEN, target: target.weekly(1.5) }, "count"],
+  ["monthly_count_32", { ...GARDEN, target: target.monthly(32) }, "count"],
   [
     "interval_without_date",
     { ...GARDEN, startDate: "", target: { type: "interval", count: 3 } },
     "startDate",
   ],
-  ["interval_every_day", { ...GARDEN, target: { type: "interval", count: 1, days: [] } }, "count"],
-  ["interval_count_31", { ...GARDEN, target: { type: "interval", count: 31, days: [] } }, "count"],
+  ["interval_every_day", { ...GARDEN, target: target.interval(1) }, "count"],
+  ["interval_count_31", { ...GARDEN, target: target.interval(31) }, "count"],
   ["usual_when_free_text", { ...GARDEN, usualWhen: "evening" }, "time"],
   ["usual_when_twelve_hour", { ...GARDEN, usualWhen: "7:45 a.m." }, "time"],
   ["usual_when_bad_hour", { ...GARDEN, usualWhen: "24:00" }, "time"],
@@ -220,7 +217,7 @@ test("a change that names only the habit takes every other field's default", () 
     startDate: torontoDay(new Date()),
     cueType: "",
     stackedAfter: null,
-    target: { type: "daily", count: 7, days: [] },
+    target: target.daily(),
     record: "check",
     targetMinutes: null,
     goals: [],

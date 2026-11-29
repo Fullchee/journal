@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { doingHabitNames } from "@/core/doing-chips";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, makeTimedHabit } from "./helpers/habit";
 
 const timed = (name: string, active = true, places: string[] = []) =>
-  makeHabit({ id: name, name, active, places, record: "duration", targetMinutes: 30 });
+  makeTimedHabit({ id: name, name, active, places });
 
 const doing = (...names: string[]) => names.map((name) => ({ doing: name }));
 

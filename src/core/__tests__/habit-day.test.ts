@@ -13,7 +13,8 @@ import {
   withoutEntry,
 } from "@/core/habit-day";
 import type { Counts, DurationEntry, Durations, Habit } from "@/core/habits-view";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, makeTimedHabit, target } from "./helpers/habit";
+import { emptyRecords } from "./helpers/records";
 
 // A Wednesday; its week runs Monday 2026-11-02 to Sunday 2026-11-08.
 const WEDNESDAY = torontoDate(2026, 10, 4, 15, 30);
@@ -167,18 +168,16 @@ type DueRow = [
   due: boolean,
 ];
 
-const weekly = (count: number): Habit["target"] => ({ type: "weekly", count, days: [] });
 const mwf: Habit["target"] = { type: "days", count: 7, days: [1, 3, 5] };
-const daily: Habit["target"] = { type: "daily", count: 7, days: [] };
 
 const DUE: DueRow[] = [
   ["a days Habit on its weekday", mwf, "good", {}, WEDNESDAY, true],
   ["a days Habit off its weekday", mwf, "good", {}, torontoDate(2026, 10, 5), false],
-  ["a daily Habit any day", daily, "good", {}, torontoDate(2026, 10, 5), true],
-  ["a weekly Habit with nothing recorded", weekly(1), "good", {}, WEDNESDAY, true],
+  ["a daily Habit any day", target.daily(), "good", {}, torontoDate(2026, 10, 5), true],
+  ["a weekly Habit with nothing recorded", target.weekly(1), "good", {}, WEDNESDAY, true],
   [
     "a weekly Habit after its week fills",
-    weekly(1),
+    target.weekly(1),
     "good",
     { "2026-11-03": { up: 1 } },
     WEDNESDAY,
@@ -186,7 +185,7 @@ const DUE: DueRow[] = [
   ],
   [
     "a weekly Habit earlier in a full week",
-    weekly(1),
+    target.weekly(1),
     "good",
     { "2026-11-03": { up: 1 } },
     MONDAY,
@@ -194,7 +193,7 @@ const DUE: DueRow[] = [
   ],
   [
     "a weekly Habit on its recorded day once full",
-    weekly(1),
+    target.weekly(1),
     "good",
     { "2026-11-03": { up: 1 } },
     torontoDate(2026, 10, 3),
@@ -202,7 +201,7 @@ const DUE: DueRow[] = [
   ],
   [
     "a weekly Habit short of its target",
-    weekly(3),
+    target.weekly(3),
     "good",
     { "2026-11-02": { up: 1 }, "2026-11-03": { up: 1 } },
     WEDNESDAY,
@@ -210,7 +209,7 @@ const DUE: DueRow[] = [
   ],
   [
     "a weekly Habit at its target",
-    weekly(3),
+    target.weekly(3),
     "good",
     { "2026-11-02": { up: 1 }, "2026-11-03": { up: 1 }, [TODAY]: { up: 1 } },
     WEDNESDAY,
@@ -218,7 +217,7 @@ const DUE: DueRow[] = [
   ],
   [
     "a bad weekly Habit past its ceiling",
-    weekly(1),
+    target.weekly(1),
     "bad",
     { "2026-11-02": { up: 1 }, "2026-11-03": { up: 1 } },
     WEDNESDAY,
@@ -226,7 +225,7 @@ const DUE: DueRow[] = [
   ],
   [
     "a weekly Habit after last week filled",
-    weekly(1),
+    target.weekly(1),
     "good",
     { "2026-11-01": { up: 1 } },
     WEDNESDAY,
@@ -234,7 +233,7 @@ const DUE: DueRow[] = [
   ],
   [
     "a weekly Habit whose only day was missed",
-    weekly(1),
+    target.weekly(1),
     "good",
     { "2026-11-03": { up: MISSED } },
     WEDNESDAY,
@@ -248,7 +247,7 @@ for (const [name, target, kind, counts, date, due] of DUE)
   });
 
 test("a timed Habit's done days fill its weekly target", () => {
-  const habit = makeHabit({ record: "duration", targetMinutes: 30, target: weekly(1) });
+  const habit = makeHabit({ record: "duration", targetMinutes: 30, target: target.weekly(1) });
   const durations = { "2026-11-02": { up: [entry(20), entry(15, "20:00")] } };
 
   assert.equal(days(habit, {}, durations).on(WEDNESDAY).due, false);
@@ -292,32 +291,32 @@ const WEEKS: WeekRow[] = [
   ["a daily good Habit", {}, 2, { name: "Up", progress: "2 of 7 this week", over: false }],
   [
     "a weekly good Habit",
-    { target: weekly(3) },
+    { target: target.weekly(3) },
     2,
     { name: "Up", progress: "2 of 3 this week", over: false },
   ],
   ["a days Habit", { target: mwf }, 1, { name: "Up", progress: "1 of 3 this week", over: false }],
   [
     "a bad Habit at its ceiling",
-    { kind: "bad", target: weekly(2) },
+    { kind: "bad", target: target.weekly(2) },
     2,
     { name: "Up", progress: "2 this week (at most 2)", over: false },
   ],
   [
     "a bad Habit over its ceiling",
-    { kind: "bad", target: weekly(1) },
+    { kind: "bad", target: target.weekly(1) },
     2,
     { name: "Up", progress: "2 this week (at most 1)", over: true },
   ],
   [
     "a good Habit past its target",
-    { target: weekly(1) },
+    { target: target.weekly(1) },
     2,
     { name: "Up", progress: "2 of 1 this week", over: false },
   ],
   [
     "a Backlog Habit",
-    { kind: "bad", active: false, target: weekly(1) },
+    { kind: "bad", active: false, target: target.weekly(1) },
     2,
     { name: "Up", progress: "Backlog", over: false },
   ],
@@ -332,10 +331,8 @@ for (const [name, over, total, row] of WEEKS)
     assert.deepEqual(days(makeHabit(over), counts).week(WEDNESDAY), { total, row });
   });
 
-const monthly = (count: number): Habit["target"] => ({ type: "monthly", count, days: [] });
-
 const everyThree: Partial<Habit> = {
-  target: { type: "interval", count: 3, days: [] },
+  target: target.interval(3),
   startDate: "2026-11-01",
 };
 
@@ -353,7 +350,7 @@ test("an Every N days Habit is due on its start date and every N days after, nev
 });
 
 test("an N× a month Habit is due until its calendar month reaches N", () => {
-  const habit = makeHabit({ target: monthly(2) });
+  const habit = makeHabit({ target: target.monthly(2) });
   const oneDone = { "2026-11-01": { up: 1 }, "2026-10-30": { up: 1 } };
   const twoDone = { ...oneDone, "2026-11-20": { up: 1 } };
 
@@ -366,12 +363,12 @@ test("an N× a month Habit is due until its calendar month reaches N", () => {
 const MONTH_ROWS: [name: string, over: Partial<Habit>, row: object][] = [
   [
     "an N× a month good Habit counts its month",
-    { target: monthly(4) },
+    { target: target.monthly(4) },
     { name: "Up", progress: "3 of 4 this month", over: false },
   ],
   [
     "an N× a month bad Habit over its ceiling",
-    { kind: "bad", target: monthly(2) },
+    { kind: "bad", target: target.monthly(2) },
     { name: "Up", progress: "3 this month (at most 2)", over: true },
   ],
   [
@@ -398,7 +395,7 @@ const NEXT_DUE: [name: string, over: Partial<Habit>, progress: string][] = [
   ["a start date still ahead", { ...everyThree, startDate: "2026-11-20" }, "Next due Fri, Nov 20"],
   [
     "a week with no due day",
-    { target: { type: "interval", count: 10, days: [] }, startDate: "2026-10-31" },
+    { target: target.interval(10), startDate: "2026-10-31" },
     "Next due Tue, Nov 10",
   ],
 ];
@@ -411,7 +408,7 @@ for (const [name, over, progress] of NEXT_DUE)
 test("a bad Every N days Habit logged in a week with no due day is over its limit", () => {
   const habit = makeHabit({
     kind: "bad",
-    target: { type: "interval", count: 10, days: [] },
+    target: target.interval(10),
     startDate: "2026-10-31",
   });
 
@@ -482,7 +479,7 @@ const oneOff = (counts: Counts = {}) =>
     makeHabit({
       id: "trip",
       startDate: "2026-11-03",
-      target: { type: "once", count: 1, days: [] },
+      target: target.once(),
     }),
     counts,
   );
@@ -513,7 +510,7 @@ test("a One-off's week counts against 1", () => {
   assert.equal(oneOff().week(WEDNESDAY).row.progress, "0 of 1 this week");
 });
 
-const timed = (kind: Habit["kind"]) => makeHabit({ kind, record: "duration", targetMinutes: 30 });
+const timed = (kind: Habit["kind"]) => makeTimedHabit({ kind, targetMinutes: 30 });
 
 const doneDays = (habit: Habit, counts: Counts = {}, durations: Durations = {}) =>
   habitsDone([habit], { counts, durations }, "2026-11-02", "2026-11-08").map(({ date }) => date);
@@ -553,7 +550,7 @@ describe("habitsDone", () => {
   });
 
   test("a One-off is left out", () => {
-    const portage = makeHabit({ target: { type: "once", count: 1, days: [] } });
+    const portage = makeHabit({ target: target.once() });
 
     assert.deepEqual(doneDays(portage, { "2026-11-03": { up: 1 } }), []);
   });
@@ -569,7 +566,7 @@ describe("habitsDone", () => {
     };
 
     assert.deepEqual(
-      habitsDone([makeHabit(), walk], { counts, durations: {} }, "2026-11-02", "2026-11-08"),
+      habitsDone([makeHabit(), walk], emptyRecords({ counts }), "2026-11-02", "2026-11-08"),
       [
         { date: "2026-11-02", name: "Walk" },
         { date: "2026-11-08", name: "Up" },
@@ -587,12 +584,14 @@ describe("habitDayReader", () => {
     seasons: [{ start: "2026-11-01", end: "2026-11-30" }],
   });
 
-  const read = habitDayReader(habit, {
-    counts: { "2026-11-02": { run: 3 }, "2026-11-04": { run: MISSED } },
-    durations: {},
-    skips: { "2026-11-04": { run: { cause: "outside", note: "" } } },
-    restPeriods: [{ start: "2026-11-09", end: "2026-11-09" }],
-  });
+  const read = habitDayReader(
+    habit,
+    emptyRecords({
+      counts: { "2026-11-02": { run: 3 }, "2026-11-04": { run: MISSED } },
+      skips: { "2026-11-04": { run: { cause: "outside", note: "" } } },
+      restPeriods: [{ start: "2026-11-09", end: "2026-11-09" }],
+    }),
+  );
 
   test("a done scheduled Day carries a count Habit's count toward a week's N", () => {
     assert.deepEqual(read("2026-11-02"), {
@@ -635,14 +634,12 @@ describe("habitDayReader", () => {
   });
 
   test("a weekly Habit's Days stay due but are no longer needed once the week meets N", () => {
-    const weekly = makeHabit({ id: "swim", target: { type: "weekly", count: 2, days: [] } });
+    const weekly = makeHabit({ id: "swim", target: target.weekly(2) });
 
-    const readWeekly = habitDayReader(weekly, {
-      counts: { "2026-11-02": { swim: 1 }, "2026-11-03": { swim: 1 } },
-      durations: {},
-      skips: {},
-      restPeriods: [],
-    });
+    const readWeekly = habitDayReader(
+      weekly,
+      emptyRecords({ counts: { "2026-11-02": { swim: 1 }, "2026-11-03": { swim: 1 } } }),
+    );
 
     assert.deepEqual(
       [

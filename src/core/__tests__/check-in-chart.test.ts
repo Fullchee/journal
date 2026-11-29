@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { makeCheckIn } from "./helpers/check-in";
 import { torontoDate } from "./helpers/toronto";
 
 import {
@@ -19,12 +20,13 @@ const checkIn = (
   day: number,
   score: number,
   ratings: { tense?: number; low?: number; tired?: number } = {},
-) => ({
-  id: day,
-  score,
-  checkedInAt: torontoDate(2026, 10, day, 9).toISOString(),
-  ...ratings,
-});
+) =>
+  makeCheckIn({
+    id: day,
+    score,
+    checkedInAt: torontoDate(2026, 10, day, 9).toISOString(),
+    ...ratings,
+  });
 
 // Every night in these tests ends on the morning of Nov 3.
 const night = (sleepStart = "2026-11-02T23:00", sleepEnd = "2026-11-03T07:00") => ({

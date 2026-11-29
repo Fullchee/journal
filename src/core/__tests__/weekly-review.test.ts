@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { blankCheckIn, type CheckIn } from "@/core/check-in-view";
+import type { CheckIn } from "@/core/check-in-view";
 import {
   dayLabel,
   draftMarkdown,
@@ -16,12 +16,10 @@ import {
   type WeekDay,
   type WeeklyGoal,
 } from "@/core/weekly-review";
+import { makeCheckIn } from "./helpers/check-in";
 
-const checkIn = (checkedInAt: string, extra: Partial<CheckIn> = {}): CheckIn => ({
-  ...blankCheckIn(3, checkedInAt),
-  id: 1,
-  ...extra,
-});
+const checkIn = (checkedInAt: string, extra: Partial<CheckIn> = {}) =>
+  makeCheckIn({ score: 3, checkedInAt, ...extra });
 
 const EMPTY = { checkIns: [], sleep: [], habitsDone: [], activity: [] };
 

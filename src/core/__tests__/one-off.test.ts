@@ -3,12 +3,11 @@ import type { DayStatus } from "@/core/habit-day";
 import { MISSED } from "@/core/habit-day";
 import type { Habit } from "@/core/habits-view";
 import { answerChecks, isAnswered } from "@/core/one-off";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, target } from "./helpers/habit";
 
 const TODAY = "2026-11-04";
 
-const oneOff = (): Habit =>
-  makeHabit({ target: { type: "once", count: 1, days: [] }, startDate: "2026-11-01" });
+const oneOff = (): Habit => makeHabit({ target: target.once(), startDate: "2026-11-01" });
 
 const due = (habit: Habit, date: string, status: DayStatus) => ({ habit, day: { date, status } });
 

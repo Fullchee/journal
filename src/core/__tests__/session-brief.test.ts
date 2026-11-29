@@ -9,15 +9,9 @@ import {
   windowNote,
   type SessionSearch,
 } from "@/core/session-brief";
-import { blankCheckIn, type CheckIn } from "@/core/check-in-view";
+import { makeCheckIn } from "./helpers/check-in";
 
 const NOW = new Date("2026-11-06T17:00:00Z");
-
-const checkIn = (checkedInAt: string, score: number, extra: Partial<CheckIn> = {}): CheckIn => ({
-  ...blankCheckIn(score, checkedInAt),
-  id: 1,
-  ...extra,
-});
 
 for (const [plan, name] of [
   ["Coach: Dr. Rao", "Dr. Rao"],
@@ -58,9 +52,14 @@ for (const [search, calendar] of [
 test("factsOf groups by Toronto day, splits lows and highs, and counts habits", () => {
   const facts = factsOf("2026-11-02", NOW, {
     checkIns: [
-      checkIn("2026-11-01T15:00:00Z", 1),
-      checkIn("2026-11-03T15:00:00Z", 2, { place: "Home", doing: "reading" }),
-      checkIn("2026-11-04T15:00:00Z", 8),
+      makeCheckIn({ checkedInAt: "2026-11-01T15:00:00Z", score: 1 }),
+      makeCheckIn({
+        checkedInAt: "2026-11-03T15:00:00Z",
+        score: 2,
+        place: "Home",
+        doing: "reading",
+      }),
+      makeCheckIn({ checkedInAt: "2026-11-04T15:00:00Z", score: 8 }),
     ],
     sleep: [{ date: "2026-11-03", durationMin: 400, sleepScore: 70 }],
     habitsDone: [

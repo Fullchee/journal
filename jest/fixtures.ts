@@ -1,27 +1,19 @@
 // Typed fixtures for app tests: each factory returns a valid row and takes the fields a test cares about.
-import {
-  blankCheckIn,
-  torontoDay,
-  type CheckIn,
-  type Connection,
-  type Habit,
-  type TimedHabit,
-} from "@/core";
-import { makeHabit } from "@/core/__tests__/helpers/habit";
+import { torontoDay, type CheckIn, type Connection, type Habit, type TimedHabit } from "@/core";
+import { makeCheckIn } from "@/core/__tests__/helpers/check-in";
+import { makeConnection } from "@/core/__tests__/helpers/connection";
+import { makeHabit, makeTimedHabit } from "@/core/__tests__/helpers/habit";
 
-export const habit = (over: Partial<Habit> = {}): Habit =>
-  makeHabit({ id: "walk", name: "Walk", startDate: "2026-01-01", ...over });
+const WALK = { id: "walk", name: "Walk", startDate: "2026-01-01" };
 
-export const timedHabit = (over: Partial<TimedHabit> = {}): TimedHabit => ({
-  ...habit(over),
-  targetMinutes: 30,
-  ...over,
-  record: "duration",
-});
+export const habit = (over: Partial<Habit> = {}): Habit => makeHabit({ ...WALK, ...over });
 
+export const timedHabit = (over: Partial<TimedHabit> = {}): TimedHabit =>
+  makeTimedHabit({ ...WALK, ...over });
+
+// The score is spread in with `over`, not passed to makeCheckIn, so the zone stays Sun unless a test sets it.
 export const checkIn = (over: Partial<CheckIn> = {}): CheckIn => ({
-  ...blankCheckIn(8, new Date().toISOString()),
-  id: 1,
+  ...makeCheckIn({ checkedInAt: new Date().toISOString() }),
   ...over,
 });
 
@@ -33,22 +25,12 @@ const daysAgo = (days: number) => {
   return at;
 };
 
-export const connection = (over: Partial<Connection> = {}): Connection => ({
-  id: 3,
-  name: "Mom",
-  closeness: "",
-  circles: ["Family"],
-  cadenceDays: 7,
-  lastContactedOn: torontoDay(daysAgo(30)),
-  followUps: "",
-  howWeMet: "",
-  metThrough: null,
-  introduced: [],
-  links: [],
-  meetups: [],
-  dates: [],
-  growCloser: false,
-  planCheckedAt: null,
-  contactId: null,
-  ...over,
-});
+export const connection = (over: Partial<Connection> = {}): Connection =>
+  makeConnection({
+    id: 3,
+    name: "Mom",
+    circles: ["Family"],
+    cadenceDays: 7,
+    lastContactedOn: torontoDay(daysAgo(30)),
+    ...over,
+  });
