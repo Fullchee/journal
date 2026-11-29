@@ -1,5 +1,6 @@
 import type { Config } from "jest";
 import { createRequire } from "node:module";
+import path from "node:path";
 import * as z from "zod/mini";
 
 // jest-expo ships its preset as untyped CommonJS.
@@ -12,6 +13,9 @@ const presetSchema = z.object({
 
 const require = createRequire(import.meta.url);
 const expoPreset = presetSchema.parse(require("jest-expo/jest-preset"));
+
+// Icons import from `lucide-react-native/icons/<name>`, whose react-native build is ESM; map them to the CommonJS build.
+const lucideCjsIcons = path.dirname(require.resolve("lucide-react-native/icons"));
 
 // ESM or JSX packages beyond the preset's own list; Babel must transform them.
 const esmPackages = [
@@ -47,7 +51,7 @@ const config: Config = {
     "\\.css$": "<rootDir>/jest/css-stub.ts",
     "^@/assets/(.*)$": "<rootDir>/assets/$1",
     "^@/(.*)$": "<rootDir>/src/$1",
-    "^lucide-react-native$": "<rootDir>/jest/lucide-react-native.cjs",
+    "^lucide-react-native/icons/(.*)$": `${lucideCjsIcons}/$1.js`,
     "^react-native-reanimated/mock$": "<rootDir>/jest/reanimated-mock.ts",
     "^sonner-native$": "<rootDir>/jest/sonner-native.ts",
   },

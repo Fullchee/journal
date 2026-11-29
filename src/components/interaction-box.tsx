@@ -9,7 +9,7 @@ import {
   interactionOf,
   type InteractionDraft,
 } from "@/ui";
-import { Sparkles } from "lucide-react-native";
+import Sparkles from "lucide-react-native/icons/sparkles";
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { useCSSVariable } from "uniwind";

@@ -1,6 +1,6 @@
 import { insightTimerSessions } from "@/core";
 import { Button, Icon, Text } from "@/ui";
-import { FileUp } from "lucide-react-native";
+import FileUp from "lucide-react-native/icons/file-up";
 import { useState } from "react";
 import { View } from "react-native";
 

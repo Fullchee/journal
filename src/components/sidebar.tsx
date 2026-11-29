@@ -1,18 +1,16 @@
 import { cn, Icon, Text } from "@/ui";
 import { usePathname, useRouter, type Href } from "expo-router";
-import {
-  BookOpen,
-  CalendarCheck,
-  CalendarRange,
-  CloudSun,
-  History,
-  ListTodo,
-  Menu,
-  Moon,
-  Sprout,
-  Users,
-  type LucideIcon,
-} from "lucide-react-native";
+import BookOpen from "lucide-react-native/icons/book-open";
+import CalendarCheck from "lucide-react-native/icons/calendar-check";
+import CalendarRange from "lucide-react-native/icons/calendar-range";
+import CloudSun from "lucide-react-native/icons/cloud-sun";
+import History from "lucide-react-native/icons/history";
+import ListTodo from "lucide-react-native/icons/list-todo";
+import Menu from "lucide-react-native/icons/menu";
+import Moon from "lucide-react-native/icons/moon";
+import Sprout from "lucide-react-native/icons/sprout";
+import Users from "lucide-react-native/icons/users";
+import type { LucideIcon } from "lucide-react-native";
 import { createContext, use, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 

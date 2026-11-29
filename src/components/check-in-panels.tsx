@@ -10,7 +10,8 @@ import {
   TIME_ZONE,
 } from "@/core";
 import { Button, Icon, Text } from "@/ui";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 

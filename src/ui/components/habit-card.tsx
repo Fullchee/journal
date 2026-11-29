@@ -16,7 +16,10 @@ import {
   type Streak,
   type TreeAnswer,
 } from "@/core";
-import { CalendarPlus, ChevronDown, ChevronUp, Pencil } from "lucide-react-native";
+import CalendarPlus from "lucide-react-native/icons/calendar-plus";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronUp from "lucide-react-native/icons/chevron-up";
+import Pencil from "lucide-react-native/icons/pencil";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 

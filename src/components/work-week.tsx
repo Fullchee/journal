@@ -2,7 +2,12 @@ import { dayLabel, formatDay } from "@/core";
 import { cva } from "class-variance-authority";
 import { Button, cn, Icon, Text } from "@/ui";
 import { setStringAsync } from "expo-clipboard";
-import { Ban, Check, Circle, CircleCheck, Copy, ExternalLink } from "lucide-react-native";
+import Ban from "lucide-react-native/icons/ban";
+import Check from "lucide-react-native/icons/check";
+import Circle from "lucide-react-native/icons/circle";
+import CircleCheck from "lucide-react-native/icons/circle-check";
+import Copy from "lucide-react-native/icons/copy";
+import ExternalLink from "lucide-react-native/icons/external-link";
 import { type ReactNode, useState } from "react";
 import { Linking, Platform, Pressable, View } from "react-native";
 

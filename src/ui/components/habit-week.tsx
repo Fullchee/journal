@@ -12,7 +12,8 @@ import {
   type Skip,
   type Skips,
 } from "@/core";
-import { Check, X } from "lucide-react-native";
+import Check from "lucide-react-native/icons/check";
+import X from "lucide-react-native/icons/x";
 import { Pressable, View } from "react-native";
 
 import { Icon } from "./icon";

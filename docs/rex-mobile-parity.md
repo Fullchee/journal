@@ -95,12 +95,12 @@ Pick a direction for each row, then port it or move it to "Differences that stay
 
 ### Jest, TypeScript, Bun
 
-| Topic          | journal-native                                          | rex-mobile                               | Suggested                                                    |
-| -------------- | ------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------ |
-| lucide in Jest | Mapped to `jest/lucide-react-native.cjs` (lazy getters) | Transforms the ESM package               | → rex: the full entry reads ~4,600 files, slow under Sophos. |
-| Bun age gate   | 7 days                                                  | 5 days (matches global `~/.bunfig.toml`) | Pick one; update the bot config with it.                     |
-| Bun linker     | `linker = "hoisted"` set explicitly                     | Default (AGENTS.md says keep hoisted)    | → rex: make it explicit.                                     |
-| Env vars       | varlock (`.env.schema`, typed `ENV`)                    | `.env.example`, `process.env`            | → rex: a typed schema catches a missing var at build time.   |
+| Topic          | journal-native                                                                  | rex-mobile                               | Suggested                                                                                  |
+| -------------- | ------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------ |
+| lucide imports | One file per icon (`lucide-react-native/icons/<name>`), entry blocked by Oxlint | Transforms the ESM package               | → rex: the full entry reads ~4,600 files, slow under Sophos, and Metro bundles every icon. |
+| Bun age gate   | 7 days                                                                          | 5 days (matches global `~/.bunfig.toml`) | Pick one; update the bot config with it.                                                   |
+| Bun linker     | `linker = "hoisted"` set explicitly                                             | Default (AGENTS.md says keep hoisted)    | → rex: make it explicit.                                                                   |
+| Env vars       | varlock (`.env.schema`, typed `ENV`)                                            | `.env.example`, `process.env`            | → rex: a typed schema catches a missing var at build time.                                 |
 
 ### Agent setup
 

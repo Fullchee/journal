@@ -29,7 +29,10 @@ import {
   type Habit,
 } from "@/core";
 import { Button, Icon, Switch, Text, DateField, TimeField } from "@/ui";
-import { ChevronDown, ChevronRight, Minus, Plus } from "lucide-react-native";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import Minus from "lucide-react-native/icons/minus";
+import Plus from "lucide-react-native/icons/plus";
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { useCSSVariable } from "uniwind";

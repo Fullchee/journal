@@ -12,7 +12,8 @@ import {
 } from "@/core";
 import { Button, Icon, Text, DateField, TimeField } from "@/ui";
 import { useLocalSearchParams } from "expo-router";
-import { Plus, Trash2 } from "lucide-react-native";
+import Plus from "lucide-react-native/icons/plus";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 

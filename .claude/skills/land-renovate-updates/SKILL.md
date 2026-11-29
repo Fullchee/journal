@@ -1,6 +1,6 @@
 ---
 name: land-renovate-updates
-description: Land each update on the Renovate Dependency Dashboard (#1) that passes `bun run check`, one squash commit per update, and record why the rest failed. Run weekly by an Orca automation.
+description: Land each update on the Renovate Dependency Dashboard (#1) that passes `bun run check` through one pull request, and record why the rest failed. Run weekly by an Orca automation.
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,12 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
 ## Steps
 
-1. Read the merge rules in `AGENTS.md` ("Agent workflow"). Today they say: open a PR per branch. So open one PR per green update instead of pushing to `main` in step 5.
+1. Start a branch off `origin/main`; a ruleset rejects direct pushes to `main`:
+
+   ```bash
+   git fetch -q origin main
+   git switch -c chore/renovate-$(date +%F) FETCH_HEAD
+   ```
 
 2. List the updates. Done when you have, for each update, its packages and new versions.
 
@@ -37,19 +42,15 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
 4. A native package (one with an `android/` folder, or labelled `native-risk` in `renovate.json5`) lands like any other. CI's fingerprint check flags the change and the owner rebuilds the APK; never build it here.
 
-5. Push the green commits:
+5. Land the green commits through one pull request. One PR holds every update: separate PRs would conflict on `bun.lock`, and the repo allows only squash merges. No green commits: skip to step 6.
 
    ```bash
-   git log --oneline @{u}..
+   git push -u origin HEAD 2>&1 | grep -E -- '->|rejected|error:'
+   gh pr create -R Fullchee/journal --title "chore(deps): land Renovate updates" --body "<one bullet per update: Renovate's line>"
+   gh pr merge "$(git branch --show-current)" -R Fullchee/journal --squash --auto
    ```
 
-   Then, as its own command:
-
-   ```bash
-   git push origin HEAD:main 2>&1 | grep -E -- '->|rejected|error:'
-   ```
-
-   If rejected, `git fetch origin main`, `git rebase FETCH_HEAD`, rerun `bun run check`, and push again.
+   Auto-merge waits for the `check` and secrets-scan jobs. If CI fails, drop that update's commit with `git revert`, note it as red with CI's first error, and push again.
 
 6. Refresh #1. Tick its "run again" box so Renovate redraws the dashboard without the landed updates:
 
@@ -62,6 +63,6 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
 ## Report
 
-- Landed: one bullet per update, with its commit SHA.
+- The PR link, and one bullet per landed update.
 - Red: one bullet per update, with its reason.
 - Whether any landed update changes native code (the owner then rebuilds the APK).
