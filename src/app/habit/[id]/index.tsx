@@ -23,7 +23,10 @@ import {
 } from "@/core";
 import { Button, Icon, Text } from "@/ui";
 import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
-import { Archive, ArchiveRestore, CalendarPlus, Trash2 } from "lucide-react-native";
+import Archive from "lucide-react-native/icons/archive";
+import ArchiveRestore from "lucide-react-native/icons/archive-restore";
+import CalendarPlus from "lucide-react-native/icons/calendar-plus";
+import Trash2 from "lucide-react-native/icons/trash-2";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 

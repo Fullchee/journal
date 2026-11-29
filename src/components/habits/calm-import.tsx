@@ -1,6 +1,6 @@
 import { Button, Icon, Text } from "@/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Leaf } from "lucide-react-native";
+import Leaf from "lucide-react-native/icons/leaf";
 import { View } from "react-native";
 
 import { useLinkChange } from "@/hooks/use-link-change";

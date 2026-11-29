@@ -1,5 +1,7 @@
 import { Tabs } from "expo-router/js-tabs";
-import { CalendarCheck, CloudSun, type LucideIcon } from "lucide-react-native";
+import CalendarCheck from "lucide-react-native/icons/calendar-check";
+import CloudSun from "lucide-react-native/icons/cloud-sun";
+import type { LucideIcon } from "lucide-react-native";
 import { Text, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";

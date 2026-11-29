@@ -1001,6 +1001,13 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "lucide-react-native",
+                "allowTypeImports": true,
+                "message": "Metro doesn't tree-shake, so the entry bundles all ~4,600 icons: import each icon from lucide-react-native/icons/<name>."
+              }
+            ],
             "patterns": [
               {
                 "group": ["../*", "../**"],

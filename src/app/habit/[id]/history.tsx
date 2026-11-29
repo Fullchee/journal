@@ -10,7 +10,7 @@ import {
 } from "@/core";
 import { Button, Icon, Text } from "@/ui";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Pencil } from "lucide-react-native";
+import Pencil from "lucide-react-native/icons/pencil";
 import { useState } from "react";
 
 import { CountDaySheet } from "@/components/habits/count-day-sheet";

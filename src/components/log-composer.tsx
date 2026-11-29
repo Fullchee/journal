@@ -1,5 +1,5 @@
 import { Button, cn, Icon, Text } from "@/ui";
-import { Sparkles } from "lucide-react-native";
+import Sparkles from "lucide-react-native/icons/sparkles";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,

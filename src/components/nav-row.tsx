@@ -1,6 +1,6 @@
 import { cn, Icon, Text } from "@/ui";
 import { Link, type Href } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { Platform, Pressable, View } from "react-native";
 
 import { hrefPath, useListSelection } from "@/components/two-pane";

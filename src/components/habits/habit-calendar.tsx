@@ -16,7 +16,10 @@ import {
   type HabitRecords,
 } from "@/core";
 import { Button, Icon, Text } from "@/ui";
-import { Check, ChevronLeft, ChevronRight, X } from "lucide-react-native";
+import Check from "lucide-react-native/icons/check";
+import ChevronLeft from "lucide-react-native/icons/chevron-left";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import X from "lucide-react-native/icons/x";
 import { useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
