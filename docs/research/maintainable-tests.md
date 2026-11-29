@@ -59,14 +59,14 @@ Ranked by payoff for this repo.
 | ---------------------------------------------------------------------------- | ---------------------------------------- |
 | Native module with no JS behaviour a test checks (Sentry, Reanimated, audio) | `setupFiles` (`jest/setup.ts`)           |
 | Third-party module that needs a hand stub everywhere (`lucide-react-native`) | `moduleNameMapper` to a file in `jest/`  |
-| Seam a test asserts against (`apiFetch`, auth, data provider)                | Per file, wired to a shared `jest/` fake |
+| Seam some tests run for real (auth, data provider)                           | Per file, wired to a shared `jest/` fake |
 | Package mocked in most files with the same body                              | Move to `setupFiles`                     |
 
 **This repo**
 
 - **Already does this split.** `jest/setup.ts` holds native mocks; `moduleNameMapper` maps lucide, Reanimated and sonner.
-- **`apiFetch` is mocked per file (54 files)** and answered by `fakeApi`. Keep it per file: it is the seam tests assert on, and a global mock would hide which tests touch the network.
-- **Could adopt: move `uniwind` (32 files) and `expo-crypto` (14 files) into `setupFiles`** if their mock bodies match. Check that no test relies on the real module first.
+- **`apiFetch`, `uniwind` and `expo-crypto` are mocked in `jest/setup.ts`.** Every app test had the same body for each. `fakeApi` answers `apiFetch`; a test of the real module calls `jest.unmock`.
+- **Auth and data providers stay mocked per file.** Some tests render the real providers.
 - **Avoid root `__mocks__/`.** `roots` is `<rootDir>/src`, so Jest would not find it; `moduleNameMapper` is the working path here.
 
 ## 4. MSW vs a hand-rolled fake fetch
