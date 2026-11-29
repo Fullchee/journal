@@ -31,7 +31,7 @@ This repo is the source for the setup files rex-mobile shares (listed in `script
 
 Fallow has no baseline: fix each finding. A failing run prints its findings above the `■ Metrics` line; the health lines after it never fail the run.
 
-Before pushing, lint and test only the files you touched, run `bun run typecheck` (the app, the Worker and the Node scripts), and run `bun run fallow:changed` (plain `fallow` without CI's coverage fails on static estimates elsewhere; outside `tools/` and `scripts/`, treat a health finding as a hint). Tests and full fallow run only in CI, on purpose: push without waiting on CI.
+Before pushing, lint and test only the files you touched, run `bun run typecheck` (the app, the Worker and the Node scripts), and run `bun run fallow:changed` (plain `fallow` without CI's coverage fails on static estimates elsewhere; outside `tools/` and `scripts/`, treat a health finding as a hint). Tests and full fallow run only in CI, on purpose: push without waiting on CI. CI runs on each PR; the AI reviewer may wait for it, the pushing agent does not.
 
 ## Expo has changed: check the docs
 
@@ -59,9 +59,11 @@ For a sideload APK, `bun run android:apk` beats EAS. It needs `ccache` and runs 
 
 ## Agent workflow
 
-Land every change through a pull request: a GitHub ruleset rejects direct pushes to `main`, for the owner too. Push the branch, run `gh pr create --fill`, then `gh pr merge --squash --auto`; it merges once the `check` and secrets-scan jobs pass. Title the PR as a conventional commit: the squash commit takes its title.
+Land every change through a draft PR: a GitHub ruleset rejects direct pushes to `main`, for the owner too. Push the branch, then run `gh pr create --draft` with a conventional-commit title (the squash commit takes it) and `Closes #N` in the body. Never enable auto-merge or merge your own PR. An AI review (`/review-pr`) runs `gh pr ready` when no `High` finding is left; the owner squash-merges ready PRs. The flow and its review automation: `docs/agents/pr-workflow.md`.
 
-After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking. Land shared setup on `main` first and name one owner per shared file in each brief.
+Run every `gh` write in this repo as `GH_TOKEN=$(gh auth token --user Fullchee) gh …`: the active `gh` account is the work one.
+
+After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking; each opens one draft PR. Get the shared-setup PR merged first and name one owner per shared file in each brief.
 
 - **Issue tracker**: GitHub Issues in `Fullchee/journal`. See `docs/agents/issue-tracker.md`.
 - **Triage labels**: the five defaults (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
@@ -79,7 +81,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - Design features for zero routine input: a default plus one optional tap, never a weekly entry. The owner rejected a weekly attendance entry (#126, 2026-11-11).
 - Before deciding how a Habit, Check-in or reminder behaves, read `docs/research/habit-tracker-best-practices.md` and cite the finding you follow. If it doesn't cover the question, run `/research` and add the finding there first (#33, 2026-11-22).
 - On the wayfinder map, decide grilling and prototype tickets yourself and record the reasons; the owner gives feedback by installing the app, not per ticket.
-- Close an issue once its work ships to `main`; the owner opens a new ticket for changes, so skip `ready-for-human` for verification (2026-11-10).
+- Put `Closes #N` in the PR body so the merge closes the issue; the owner opens a new ticket for changes, so skip `ready-for-human` for verification (2026-11-10).
 - The owner is the only user, so telemetry keeps every debugging detail (breadcrumbs, console logs, PII) (#129, 2026-11-11).
 
 ### Git, worktrees and pushing
@@ -87,9 +89,10 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - `git worktree add` runs `bun install --frozen-lockfile` through the `post-checkout` hook; its postinstall writes the gitignored `expo-env.d.ts`. If Jest says `Preset jest-expo not found` or typecheck fails on `global.css` imports, run that install.
 - For a docs or CI-only change, create the worktree with `LEFTHOOK=0 git worktree add …`: the install takes about 20s and makes `git worktree remove` take minutes. Before pushing it with `--no-verify`, run the main checkout's `node_modules/.bin/oxfmt` on the changed files: CI's `oxfmt --check` fails on unformatted Markdown and skips the deploy and its migrations (2026-11-16).
 - When a push is rejected after a green pre-push hook, another session pushed meanwhile: fetch, rebase your own commits, and push with `--no-verify` only if upstream's new commits touch none of your files.
+- Before pushing to a PR that is not a draft, run `gh pr ready --undo <n>`, so the AI review runs again.
 - The pre-push hook's `oxlint {push_files}` reports bogus `no-unsafe-*` errors on `scripts/*.ts`; when full `bunx oxlint` passes, push with `--no-verify` (2026-11-14).
 - After a rebase through the `weave` merge driver, scan `git diff origin/main` for repeated lines: its auto-merges copy unchanged `interface` declarations and comments (#120). For a conflicted file both sides rewrote, take `origin/main`'s copy and re-apply your edits.
-- After parallel agents' PRs merge, run `bun run lint` and `bun run test` on the merged `main` before calling the work done: each agent checked only its own tree (2026-11-12).
+- After several PRs merge in a row, check the `main` CI run: each PR's check ran against an older `main` (2026-11-12).
 - Read the whole CI log, not the last error: `fallow` runs after a failed `test` step, so "Missing coverage/…json" means a Jest suite failed on the line above (2026-11-11).
 
 ### Tooling and config

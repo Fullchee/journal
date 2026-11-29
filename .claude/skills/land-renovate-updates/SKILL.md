@@ -1,6 +1,6 @@
 ---
 name: land-renovate-updates
-description: Land each update on the Renovate Dependency Dashboard (#1) that passes `bun run check`, one squash commit per update, and record why the rest failed. Run weekly by an Orca automation.
+description: Open a draft PR for each update on the Renovate Dependency Dashboard (#1) that passes `bun run check`, and record why the rest failed. Run weekly by an Orca automation.
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
 ## Steps
 
-1. Read the merge rules in `AGENTS.md` ("Agent workflow"). Today they say: squash-merge to `main`, no PRs. If they now say to open PRs, open one PR per green update instead of pushing to `main` in step 5.
+1. Read the merge rules in `AGENTS.md` ("Agent workflow"). Today they say: one draft PR per change, never auto-merge; the owner merges. Follow them if they changed.
 
 2. List the updates. Done when you have, for each update, its packages and new versions.
 
@@ -26,7 +26,7 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
    No updates: reply "No Renovate updates" and stop.
 
-3. For each update, one at a time from a clean tree:
+3. For each update, one at a time, on its own branch off `origin/main` (`git fetch origin main && git switch -c chore/deps-<slug> FETCH_HEAD`):
    1. Apply it. Write the new version in `package.json` in the form the old one used (keep `^`, `~` or an exact pin), then `bun install`. For an Expo or React Native package (the Expo SDK list in `renovate.json5`), run `bunx expo install <pkg>` instead, so the SDK picks the version.
    2. `bun install` refuses a version younger than `minimumReleaseAge` (`bunfig.toml`): that update is red, reason "too new". Never lower the setting.
    3. Run `bun run check`. Read the whole output of a failed step.
@@ -37,21 +37,22 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
 4. A native package (one with an `android/` folder, or labelled `native-risk` in `renovate.json5`) lands like any other. CI's fingerprint check flags the change and the owner rebuilds the APK; never build it here.
 
-5. Push the green commits:
+5. Open one draft PR per green update, from its branch. `main` rejects direct pushes; never enable auto-merge:
 
    ```bash
-   git log --oneline @{u}..
+   git log --oneline FETCH_HEAD..   # only this update's commit
    ```
 
-   Then, as its own command:
+   Then, as separate commands:
 
    ```bash
-   git push origin HEAD:main 2>&1 | grep -E -- '->|rejected|error:'
+   git push -u origin HEAD 2>&1 | grep -E -- '->|rejected|error:'
+   gh pr create --draft -R Fullchee/journal --fill
    ```
 
-   If rejected, `git fetch origin main`, `git rebase FETCH_HEAD`, rerun `bun run check`, and push again.
+   `--fill` titles the PR with the commit subject, which the squash merge keeps. The AI review marks it ready and the owner merges it (`docs/agents/pr-workflow.md`).
 
-6. Refresh #1. Tick its "run again" box so Renovate redraws the dashboard without the landed updates:
+6. Refresh #1. Tick its "run again" box so Renovate redraws the dashboard:
 
    ```bash
    sed 's/- \[ \] <!-- manual job -->/- [x] <!-- manual job -->/' /tmp/dashboard.md > /tmp/dashboard.new.md
@@ -62,6 +63,6 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
 ## Report
 
-- Landed: one bullet per update, with its commit SHA.
+- Green: one bullet per update, with its draft PR link.
 - Red: one bullet per update, with its reason.
-- Whether any landed update changes native code (the owner then rebuilds the APK).
+- Whether any green update changes native code (the owner then rebuilds the APK).

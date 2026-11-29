@@ -2,6 +2,8 @@
 
 Researched 2026-11-28 for #49. Sources: GitHub docs (pull requests, reviews, search, branch protection, Actions events), the `gh` manual, `orca automations --help` and the Orca automations reference, the `review-pr` and `code-review` skills, and this repo's workflows.
 
+Since then, #53 added the `pull_request` CI trigger and a ruleset that rejects direct pushes to `main` and requires `check`. #42 applied the workflow below; the live rules are in `AGENTS.md` and `docs/agents/pr-workflow.md`.
+
 ## Answer
 
 **Use draft vs ready as the review state. Draft means "waiting for AI review"; ready means "AI-reviewed, the owner may look".**
@@ -122,10 +124,10 @@ Equivalent search: `gh pr list --search "is:open draft:true"` ([Search syntax](h
 
 ## AGENTS.md changes for #42
 
-Listed only, not applied.
+Applied in #42. The "Current" quotes are the rules as of this research; #53 had already replaced rule 1 with PRs that merged themselves once CI passed, which #42 replaced with draft PRs.
 
 1. **The no-PR rule**
-   - Current: "Don't create PRs. Merge a branch into `main` with a squash merge (`git merge --squash`), one conventional commit per branch."
+   - Before #53: no PRs; agents squash-merged branches into `main` locally.
    - Proposed: "Open every change as a draft PR (`gh pr create --draft`) with a conventional-commit title and `Closes #N` in the body. An AI review marks it ready; the owner squash-merges ready PRs (`gh pr merge --squash --delete-branch`). See `docs/agents/pr-workflow.md`."
 2. **Fan-out rule**
    - Current: "After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking. Land shared setup on `main` first and name one owner per shared file in each brief."
@@ -134,7 +136,7 @@ Listed only, not applied.
    - Current: "Close an issue once its work ships to `main`; the owner opens a new ticket for changes, so skip `ready-for-human` for verification (2026-11-10)."
    - Proposed: "Put `Closes #N` in the PR body so the merge closes the issue; the owner opens a new ticket for changes, so skip `ready-for-human` for verification (2026-11-10)."
 4. **Checking merged `main`**
-   - Current: "After parallel agents push to `main`, run `bun run lint` and `bun run test` on the merged `main` before calling the work done: each agent checked only its own tree (2026-11-12)."
+   - Before #53: "After parallel agents push to `main`, run `bun run lint` and `bun run test` on the merged `main` before calling the work done: each agent checked only its own tree (2026-11-12)."
    - Proposed: "After merging several PRs in a row, check the `main` CI run: each PR's check ran against an older `main` (2026-11-12)."
 5. **Rejected pushes**
    - Current: "When a push is rejected after a green pre-push hook, another session pushed meanwhile: fetch, rebase your own commits, and push with `--no-verify` only if upstream's new commits touch none of your files."
@@ -146,7 +148,7 @@ Listed only, not applied.
 Also:
 
 - **Add a rule**: "Run every `gh` write in this repo with `GH_TOKEN=$(gh auth token --user Fullchee)`." It lives in the global failure log today; agents in Orca runs may not load it.
-- **Add a doc**: `docs/agents/pr-workflow.md` with the steps below, linked from rule 1.
+- **Add a doc**: `docs/agents/pr-workflow.md` with the steps below, linked from rule 1 (done in #42).
 - **Leave alone**: `docs/agents/issue-tracker.md` "PRs as a request surface: no". It is about outside PRs, not agent PRs.
 - **Global `CLAUDE.md`**: "When work goes straight to `main`, say ..." stays true and needs no change.
 
