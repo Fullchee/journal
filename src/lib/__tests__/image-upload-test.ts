@@ -4,8 +4,6 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { NetworkError } from "@/lib/api/errors";
 import { pickImage, uploadImage } from "@/lib/image-upload";
 
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
 
 const mockResize = jest.fn();

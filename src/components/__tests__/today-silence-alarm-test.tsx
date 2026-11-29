@@ -5,8 +5,7 @@ import { HabitsDueToday } from "@/components/today/habits-due-today";
 import type { RestPeriod } from "@/core";
 import type { HabitsBody } from "@/lib/data/habits";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit, timedHabit } from "../../../jest/fixtures";
+import { habit, timedHabit } from "@test/fixtures";
 import type * as SilencedAlarms from "@/lib/alarms/silenced-alarms.android";
 
 jest.mock("expo-router", () => ({

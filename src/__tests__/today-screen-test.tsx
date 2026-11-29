@@ -24,35 +24,20 @@ import type * as LogData from "@/lib/data/log";
 import { savedPlanQuery } from "@/lib/data/plan";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import {
-  preloadRoutes,
-  resetRouteMocks,
-  routeQueryClient,
-  setRouteQueryClient,
-} from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { scrollableAround } from "../../jest/scrollable";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn, connection, habit, timedHabit } from "../../jest/fixtures";
+import { routeQueryClient } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { scrollableAround } from "@test/scrollable";
+import { fakeApi } from "@test/fake-api";
+import { checkIn, connection, habit, timedHabit } from "@test/fixtures";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
 
 const mockDraftLog = jest.fn((_text: string) =>
   Promise.resolve<LogDraft>({ type: "entries", entries: [{ habit: "walk", minutes: 20 }] }),
@@ -69,9 +54,6 @@ jest.mock("@/ui", () => {
 
   return { ...ui, CheckInCard: jest.fn(ui.CheckInCard) };
 });
-
-// jest-expo's expo-crypto returns no id, so a queued Check-in would match the fetched rows and hide.
-jest.mock("expo-crypto", () => ({ randomUUID: () => "uuid-1" }));
 
 jest.mock("expo-haptics", () => ({
   notificationAsync: jest.fn(),
@@ -95,9 +77,7 @@ jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
   default: () => ({ width: mockWindow.width, height: 900, scale: 1, fontScale: 1 }),
 }));
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest({ client: createQueryClient });
 
 // A Thursday morning before job hours, so the Anchor stays hidden unless a test moves the clock.
 const NOW = new Date("2026-11-12T08:00:00-05:00");
@@ -129,11 +109,9 @@ beforeEach(() => {
   jest.setSystemTime(NOW);
   mockWindow.width = 390;
   mockLocation.position = null;
-  setRouteQueryClient(createQueryClient());
 });
 
 afterEach(() => {
-  resetRouteMocks();
   jest.restoreAllMocks();
 });
 

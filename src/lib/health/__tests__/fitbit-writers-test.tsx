@@ -8,12 +8,8 @@ import { createQueryClient } from "@/lib/data/query-client";
 import type { FitbitWriters } from "@/lib/health/fitbit-auto-log";
 import { useFitbitWriters } from "@/lib/health/fitbit-writers";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply, type Respond } from "../../../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi, reply, type Respond } from "@test/fake-api";
+import { habit } from "@test/fixtures";
 
 const history = (counts: Record<string, Record<string, number>>) => ({
   counts,

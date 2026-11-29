@@ -5,10 +5,7 @@ import { render, screen, userEvent, waitFor, within } from "@testing-library/rea
 import { HabitForm } from "@/components/habits/habit-form";
 import { pickImage, uploadImage } from "@/lib/image-upload";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../../jest/route-mocks";
+import { habit } from "@test/fixtures";
 
 jest.mock("@/lib/data/check-ins", () => ({ useCheckInPlaces: () => ["Home", "Gym"] }));
 
@@ -34,10 +31,6 @@ function everyDay() {
 }
 
 jest.mock("@/lib/image-upload", () => ({ pickImage: jest.fn(), uploadImage: jest.fn() }));
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../../jest/route-mocks").mockUniwind(),
-);
 
 const show = async (draft: Draft, extra: { goals?: Goal[]; habits?: Habit[] } = {}) => {
   const update = jest.fn<undefined, [Partial<Draft>]>();

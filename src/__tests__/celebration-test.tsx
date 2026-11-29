@@ -20,10 +20,7 @@ const hidden = { includeHiddenElements: true };
 const undrawn = (testID: string) =>
   z.number().parse(screen.getByTestId(testID, hidden).props["strokeDashoffset"] ?? 0);
 
-beforeEach(() => jest.useFakeTimers());
-
 afterEach(() => {
-  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 

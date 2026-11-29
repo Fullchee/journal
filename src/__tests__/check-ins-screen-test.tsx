@@ -8,35 +8,19 @@ import { MONTH } from "@/components/check-in-panels";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import {
-  preloadRoutes,
-  resetRouteMocks,
-  setOnline,
-  setRouteQueryClient,
-} from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, type ApiRequest } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn } from "../../jest/fixtures";
+import { setOnline } from "@test/route-mocks";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, type ApiRequest } from "@test/fake-api";
+import { checkIn } from "@test/fixtures";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-jest.mock("expo-crypto", () => ({ randomUUID: () => "uuid-1" }));
 
 const mockWindow = { width: 390 };
 
@@ -90,9 +74,7 @@ const checkInRoutes = (found: CheckIn[] = []) => ({
   "/api/search": () => ({ checkIns: found }),
 });
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
+setupRouteTest({ client: createQueryClient });
 
 async function openCheckIns() {
   await renderRouter(APP_DIR, { initialUrl: "/check-ins" });
@@ -101,12 +83,9 @@ async function openCheckIns() {
 
 beforeEach(() => {
   mockWindow.width = 390;
-  setRouteQueryClient(createQueryClient());
   jest.mocked(apiFetch).mockReset();
   fakeApi(checkInRoutes());
 });
-
-afterEach(resetRouteMocks);
 
 it("lists the Check-ins of the last month, the newest two weeks first", async () => {
   await openCheckIns();

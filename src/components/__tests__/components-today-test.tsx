@@ -6,20 +6,13 @@ import { HabitsDueToday } from "@/components/today/habits-due-today";
 import { SeasonNudges } from "@/components/today/season-nudges";
 import type { HabitsBody } from "@/lib/data/habits";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit, timedHabit } from "../../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../../jest/route-mocks";
+import { habit, timedHabit } from "@test/fixtures";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },
   useIsFocused: () => true,
   Link: ({ children }: { children: unknown }) => children,
 }));
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../../jest/route-mocks").mockUniwind(),
-);
 
 jest.mock("@/lib/data/data-provider", () => ({ useIsOnline: () => true }));
 

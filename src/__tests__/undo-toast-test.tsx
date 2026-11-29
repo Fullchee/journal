@@ -33,11 +33,8 @@ async function undoToast() {
   return { onUndo, onClose };
 }
 
-beforeEach(() => jest.useFakeTimers());
-
 afterEach(async () => {
   await act(() => jest.runOnlyPendingTimers());
-  jest.useRealTimers();
 });
 
 it("offers Undo for 10 seconds", async () => {

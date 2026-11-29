@@ -4,8 +4,6 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import { draftLog, logError } from "@/lib/data/log";
 
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
 const mockApiFetch = jest.mocked(apiFetch);
 
 describe("draftLog", () => {

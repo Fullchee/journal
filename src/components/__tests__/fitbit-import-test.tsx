@@ -13,10 +13,7 @@ import type {
 } from "@/lib/health/fitbit-auto-log";
 import type * as FitbitAutoLogModule from "@/lib/health/fitbit-auto-log";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi } from "../../../jest/fake-api";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi } from "@test/fake-api";
 
 // Stands in for the Android link; the last test swaps in the off-Android stub's null.
 jest.mock("@/lib/health/fitbit-auto-log", () => ({

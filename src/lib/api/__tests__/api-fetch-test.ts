@@ -5,6 +5,9 @@ import { PRODUCTION_ORIGIN } from "@/lib/api/config";
 import { ApiError, NetworkError, SignedOutError, isRetryable } from "@/lib/api/errors";
 import { authorize, recoverFromUnauthorized } from "@/lib/auth/auth";
 
+// jest/setup.ts mocks apiFetch for every other suite.
+jest.unmock("@/lib/api/api-fetch");
+
 jest.mock("@/lib/auth/auth", () => ({
   authorize: jest.fn((init: RequestInit) =>
     Promise.resolve({
@@ -60,6 +63,15 @@ describe("apiFetch", () => {
       body: blob,
       headers: { "content-type": "image/png", authorization: "Bearer a1" },
     });
+  });
+
+  it("passes the query's abort signal to fetch", async () => {
+    fetchMock.mockResolvedValue(reply(200, { id: 7 }));
+    const { signal } = new AbortController();
+
+    await apiFetch("/api/pillars", { signal }, Saved);
+
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ signal });
   });
 
   it("throws when the body doesn't match the schema", async () => {

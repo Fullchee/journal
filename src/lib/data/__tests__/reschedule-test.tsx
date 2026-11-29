@@ -9,10 +9,7 @@ import { useCheckHabit, useHabitTracker, useReschedule } from "@/lib/data/habits
 import { createQueryClient } from "@/lib/data/query-client";
 import { useHabitRecords } from "@/lib/data/streaks";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { habit } from "@test/fixtures";
 
 const ONCE: Habit["target"] = { type: "once", count: 1, days: [] };
 

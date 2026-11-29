@@ -1,12 +1,8 @@
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, pendingApi, reply } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { connection, habit, timedHabit } from "../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi, pendingApi, reply } from "@test/fake-api";
+import { connection, habit, timedHabit } from "@test/fixtures";
 
 describe("fakeApi", () => {
   it("answers a GET by pathname, whatever its query", async () => {

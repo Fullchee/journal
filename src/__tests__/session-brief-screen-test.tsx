@@ -9,23 +9,17 @@ import type * as DataProvider from "@/lib/data/data-provider";
 import { ApiError } from "@/lib/api/errors";
 import type { WindowBody } from "@/lib/data/session-brief";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { resetRouteMocks, setOnline } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, pendingApi, reply } from "../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../jest/android-picker";
+import { resetRouteMocks, setOnline } from "@test/route-mocks";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, pendingApi, reply } from "@test/fake-api";
+import { pickOnAndroid } from "@test/android-picker";
 
 // The real predicate needs the persister's storage; the rule is the same: only `persist` queries are stored.
 jest.mock("@/lib/data/data-provider", () => ({
-  ...jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  ...jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
   shouldPersistQuery: jest.requireActual<typeof DataProvider>("@/lib/data/data-provider")
     .shouldPersistQuery,
 }));
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
 
 const mockWindow = { width: 390 };
 

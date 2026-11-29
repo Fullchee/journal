@@ -7,23 +7,13 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import { BlocksResult, type BusyBody, type PlanBody } from "@/lib/data/plan";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { resetRouteMocks, setOnline } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { scrollableAround } from "../../jest/scrollable";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, pendingApi, reply } from "../../jest/fake-api";
+import { resetRouteMocks, setOnline } from "@test/route-mocks";
+import type * as RouteMocks from "@test/route-mocks";
+import { scrollableAround } from "@test/scrollable";
+import { fakeApi, pendingApi, reply } from "@test/fake-api";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 const task = (id: string, content: string): PlanTask => ({

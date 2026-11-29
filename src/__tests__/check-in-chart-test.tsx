@@ -3,8 +3,7 @@ import { CheckInChart, Text } from "@/ui";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import type * as Uniwind from "uniwind";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn } from "../../jest/fixtures";
+import { checkIn } from "@test/fixtures";
 
 const mockWindow = { fontScale: 1 };
 

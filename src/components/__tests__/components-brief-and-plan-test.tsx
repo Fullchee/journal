@@ -18,8 +18,7 @@ import { SessionBriefView } from "@/components/session-brief-view";
 import { WeeklyReviewDays } from "@/components/weekly-review-days";
 import { useIsWide } from "@/hooks/use-is-wide";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { connection } from "../../../jest/fixtures";
+import { connection } from "@test/fixtures";
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn() },

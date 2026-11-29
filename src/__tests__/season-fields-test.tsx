@@ -2,10 +2,8 @@ import { shiftDay, torontoDay, type Season } from "@/core";
 import { render, screen, userEvent } from "@testing-library/react-native";
 
 import { SeasonFields } from "@/components/habits/season-fields";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../jest/fixtures";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../jest/android-picker";
+import { habit } from "@test/fixtures";
+import { pickOnAndroid } from "@test/android-picker";
 
 const today = torontoDay(new Date());
 const lastYear: Season = { start: shiftDay(today, -200), end: shiftDay(today, -30) };

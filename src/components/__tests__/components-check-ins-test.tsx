@@ -9,8 +9,7 @@ import {
   SignalSummary,
 } from "@/components/check-in-panels";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn } from "../../../jest/fixtures";
+import { checkIn } from "@test/fixtures";
 
 jest.mock("@/lib/data/data-provider", () => ({ useIsOnline: () => true }));
 

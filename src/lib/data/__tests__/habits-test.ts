@@ -1,7 +1,6 @@
 import { HabitsBody, missingHabitText } from "@/lib/data/habits";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../../../jest/fixtures";
+import { habit } from "@test/fixtures";
 
 describe("HabitsBody", () => {
   it("reads a One-off and its Reschedules as GET /api/habits?since sends them", () => {

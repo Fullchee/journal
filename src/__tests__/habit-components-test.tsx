@@ -2,8 +2,7 @@ import { habitDays, shiftDay, torontoDay, type DurationEntry, type Habit } from 
 import { HabitCard, HabitDueRow, HabitWeek } from "@/ui";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../jest/fixtures";
+import { habit } from "@test/fixtures";
 
 // Saturday noon in Toronto.
 const TODAY = new Date("2026-11-07T12:00:00-05:00");

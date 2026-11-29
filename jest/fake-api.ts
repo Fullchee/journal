@@ -1,5 +1,4 @@
-// A fake server at the apiFetch seam. jest.mock must be hoisted per file, so each test file still declares
-// `jest.mock('@/lib/api/api-fetch', () => ({ apiFetch: jest.fn() }))`; fakeApi then answers through that mock.
+// A fake server at the apiFetch seam. jest/setup.ts mocks apiFetch with a jest.fn; fakeApi answers through that mock.
 import { apiFetch } from "@/lib/api/api-fetch";
 
 type ApiInit = NonNullable<Parameters<typeof apiFetch>[1]>;

@@ -7,8 +7,7 @@ import { HabitFilterBar } from "@/components/habits/habit-filter-bar";
 import { HistorySummary } from "@/components/habits/habit-history";
 import { useIsOnline } from "@/lib/data/data-provider";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit, timedHabit } from "../../../jest/fixtures";
+import { habit, timedHabit } from "@test/fixtures";
 
 interface CirclesState {
   data: { circles: Circle[] };

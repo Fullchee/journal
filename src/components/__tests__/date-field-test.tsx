@@ -3,8 +3,7 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { torontoDay } from "@/core";
 import { DateField } from "@/ui";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../../jest/android-picker";
+import { pickOnAndroid } from "@test/android-picker";
 
 const open = pickOnAndroid();
 

@@ -5,12 +5,7 @@ import type { ReactNode } from "react";
 import { useCheckInParts } from "@/lib/data/check-ins";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply } from "../../../../jest/fake-api";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-jest.mock("expo-crypto", () => ({ randomUUID: () => "uuid-1" }));
+import { fakeApi, reply } from "@test/fake-api";
 
 let client: QueryClient;
 

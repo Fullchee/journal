@@ -9,10 +9,8 @@ import { ConnectionInteractions } from "@/components/connection-interactions";
 import { LinksField } from "@/components/connection-people-fields";
 import { GoalForm } from "@/components/goal-form";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../../jest/android-picker";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { connection } from "../../../jest/fixtures";
+import { pickOnAndroid } from "@test/android-picker";
+import { connection } from "@test/fixtures";
 
 const mockEdit = { mutate: jest.fn(), isPending: false, isError: false };
 

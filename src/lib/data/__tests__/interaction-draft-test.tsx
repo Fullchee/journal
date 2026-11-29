@@ -11,8 +11,6 @@ import {
   useSaveProposedInteraction,
 } from "@/lib/data/interaction-draft";
 
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
 const mockApiFetch = jest.mocked(apiFetch);
 
 beforeEach(() => mockApiFetch.mockReset());

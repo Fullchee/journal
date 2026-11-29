@@ -2,6 +2,8 @@ import "react-native-gesture-handler/jestSetup";
 
 import { timeoutManager } from "@tanstack/react-query";
 import { existsSync, readdirSync } from "node:fs";
+import type * as ExpoCrypto from "expo-crypto";
+import type * as Uniwind from "uniwind";
 
 jest.mock("react-native-reanimated", () =>
   jest.requireActual<object>("react-native-reanimated/mock"),
@@ -41,6 +43,23 @@ jest.mock("../modules/journal-android", () => ({
     screenEvents: jest.fn(() => []),
     deviceName: jest.fn(() => "Example Phone"),
   },
+}));
+
+// Tests answer it through fakeApi (jest/fake-api.ts); api-fetch-test unmocks it to test the real one.
+jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+
+// Uniwind's stylesheet isn't compiled in Jest, so tokens are absent and components fall back to their defaults.
+jest.mock("uniwind", () => ({
+  ...jest.requireActual<typeof Uniwind>("uniwind"),
+  useCSSVariable: (names: string | string[]) =>
+    Array.isArray(names) ? Array.from({ length: names.length }) : undefined,
+}));
+
+// jest-expo's expo-crypto returns no id, so a queued Check-in would match the fetched rows and hide.
+// expo-auth-session still needs the rest of the module for its PKCE challenge.
+jest.mock("expo-crypto", () => ({
+  ...jest.requireActual<typeof ExpoCrypto>("expo-crypto"),
+  randomUUID: () => "uuid-1",
 }));
 
 // Its views are native components with no view manager under Jest; the shipped mock renders the Markdown as plain text.

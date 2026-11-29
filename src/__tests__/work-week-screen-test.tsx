@@ -8,38 +8,23 @@ import { Linking } from "react-native";
 import type { WeeklyNote } from "@/lib/data/work";
 import { ApiError } from "@/lib/api/errors";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { preloadRoutes, resetRouteMocks, setRouteQueryClient } from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../jest/route-mocks";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, pendingApi, reply, type ResponseBody } from "../../jest/fake-api";
+import { APP_DIR, setupRouteTest } from "@test/route-test";
+import type * as RouteMocks from "@test/route-mocks";
+import { fakeApi, pendingApi, reply, type ResponseBody } from "@test/fake-api";
 
 jest.mock("@/lib/data/data-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockDataProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
 
 jest.mock("@/lib/auth/auth-provider", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockAuthProvider(),
+  jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockAuthProvider(),
 );
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../jest/route-mocks").mockUniwind(),
-);
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
 
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn() }));
 
-const APP_DIR = "./src/app";
-
-beforeAll(() => preloadRoutes(APP_DIR));
-
-beforeEach(() => {
-  setRouteQueryClient(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+setupRouteTest({
+  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
 });
-
-afterEach(resetRouteMocks);
 
 const WEEK = isoWeekOf(torontoDay(new Date()));
 

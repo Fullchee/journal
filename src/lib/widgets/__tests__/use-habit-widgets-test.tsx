@@ -9,12 +9,8 @@ import { useHabitWidgets as useWebHabitWidgets } from "@/lib/widgets/use-habit-w
 
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
 import JournalAndroid from "../../../../modules/journal-android";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { fakeApi, reply } from "../../../../jest/fake-api";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit } from "../../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
+import { fakeApi, reply } from "@test/fake-api";
+import { habit } from "@test/fixtures";
 
 const wrapperFor = (client: QueryClient) =>
   function Wrapper({ children }: { children: ReactNode }) {

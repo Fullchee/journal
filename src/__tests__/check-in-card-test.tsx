@@ -3,8 +3,7 @@ import { Button, CheckInCard, Text, type CheckInCardProps } from "@/ui";
 import { act, render, screen, userEvent, within } from "@testing-library/react-native";
 import { Platform } from "react-native";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../jest/android-picker";
+import { pickOnAndroid } from "@test/android-picker";
 
 const mockWindow = { fontScale: 1 };
 

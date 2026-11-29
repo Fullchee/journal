@@ -8,10 +8,7 @@ import {
   type ReadSentence,
 } from "@/lib/data/interaction-draft";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { pickOnAndroid } from "../../../jest/android-picker";
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import type * as RouteMocks from "../../../jest/route-mocks";
+import { pickOnAndroid } from "@test/android-picker";
 
 const mockOnline = { value: true };
 
@@ -27,10 +24,6 @@ jest.mock("@/lib/data/interaction-draft", () => ({
   proposeInteraction: jest.fn(),
   useSaveProposedInteraction: () => mockSave,
 }));
-
-jest.mock("uniwind", () =>
-  jest.requireActual<typeof RouteMocks>("../../../jest/route-mocks").mockUniwind(),
-);
 
 const CINDY = { id: 1, name: "Cindy" };
 const RAJ = { id: 2, name: "Raj Patel" };

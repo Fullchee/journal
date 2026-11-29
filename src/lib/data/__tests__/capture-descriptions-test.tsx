@@ -17,12 +17,7 @@ import { useLogInteraction } from "@/lib/data/connections";
 import { useCheckHabit, type HabitCheck } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { checkIn } from "../../../../jest/fixtures";
-
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
-jest.mock("expo-crypto", () => ({ randomUUID: () => "uuid-1" }));
+import { checkIn } from "@test/fixtures";
 
 const wrapperFor = (client: QueryClient) =>
   function Wrapper({ children }: { children: ReactNode }) {

@@ -2,8 +2,7 @@ import { isoAt, shiftDay, torontoDay, type HabitRecords } from "@/core";
 
 import { habitWidgets, tileEntry } from "@/lib/widgets/habit-widgets";
 
-// eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
-import { habit, timedHabit } from "../../../../jest/fixtures";
+import { habit, timedHabit } from "@test/fixtures";
 
 const NOW = new Date();
 const TODAY = torontoDay(NOW);

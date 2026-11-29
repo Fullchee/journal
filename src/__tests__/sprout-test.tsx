@@ -12,10 +12,7 @@ const sprout = () => screen.getByTestId("sprout", { includeHiddenElements: true 
 // react-native-svg leaves out a zero offset, which draws the whole line.
 const undrawnLength = () => z.number().parse(line().props["strokeDashoffset"] ?? 0);
 
-beforeEach(() => jest.useFakeTimers());
-
 afterEach(() => {
-  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 

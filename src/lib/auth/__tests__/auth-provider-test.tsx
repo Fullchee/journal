@@ -8,8 +8,6 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import type { AuthStatus } from "@/lib/auth/auth-status";
 import { DataProvider } from "@/lib/data/data-provider";
 
-jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
-
 jest.mock("expo-network", () => ({
   addNetworkStateListener: () => ({ remove: jest.fn() }),
 }));
