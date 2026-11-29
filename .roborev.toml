@@ -1,0 +1,21 @@
+# Claude Code's reviewer already loads CLAUDE.md and AGENTS.md; these lines say only what a review should weigh or skip.
+review_min_severity = "medium"
+auto_close_passing_reviews = true
+exclude_patterns = [
+  "bun.lock",
+  "skills-lock.json",
+  ".secrets.baseline",
+  ".github/workflows/actions.lock",
+  ".agents/**",
+  "tools/oxlint/anti-slop/**",
+]
+
+review_guidelines = """
+Flag:
+- A Worker handler that skips authorize, authorizeWriter or a wrapper (worker/lib/auth.ts): Access lets in any email, so the Worker must check for the owner.
+- Day math from local Date fields in src/core or worker instead of torontoDay and shiftDay (src/core/calendar.ts): the Worker runs in UTC.
+
+Skip:
+- iOS, multi-user, rate limiting, i18n and scale concerns.
+- Formatting, lint and dead code: oxfmt, oxlint and fallow gate them.
+"""
