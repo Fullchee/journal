@@ -10,20 +10,13 @@ import {
 import { MISSED } from "@/core/habit-day";
 import type { Habit } from "@/core/habits-view";
 import type { HabitRecords } from "@/core";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, target } from "./helpers/habit";
+import { emptyRecords } from "./helpers/records";
 
 // A Saturday at noon, so a weekday pattern is fixed.
 const TODAY = torontoDay(new Date(isoAt("2026-11-14", 12 * 60)));
 
 const ago = (days: number) => shiftDay(TODAY, -days);
-
-const records = (over: Partial<HabitRecords> = {}): HabitRecords => ({
-  counts: {},
-  durations: {},
-  skips: {},
-  restPeriods: [],
-  ...over,
-});
 
 const walk = (over: Partial<Habit> = {}) =>
   makeHabit({ id: "walk", name: "Walk", startDate: ago(30), ...over });
@@ -90,12 +83,14 @@ describe("calendarReader", () => {
   it("can't log before the start date or after today", () => {
     const habit = walk({ startDate: ago(5) });
 
-    expect(stateOn(habit, records(), ago(6))).toBe("before-start");
-    expect(stateOn(habit, records(), ago(-1))).toBe("future");
+    expect(stateOn(habit, emptyRecords(), ago(6))).toBe("before-start");
+    expect(stateOn(habit, emptyRecords(), ago(-1))).toBe("future");
   });
 
   it("reads done, Not done and an empty due day, with the next tap of the week row", () => {
-    const recorded = records({ counts: { [ago(2)]: { walk: 1 }, [ago(1)]: { walk: MISSED } } });
+    const recorded = emptyRecords({
+      counts: { [ago(2)]: { walk: 1 }, [ago(1)]: { walk: MISSED } },
+    });
 
     expect(calendarReader(walk(), recorded, TODAY)(ago(2))).toEqual({
       date: ago(2),
@@ -116,7 +111,7 @@ describe("calendarReader", () => {
   });
 
   it("reads a Not done with a cause as skipped, and one without as missed", () => {
-    const recorded = records({
+    const recorded = emptyRecords({
       counts: { [ago(3)]: { walk: MISSED }, [ago(4)]: { walk: MISSED } },
       skips: { [ago(3)]: { walk: { cause: "outside", note: "Rain" } } },
     });
@@ -129,7 +124,7 @@ describe("calendarReader", () => {
   });
 
   it("reads a Rest mode day, unless it holds an answer", () => {
-    const recorded = records({
+    const recorded = emptyRecords({
       counts: { [ago(2)]: { walk: 1 } },
       restPeriods: [{ start: ago(3), end: ago(2) }],
     });
@@ -141,30 +136,30 @@ describe("calendarReader", () => {
   it("reads a day outside every Season as off-season", () => {
     const habit = walk({ seasons: [{ start: ago(2), end: null }] });
 
-    expect(stateOn(habit, records(), ago(3))).toBe("off-season");
-    expect(stateOn(habit, records(), ago(2))).toBe("empty");
+    expect(stateOn(habit, emptyRecords(), ago(3))).toBe("off-season");
+    expect(stateOn(habit, emptyRecords(), ago(2))).toBe("empty");
   });
 
   it("reads a day off a fixed-weekday schedule as not due", () => {
     // Saturday only: today is due, yesterday (a Friday) is not.
     const habit = walk({ target: { type: "days", count: 1, days: [6] } });
 
-    expect(stateOn(habit, records(), TODAY)).toBe("empty");
-    expect(stateOn(habit, records(), ago(1))).toBe("not-due");
+    expect(stateOn(habit, emptyRecords(), TODAY)).toBe("empty");
+    expect(stateOn(habit, emptyRecords(), ago(1))).toBe("not-due");
   });
 
   it("reads a day between an Every N days Habit's due days as not due", () => {
     // Started 30 days ago, every 3 days: today and 3 days ago are due, the days between are not.
-    const habit = walk({ target: { type: "interval", count: 3, days: [] } });
+    const habit = walk({ target: target.interval(3) });
 
-    expect(stateOn(habit, records(), TODAY)).toBe("empty");
-    expect(stateOn(habit, records(), ago(3))).toBe("empty");
-    expect(stateOn(habit, records(), ago(1))).toBe("not-due");
+    expect(stateOn(habit, emptyRecords(), TODAY)).toBe("empty");
+    expect(stateOn(habit, emptyRecords(), ago(3))).toBe("empty");
+    expect(stateOn(habit, emptyRecords(), ago(1))).toBe("not-due");
   });
 
   it("shows a count Habit's count and adds one per tap", () => {
     const habit = walk({ record: "count" });
-    const recorded = records({ counts: { [ago(1)]: { walk: 3 } } });
+    const recorded = emptyRecords({ counts: { [ago(1)]: { walk: 3 } } });
 
     expect(calendarReader(habit, recorded, TODAY)(ago(1))).toMatchObject({
       state: "done",
@@ -175,7 +170,7 @@ describe("calendarReader", () => {
 
   it("never marks a bad Habit missed", () => {
     const habit = walk({ kind: "bad" });
-    const recorded = records({ counts: { [ago(1)]: { walk: MISSED } } });
+    const recorded = emptyRecords({ counts: { [ago(1)]: { walk: MISSED } } });
 
     expect(stateOn(habit, recorded, ago(1))).toBe("empty");
   });
@@ -187,7 +182,7 @@ describe("calendarReader", () => {
       target: { type: "days", count: 1, days: [6] },
     });
 
-    const recorded = records({
+    const recorded = emptyRecords({
       durations: { [ago(1)]: { walk: entry(10) }, [ago(7)]: { walk: entry(45) } },
     });
 

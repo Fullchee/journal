@@ -6,7 +6,8 @@ import type { Counts, Habit } from "@/core/habits-view";
 import { endSeason, openSeason, startSeason } from "@/core/season";
 import { notThisYear, notYet, seasonNudge } from "@/core/season-nudge";
 import { dueToday } from "@/core/today-view";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, target } from "./helpers/habit";
+import { emptyRecords } from "./helpers/records";
 
 // Wednesday and Saturday, with the 2026 dragon boat Season.
 const dragonBoat = makeHabit({
@@ -19,7 +20,7 @@ const dragonBoat = makeHabit({
 const noonOn = (day: string) => new Date(isoAt(day, 12 * 60));
 
 const isDue = (habit: typeof dragonBoat, day: string) =>
-  habitDays(habit, { counts: {}, durations: {} }).on(noonOn(day)).due;
+  habitDays(habit, emptyRecords()).on(noonOn(day)).due;
 
 describe("due days in a Season", () => {
   test.each([
@@ -43,10 +44,7 @@ describe("due days in a Season", () => {
   });
 
   test("Today leaves out a Habit outside its Season", () => {
-    assert.deepEqual(
-      dueToday([dragonBoat], { counts: {}, durations: {}, restPeriods: [] }, noonOn("2026-10-21")),
-      [],
-    );
+    assert.deepEqual(dueToday([dragonBoat], emptyRecords(), noonOn("2026-10-21")), []);
   });
 });
 
@@ -59,7 +57,7 @@ function doneEvery(first: string, last: string): Counts {
   return Object.fromEntries(days.map((day) => [day, { [dragonBoat.id]: 1 }]));
 }
 
-const records = (counts: Counts) => ({ counts, durations: {}, skips: {}, restPeriods: [] });
+const records = (counts: Counts) => emptyRecords({ counts });
 
 describe("a Streak across Seasons", () => {
   const twoSeasons = {
@@ -95,7 +93,7 @@ describe("a Streak across Seasons", () => {
 
   test("an N-a-week Habit's weeks outside a Season neither grow nor break it", () => {
     const weekly = makeHabit({
-      target: { type: "weekly", count: 2, days: [] },
+      target: target.weekly(2),
       seasons: [
         { start: "2026-05-04", end: "2026-05-17" },
         { start: "2026-06-01", end: null },

@@ -14,7 +14,8 @@ import {
   type PillarSources,
 } from "@/core/pillar-balance";
 import type { HabitRecords } from "@/core";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, target } from "./helpers/habit";
+import { emptyRecords } from "./helpers/records";
 
 // A Sunday, so the window is one ISO week, 9 to 15 Nov, and the one before is 2 to 8 Nov.
 const END = "2026-11-15";
@@ -33,12 +34,10 @@ const goal = (id: number, pillar: Pillar | null, parentId: number | null = null)
   pillar,
 });
 
-const EMPTY_RECORDS: HabitRecords = { counts: {}, durations: {}, skips: {}, restPeriods: [] };
-
 const sources = (over: Partial<PillarSources>): PillarSources => ({
   goals: [],
   habits: [],
-  records: EMPTY_RECORDS,
+  records: emptyRecords(),
   sleep: [],
   activity: [],
   strengthDays: [],
@@ -227,7 +226,7 @@ const planBar = (habits: Habit[], records: Partial<HabitRecords> = {}) =>
     sources({
       goals: [goal(1, "stress"), goal(2, null, 1)],
       habits,
-      records: { ...EMPTY_RECORDS, ...records },
+      records: emptyRecords(records),
     }),
     END,
   )[0];
@@ -252,7 +251,7 @@ describe("plan pillars", () => {
   test("a weekly Habit's week that touches the window counts", () => {
     const weekly = makeHabit({
       ...daily,
-      target: { type: "weekly", count: 2, days: [] },
+      target: target.weekly(2),
     });
 
     const found = planBar([weekly], { counts: walks([day(-1), day(-8), day(-9)]) });
@@ -261,7 +260,7 @@ describe("plan pillars", () => {
   });
 
   test("a monthly Habit's month counts once it closes", () => {
-    const monthly = makeHabit({ ...daily, target: { type: "monthly", count: 1, days: [] } });
+    const monthly = makeHabit({ ...daily, target: target.monthly(1) });
     const found = planBar([monthly], { counts: walks(["2026-10-20"]) });
 
     assert.equal(found?.state, "thin");

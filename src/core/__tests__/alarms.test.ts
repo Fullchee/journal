@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { alarmNote, notificationId, notificationsFor, widgetAlarms } from "@/core/alarms";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, target } from "./helpers/habit";
 
 const NOW = new Date(2026, 10, 22, 12, 0);
 
@@ -46,10 +46,7 @@ test("notificationsFor rings a fixed-weekday Habit on its weekdays, Sunday as th
 });
 
 test("notificationsFor rings an N× a week Habit every day", () => {
-  const [notification, ...rest] = notificationsFor(
-    [{ ...wake, target: { type: "weekly", count: 3, days: [] } }],
-    [],
-  );
+  const [notification, ...rest] = notificationsFor([{ ...wake, target: target.weekly(3) }], []);
 
   assert.equal(rest.length, 0);
   assert.deepEqual(notification?.schedule.on, { hour: 7, minute: 15, second: 0 });
@@ -217,10 +214,7 @@ test("notificationsFor skips today's ring of an Every N days Habit once its time
 });
 
 test("notificationsFor rings an N× a month Habit every day", () => {
-  const [notification, ...rest] = notificationsFor(
-    [{ ...wake, target: { type: "monthly", count: 2, days: [] } }],
-    [],
-  );
+  const [notification, ...rest] = notificationsFor([{ ...wake, target: target.monthly(2) }], []);
 
   assert.equal(rest.length, 0);
   assert.deepEqual(notification?.schedule.on, { hour: 7, minute: 15, second: 0 });
@@ -229,7 +223,7 @@ test("notificationsFor rings an N× a month Habit every day", () => {
 test("alarmNote names an Every N days or N× a month Habit's days", () => {
   assert.equal(alarmNote(everyThree, "seed"), "Rings at 7:15 AM every 3 days, in the Android app.");
   assert.equal(
-    alarmNote({ ...wake, target: { type: "monthly", count: 2, days: [] } }, "seed"),
+    alarmNote({ ...wake, target: target.monthly(2) }, "seed"),
     "Rings at 7:15 AM every day, in the Android app.",
   );
 });

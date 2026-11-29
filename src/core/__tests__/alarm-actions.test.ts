@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { alarmActionCheck, alarmActions, notificationsFor } from "@/core/alarms";
 import { MISSED } from "@/core/habit-day";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, target } from "./helpers/habit";
 
 const ids = (over: Parameters<typeof makeHabit>[0]) =>
   alarmActions(makeHabit(over)).map(({ id, title }) => `${id}:${title}`);
@@ -27,7 +27,7 @@ test("a bad Habit's notification has no buttons", () => {
 });
 
 test("a One-off has Done but no Skip", () => {
-  assert.deepEqual(ids({ target: { type: "once", count: 1, days: [] } }), ["done:Done"]);
+  assert.deepEqual(ids({ target: target.once() }), ["done:Done"]);
 });
 
 test("notificationsFor puts the Habit's buttons on its notification", () => {

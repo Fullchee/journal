@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 import { amountLabel, isTiredButWired, moodLines } from "@/core/check-in-mood";
 import { briefRowOf } from "@/core/session-brief";
-import { blankCheckIn, type CheckIn } from "@/core/check-in-view";
-
-const checkIn = (rows: Partial<Pick<CheckIn, "tense" | "low" | "tired">>): CheckIn => ({
-  ...blankCheckIn(4, "2026-11-04T15:00:00Z"),
-  ...rows,
-});
+import { makeCheckIn } from "./helpers/check-in";
 
 for (const [value, label] of [
   [null, ""],
@@ -31,7 +26,7 @@ for (const [tense, tired, expected] of [
   });
 
 test("briefRowOf names each row's amount and flags tired but wired", () => {
-  const row = briefRowOf(checkIn({ tense: 2, low: 0, tired: 2 }));
+  const row = briefRowOf(makeCheckIn({ tense: 2, low: 0, tired: 2 }));
 
   assert.deepEqual(
     [row.tense, row.low, row.tired, row.tiredButWired],
@@ -41,11 +36,11 @@ test("briefRowOf names each row's amount and flags tired but wired", () => {
 
 test("moodLines counts each row over the Check-ins that answered it, most first", () => {
   const rows = [
-    checkIn({ tense: 2, tired: 2 }),
-    checkIn({ tense: 2, low: 1, tired: 2 }),
-    checkIn({ tense: 1, low: 0 }),
-    checkIn({ tense: 0 }),
-    checkIn({}),
+    makeCheckIn({ tense: 2, tired: 2 }),
+    makeCheckIn({ tense: 2, low: 1, tired: 2 }),
+    makeCheckIn({ tense: 1, low: 0 }),
+    makeCheckIn({ tense: 0 }),
+    makeCheckIn({}),
   ].map((c) => briefRowOf(c));
 
   assert.deepEqual(moodLines(rows), [
@@ -57,7 +52,7 @@ test("moodLines counts each row over the Check-ins that answered it, most first"
 });
 
 test("moodLines is empty when no Check-in answered a row", () => {
-  const unanswered = briefRowOf(checkIn({}));
+  const unanswered = briefRowOf(makeCheckIn({}));
 
   assert.deepEqual(moodLines([unanswered]), []);
 });

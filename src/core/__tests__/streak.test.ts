@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { isoAt, shiftDay } from "@/core/calendar";
-import { MISSED, type HabitRecords } from "@/core/habit-day";
-import type { Counts, Habit, Skip, Skips } from "@/core/habits-view";
+import type { Habit } from "@/core/habits-view";
 import {
   checkInStreak,
   currentStreakLabel,
@@ -14,65 +13,24 @@ import {
   streakLabel,
   weekSlot,
 } from "@/core/streak";
-import type { RestPeriod } from "@/core/rest-mode";
-import { makeHabit } from "./helpers/habit";
-
-// A Monday, so a 7-character pattern is one tracker week.
-const START = "2026-10-05";
-
-const day = (offset: number) => shiftDay(START, offset);
-
-/** Noon in Toronto on `offset` days after START. */
-const noonOn = (offset: number) => new Date(isoAt(day(offset), 12 * 60));
-
-const outside: Skip = { cause: "outside", note: "" };
-const avoidance: Skip = { cause: "avoidance", note: "" };
-
-interface DayCode {
-  count?: number;
-  skip?: Skip;
-  rest?: boolean;
-}
-
-/** What one pattern character stores: a count, a Skip cause and whether it is a Rest day. */
-const DAY_CODES = new Map<string, DayCode>([
-  ["D", { count: 1 }],
-  ["x", { count: MISSED }],
-  ["o", { count: MISSED, skip: outside }],
-  ["a", { count: MISSED, skip: avoidance }],
-  ["R", { rest: true }],
-  ["Q", { count: 1, rest: true }],
-]);
-
-/**
- * One character per day from START, spaces ignored: D done, x Not done, o outside Skip, a avoidance Skip,
- * R a Rest day, Q a Rest day done anyway, . nothing logged.
- */
-function records(pattern: string): HabitRecords {
-  const counts: Counts = {};
-  const skips: Skips = {};
-  const restPeriods: RestPeriod[] = [];
-  const days = pattern.replaceAll(" ", "");
-
-  for (let offset = 0; offset < days.length; offset++) {
-    const date = day(offset);
-    const { count, skip, rest = false } = DAY_CODES.get(days.charAt(offset)) ?? {};
-
-    if (count !== undefined) counts[date] = { up: count };
-
-    if (skip !== undefined) skips[date] = { up: skip };
-
-    if (rest) restPeriods.push({ start: date, end: date });
-  }
-
-  return { counts, durations: {}, skips, restPeriods };
-}
+import { makeHabit, makeTimedHabit, target } from "./helpers/habit";
+import {
+  emptyRecords,
+  PATTERN_START,
+  patternDay,
+  patternNoon,
+  recordsFromPattern,
+} from "./helpers/records";
 
 const daily = makeHabit();
 
 /** The Streak on the pattern's last day, as today. */
 const streakOf = (pattern: string, habit: Habit = daily) =>
-  habitStreak(habit, records(pattern), noonOn(pattern.replaceAll(" ", "").length - 1));
+  habitStreak(
+    habit,
+    recordsFromPattern(pattern),
+    patternNoon(pattern.replaceAll(" ", "").length - 1),
+  );
 
 describe("who has a Streak", () => {
   test.each([
@@ -82,22 +40,14 @@ describe("who has a Streak", () => {
       makeHabit({ target: { type: "days", count: 2, days: [1, 3] } }),
       true,
     ],
-    ["an N-a-week good Habit", makeHabit({ target: { type: "weekly", count: 3, days: [] } }), true],
-    [
-      "an N-a-month good Habit",
-      makeHabit({ target: { type: "monthly", count: 2, days: [] } }),
-      true,
-    ],
-    [
-      "an Every N days good Habit",
-      makeHabit({ target: { type: "interval", count: 3, days: [] } }),
-      true,
-    ],
+    ["an N-a-week good Habit", makeHabit({ target: target.weekly(3) }), true],
+    ["an N-a-month good Habit", makeHabit({ target: target.monthly(2) }), true],
+    ["an Every N days good Habit", makeHabit({ target: target.interval(3) }), true],
     ["a bad Habit", makeHabit({ kind: "bad" }), false],
-    ["a One-off", makeHabit({ target: { type: "once", count: 1, days: [] } }), false],
+    ["a One-off", makeHabit({ target: target.once() }), false],
     ["a Reference Habit", makeHabit({ target: { type: "none", count: 0, days: [] } }), false],
   ])("%s: %s", (_name, habit, expected) => {
-    assert.equal(streakOrNull(habit, records(""), noonOn(0)) !== null, expected);
+    assert.equal(streakOrNull(habit, emptyRecords(), patternNoon(0)) !== null, expected);
   });
 });
 
@@ -115,7 +65,7 @@ describe("daily counting", () => {
   test("today not done yet keeps yesterday's Streak and uses no Freeze", () => {
     const streak = streakOf("DDD.");
 
-    assert.deepEqual([streak.current, streak.freezes, streak.marks[day(3)]], [3, 2, "open"]);
+    assert.deepEqual([streak.current, streak.freezes, streak.marks[patternDay(3)]], [3, 2, "open"]);
   });
 
   test("full history counts: a Streak from long ago is replayed", () => {
@@ -132,7 +82,7 @@ describe("fixed-weekday counting", () => {
     const streak = streakOf("D.D....D", monWed);
 
     assert.deepEqual([streak.current, streak.freezes], [3, 2]);
-    assert.equal(streak.marks[day(1)], undefined);
+    assert.equal(streak.marks[patternDay(1)], undefined);
   });
 
   test("a done day that isn't due adds nothing", () => {
@@ -142,12 +92,15 @@ describe("fixed-weekday counting", () => {
   test("a missed due day uses a Freeze", () => {
     const streak = streakOf("D......D", monWed);
 
-    assert.deepEqual([streak.current, streak.freezes, streak.marks[day(2)]], [2, 1, "freeze"]);
+    assert.deepEqual(
+      [streak.current, streak.freezes, streak.marks[patternDay(2)]],
+      [2, 1, "freeze"],
+    );
   });
 });
 
 describe("N-a-week counting", () => {
-  const threeAWeek = makeHabit({ target: { type: "weekly", count: 3, days: [] } });
+  const threeAWeek = makeHabit({ target: target.weekly(3) });
 
   test("counts weeks in a row meeting N", () => {
     const streak = streakOf("DDD.... D.D.D.. DD", threeAWeek);
@@ -163,8 +116,8 @@ describe("N-a-week counting", () => {
     const streak = streakOf("DDD.... D...... DDD", threeAWeek);
 
     assert.deepEqual([streak.current, streak.freezes], [2, 1]);
-    assert.equal(streak.marks[day(8)], "freeze");
-    assert.equal(streak.marks[day(7)], "done");
+    assert.equal(streak.marks[patternDay(8)], "freeze");
+    assert.equal(streak.marks[patternDay(7)], "done");
   });
 
   test("outside Skips and Rest days stand in for done days in a week", () => {
@@ -174,12 +127,12 @@ describe("N-a-week counting", () => {
   });
 
   test("a counted Habit's counts add toward N", () => {
-    const counted = makeHabit({ record: "count", target: { type: "weekly", count: 3, days: [] } });
+    const counted = makeHabit({ record: "count", target: target.weekly(3) });
 
     const streak = habitStreak(
       counted,
-      { ...records(""), counts: { [day(0)]: { up: 3 } } },
-      noonOn(7),
+      emptyRecords({ counts: { [patternDay(0)]: { up: 3 } } }),
+      patternNoon(7),
     );
 
     assert.equal(streak.current, 1);
@@ -193,8 +146,8 @@ describe("N-a-week counting", () => {
 });
 
 describe("N-a-month counting", () => {
-  const twoAMonth = makeHabit({ target: { type: "monthly", count: 2, days: [] } });
-  // START is 5 Oct, so offset 27 is 1 Nov and offset 57 is 1 Dec.
+  const twoAMonth = makeHabit({ target: target.monthly(2) });
+  // PATTERN_START is 5 Oct, so offset 27 is 1 Nov and offset 57 is 1 Dec.
 
   test("counts calendar months in a row meeting N", () => {
     const streak = streakOf(`DD${".".repeat(25)}DD`, twoAMonth);
@@ -207,26 +160,32 @@ describe("N-a-month counting", () => {
     const streak = streakOf(`DD${".".repeat(55)}DD`, twoAMonth);
 
     assert.deepEqual([streak.current, streak.freezes], [2, 1]);
-    assert.equal(streak.marks[day(27)], "freeze");
+    assert.equal(streak.marks[patternDay(27)], "freeze");
   });
 });
 
 describe("Every N days counting", () => {
   const everyThree = makeHabit({
-    startDate: START,
-    target: { type: "interval", count: 3, days: [] },
+    startDate: PATTERN_START,
+    target: target.interval(3),
   });
 
   test("counts its due days, every third day from the start date", () => {
     const streak = streakOf("D..D..D", everyThree);
 
-    assert.deepEqual([streak.unit, streak.current, streak.marks[day(1)]], ["day", 3, undefined]);
+    assert.deepEqual(
+      [streak.unit, streak.current, streak.marks[patternDay(1)]],
+      ["day", 3, undefined],
+    );
   });
 
   test("a missed due day uses a Freeze", () => {
     const streak = streakOf("D.....D", everyThree);
 
-    assert.deepEqual([streak.current, streak.freezes, streak.marks[day(3)]], [2, 1, "freeze"]);
+    assert.deepEqual(
+      [streak.current, streak.freezes, streak.marks[patternDay(3)]],
+      [2, 1, "freeze"],
+    );
   });
 });
 
@@ -248,7 +207,10 @@ describe("Freezes", () => {
   test("a covered day adds 0 and is marked", () => {
     const streak = streakOf("DDDDDDDDDD.D");
 
-    assert.deepEqual([streak.current, streak.freezes, streak.marks[day(10)]], [11, 2, "freeze"]);
+    assert.deepEqual(
+      [streak.current, streak.freezes, streak.marks[patternDay(10)]],
+      [11, 2, "freeze"],
+    );
   });
 
   test("a covered day pauses the earning count without resetting it", () => {
@@ -281,13 +243,19 @@ describe("Skips by cause", () => {
   test("an outside Skip bridges for free and adds 0", () => {
     const streak = streakOf("DDoD");
 
-    assert.deepEqual([streak.current, streak.freezes, streak.marks[day(2)]], [3, 2, "outside"]);
+    assert.deepEqual(
+      [streak.current, streak.freezes, streak.marks[patternDay(2)]],
+      [3, 2, "outside"],
+    );
   });
 
   test("an avoidance Skip counts as missed", () => {
     const streak = streakOf("DDaD");
 
-    assert.deepEqual([streak.current, streak.freezes, streak.marks[day(2)]], [3, 1, "freeze"]);
+    assert.deepEqual(
+      [streak.current, streak.freezes, streak.marks[patternDay(2)]],
+      [3, 1, "freeze"],
+    );
   });
 
   test("a Skip with no cause counts as missed", () => {
@@ -314,8 +282,8 @@ describe("Repair", () => {
 
     assert.equal(streak.current, 1);
     assert.deepEqual(streak.repair, {
-      brokeOn: day(7),
-      closesOn: day(14),
+      brokeOn: patternDay(7),
+      closesOn: patternDay(14),
       restores: 5,
       doneDays: 1,
     });
@@ -353,7 +321,7 @@ describe("Rest mode", () => {
   test("Rest days neither grow nor break the Streak, and use no Freeze", () => {
     const streak = streakOf("DDRRRD");
 
-    assert.deepEqual([streak.current, streak.freezes, streak.marks[day(2)]], [3, 2, "rest"]);
+    assert.deepEqual([streak.current, streak.freezes, streak.marks[patternDay(2)]], [3, 2, "rest"]);
   });
 
   test("a Habit done during Rest mode still adds 1", () => {
@@ -376,31 +344,33 @@ test("the longest Streak never goes down", () => {
 
 test("today is the Toronto day: 23:30 in Toronto is still that day", () => {
   // 03:30 UTC on day 3 is 23:30 on day 2 in Toronto (EDT), so day 2 is today and not yet missed.
-  const lateNight = new Date(`${day(3)}T03:30:00Z`);
-  const streak = habitStreak(daily, records("DD."), lateNight);
+  const lateNight = new Date(`${patternDay(3)}T03:30:00Z`);
+  const streak = habitStreak(daily, recordsFromPattern("DD."), lateNight);
 
-  assert.deepEqual([streak.current, streak.freezes, streak.marks[day(2)]], [2, 2, "open"]);
+  assert.deepEqual([streak.current, streak.freezes, streak.marks[patternDay(2)]], [2, 2, "open"]);
 });
 
 const timedEntry = (minutes: number) => ({ up: [{ id: 1, startTime: "08:00", minutes }] });
 
 test("a timed Habit is done on days that reach its minutes", () => {
-  const timed = makeHabit({ record: "duration", targetMinutes: 30 });
+  const timed = makeTimedHabit({ targetMinutes: 30 });
 
   const durations = {
-    [day(0)]: timedEntry(30),
-    [day(1)]: timedEntry(45),
-    [day(2)]: timedEntry(10),
+    [patternDay(0)]: timedEntry(30),
+    [patternDay(1)]: timedEntry(45),
+    [patternDay(2)]: timedEntry(10),
   };
 
-  const streak = habitStreak(timed, { ...records(""), durations }, noonOn(2));
+  const streak = habitStreak(timed, emptyRecords({ durations }), patternNoon(2));
 
   assert.equal(streak.current, 2);
 });
 
 // Streak milestones replay every tracker Habit on each render, so one Habit's long import mustn't slow the rest (#44).
 test("a Streak does no work for Days only other Habits logged", () => {
-  const pastDays = Array.from({ length: 1000 }, (_, offset) => shiftDay(START, -offset - 1));
+  const pastDays = Array.from({ length: 1000 }, (_, offset) =>
+    shiftDay(PATTERN_START, -offset - 1),
+  );
 
   const liftYears = Object.fromEntries(
     pastDays.map((date, id) => [date, { lift: [{ id, startTime: "08:00", minutes: 45 }] }]),
@@ -408,12 +378,12 @@ test("a Streak does no work for Days only other Habits logged", () => {
 
   const readYears = Object.fromEntries(pastDays.map((date) => [date, { read: 1 }]));
 
-  const own = records("DD.");
+  const own = recordsFromPattern("DD.");
 
   const clockReads = jest.spyOn(Intl.DateTimeFormat.prototype, "formatToParts");
 
   try {
-    const alone = habitStreak(daily, own, noonOn(2));
+    const alone = habitStreak(daily, own, patternNoon(2));
     const readsAlone = clockReads.mock.calls.length;
 
     clockReads.mockClear();
@@ -421,7 +391,7 @@ test("a Streak does no work for Days only other Habits logged", () => {
     const beside = habitStreak(
       daily,
       { ...own, counts: { ...readYears, ...own.counts }, durations: liftYears },
-      noonOn(2),
+      patternNoon(2),
     );
 
     assert.deepEqual(beside, alone);
@@ -457,7 +427,7 @@ describe("the day grid", () => {
   test("whole Monday-to-Sunday weeks ending this week, each day marked and labelled", () => {
     // Today is Wednesday of the second week.
     const streak = streakOf("DoR..DD DQD");
-    const grid = streakGrid(daily, streak, 2, noonOn(9));
+    const grid = streakGrid(daily, streak, 2, patternNoon(9));
 
     assert.deepEqual(
       grid.map((week) => week.map(({ mark }) => mark)),
@@ -466,47 +436,51 @@ describe("the day grid", () => {
         ["done", "done", "done", "later", "later", "later", "later"],
       ],
     );
-    assert.deepEqual(grid[0]?.[1], { date: day(1), mark: "outside", label: "Skipped, outside" });
+    assert.deepEqual(grid[0]?.[1], {
+      date: patternDay(1),
+      mark: "outside",
+      label: "Skipped, outside",
+    });
   });
 
   test("days before the first done day are blank, and days not due are marked so", () => {
     const monWed = makeHabit({ target: { type: "days", count: 2, days: [1, 3] } });
-    const grid = streakGrid(monWed, streakOf("....... D", monWed), 2, noonOn(7));
+    const grid = streakGrid(monWed, streakOf("....... D", monWed), 2, patternNoon(7));
 
     assert.deepEqual(
       grid[0]?.map(({ mark }) => mark),
       ["missed", "off", "missed", "off", "off", "off", "off"],
     );
-    assert.deepEqual(grid[1]?.[0], { date: day(7), mark: "done", label: "Done" });
+    assert.deepEqual(grid[1]?.[0], { date: patternDay(7), mark: "done", label: "Done" });
   });
 
   test("today before it is done reads Today", () => {
-    assert.equal(streakGrid(daily, streakOf("D."), 1, noonOn(1))[0]?.[1]?.label, "Today");
+    assert.equal(streakGrid(daily, streakOf("D."), 1, patternNoon(1))[0]?.[1]?.label, "Today");
   });
 });
 
 // A Check-in at 23:30 Toronto time counts on that day, not the next UTC day.
-const lateOn = (offset: number) => isoAt(day(offset), 23 * 60 + 30);
+const lateOn = (offset: number) => isoAt(patternDay(offset), 23 * 60 + 30);
 
 describe("the Check-in Streak", () => {
   test("counts days with at least one Check-in, on the Toronto day", () => {
-    const streak = checkInStreak([lateOn(0), lateOn(1), lateOn(1), lateOn(2)], [], noonOn(3));
+    const streak = checkInStreak([lateOn(0), lateOn(1), lateOn(1), lateOn(2)], [], patternNoon(3));
 
-    assert.deepEqual([streak.current, streak.marks[day(3)]], [3, "open"]);
+    assert.deepEqual([streak.current, streak.marks[patternDay(3)]], [3, "open"]);
   });
 
   test("uses Freezes and Rest days like a daily Habit", () => {
-    const rest = [{ start: day(2), end: day(2) }];
-    const streak = checkInStreak([lateOn(0), lateOn(1), lateOn(4)], rest, noonOn(4));
+    const rest = [{ start: patternDay(2), end: patternDay(2) }];
+    const streak = checkInStreak([lateOn(0), lateOn(1), lateOn(4)], rest, patternNoon(4));
 
     assert.deepEqual(
-      [streak.current, streak.freezes, streak.marks[day(2)], streak.marks[day(3)]],
+      [streak.current, streak.freezes, streak.marks[patternDay(2)], streak.marks[patternDay(3)]],
       [3, 1, "rest", "freeze"],
     );
   });
 
   test("no Check-in yet means no Streak", () => {
-    assert.equal(checkInStreak([], [], noonOn(0)).current, 0);
+    assert.equal(checkInStreak([], [], patternNoon(0)).current, 0);
   });
 });
 

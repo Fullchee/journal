@@ -4,7 +4,8 @@ import { answerTree, asksTreeQuestion, habitStage, TREE_WAIT_DAYS } from "@/core
 import { isTree, isTreeOn, treeSpans } from "@/core/habit-tree";
 import type { Counts, Habit } from "@/core/habits-view";
 import type { RestPeriod } from "@/core/rest-mode";
-import { makeHabit } from "./helpers/habit";
+import { makeHabit, target } from "./helpers/habit";
+import { emptyRecords } from "./helpers/records";
 
 const START = "2026-09-01";
 const TODAY = "2026-11-22";
@@ -20,7 +21,7 @@ function records(
 
   for (const day of days) if (done(day)) counts[day] = { up: 1 };
 
-  return { counts, durations: {}, skips: {}, restPeriods };
+  return emptyRecords({ counts, restPeriods });
 }
 
 // 82 days of every day done: Strength near 99%, past the 66-day floor.
@@ -33,7 +34,7 @@ const never = records(() => false);
 describe("habitStage", () => {
   test.each<[string, Partial<Habit>]>([
     ["a bad Habit", { kind: "bad" }],
-    ["a One-off", { target: { type: "once", count: 1, days: [] } }],
+    ["a One-off", { target: target.once() }],
     ["a Reference Habit", { target: { type: "none", count: 7, days: [] } }],
   ])("is null for %s", (_name, over) => {
     expect(habitStage(makeHabit({ ...over, startDate: START }), records(), NOW)).toBeNull();
