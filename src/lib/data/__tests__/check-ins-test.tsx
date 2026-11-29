@@ -1,13 +1,6 @@
-import {
-  QueryClientProvider,
-  dehydrate,
-  onlineManager,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { dehydrate, onlineManager, type QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
-import { blankCheckIn, type CheckIn } from "@/core";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
 import { isRestorableCapture } from "@/lib/data/captures";
@@ -20,6 +13,9 @@ import {
 } from "@/lib/data/check-ins";
 import { createQueryClient, isUnsent } from "@/lib/data/query-client";
 
+import { checkIn } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
+
 const clients: QueryClient[] = [];
 
 function testClient() {
@@ -29,11 +25,6 @@ function testClient() {
 
   return client;
 }
-
-const wrapperFor = (client: QueryClient) =>
-  function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  };
 
 const storedCaptures = (client: QueryClient) =>
   dehydrate(client, { shouldDehydrateMutation: isUnsent }).mutations;
@@ -59,7 +50,7 @@ describe("stored Check-in captures", () => {
     const { result } = await renderHook(
       () => ({ create: useCreateCheckIn(), update: useUpdateCheckIn() }),
       {
-        wrapper: wrapperFor(client),
+        wrapper: queryWrapper({ client }),
       },
     );
 
@@ -80,7 +71,9 @@ describe("stored Check-in captures", () => {
   it("don't restore when their variables no longer match", async () => {
     const client = testClient();
 
-    const { result } = await renderHook(() => useUpdateCheckIn(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useUpdateCheckIn(), {
+      wrapper: queryWrapper({ client }),
+    });
 
     await act(() => {
       result.current(42, { score: 3 });
@@ -126,12 +119,6 @@ describe("guessPlace with a position", () => {
   });
 });
 
-const checkIn = (over: Partial<CheckIn>): CheckIn => ({
-  ...blankCheckIn(8, "2026-11-10T12:00:00Z"),
-  id: 1,
-  ...over,
-});
-
 const listReads = () =>
   jest.mocked(apiFetch).mock.calls.filter(([, init]) => init.method === undefined).length;
 
@@ -147,7 +134,7 @@ async function renderCaptures() {
 
   const rendered = await renderHook(
     () => ({ list: useCheckIns(), create: useCreateCheckIn(), update: useUpdateCheckIn() }),
-    { wrapper: wrapperFor(client) },
+    { wrapper: queryWrapper({ client }) },
   );
 
   await waitFor(() => expect(rendered.result.current.list.data).toBeDefined());

@@ -1,6 +1,5 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { STREAKS_KEY } from "@/lib/data/habits";
@@ -9,21 +8,14 @@ import type { FitbitWriters } from "@/lib/health/fitbit-auto-log";
 import { useFitbitWriters } from "@/lib/health/fitbit-writers";
 
 import { fakeApi, reply, type Respond } from "@test/fake-api";
-import { habit } from "@test/fixtures";
+import { habit, habitsBody, streaksBody } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
 
-const history = (counts: Record<string, Record<string, number>>) => ({
-  counts,
-  durations: {},
-  skips: {},
-  restPeriods: [],
-});
+const HISTORY = streaksBody({ counts: { "2026-11-01": { walk: 1 } } });
 
-const HISTORY = history({ "2026-11-01": { walk: 1 } });
-
-const TRACKER = {
-  habits: [habit(), habit({ id: "lift", record: "duration" })],
+const TRACKER = habitsBody([habit(), habit({ id: "lift", record: "duration" })], {
   counts: { "2026-11-10": { walk: -1 } },
-};
+});
 
 function serve({ tracker = reply(TRACKER), streaks = reply(HISTORY) } = {}) {
   return fakeApi({
@@ -45,13 +37,9 @@ function useRecordedWriters() {
 }
 
 async function mount(client: QueryClient = createQueryClient()) {
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
   rendered.length = 0;
 
-  return renderHook(useRecordedWriters, { wrapper });
+  return renderHook(useRecordedWriters, { wrapper: queryWrapper({ client }) });
 }
 
 const failing = jest.fn<ReturnType<Respond>, Parameters<Respond>>(() => {
@@ -105,7 +93,7 @@ describe("useFitbitWriters", () => {
     await first.unmount();
 
     // Answered Not done on web since the cache was saved.
-    serve({ streaks: reply(history({ "2026-11-01": { walk: -1 } })) });
+    serve({ streaks: reply(streaksBody({ counts: { "2026-11-01": { walk: -1 } } })) });
     const { result } = await mount(client);
 
     await waitFor(() => expect(result.current?.counts["2026-11-01"]).toEqual({ walk: -1 }));

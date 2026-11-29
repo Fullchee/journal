@@ -1,14 +1,13 @@
 import type { CalendarLink, CalendarLinksBody, CalendarSeries } from "@/core";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 
 import { CalendarLinks } from "@/components/habits/calendar-links";
 import { EveningReviewRow } from "@/components/today/evening-review-row";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
-import { createQueryClient } from "@/lib/data/query-client";
 
 import { fakeApi, pendingApi, reply, type Respond } from "@test/fake-api";
+import { renderWithQuery } from "@test/query";
 
 const GYM_LINK: CalendarLink = {
   habit: "gym",
@@ -43,14 +42,11 @@ const body = (links: CalendarLink[], series?: CalendarLinksBody["series"]): Cale
 const serve = (links: Respond, series: Respond = reply(body([]))) =>
   fakeApi({ "/api/calendar-links": links, "/api/calendar-links?series=1": series });
 
-const show = (node: React.ReactNode) =>
-  render(<QueryClientProvider client={createQueryClient()}>{node}</QueryClientProvider>);
-
 describe("CalendarLinks", () => {
   it("lists only this Habit's links and changes a link's default", async () => {
     const { writes } = serve(reply(body([GYM_LINK, OTHER_LINK])));
 
-    await show(<CalendarLinks habit="gym" />);
+    await renderWithQuery(<CalendarLinks habit="gym" />);
 
     expect(await screen.findByText("120 Parl workout")).toBeOnTheScreen();
     expect(screen.queryByText("Zoom")).toBeNull();
@@ -71,7 +67,7 @@ describe("CalendarLinks", () => {
   it("unlinks a series", async () => {
     const { writes } = serve(reply(body([GYM_LINK])));
 
-    await show(<CalendarLinks habit="gym" />);
+    await renderWithQuery(<CalendarLinks habit="gym" />);
     await userEvent.press(await screen.findByRole("button", { name: "Unlink" }));
 
     await waitFor(() =>
@@ -89,7 +85,7 @@ describe("CalendarLinks", () => {
       reply(body([GYM_LINK], { status: "ok", value: [PARL, SIT] })),
     );
 
-    await show(<CalendarLinks habit="gym" />);
+    await renderWithQuery(<CalendarLinks habit="gym" />);
     await userEvent.press(await screen.findByRole("button", { name: "Link a recurring event" }));
 
     expect(await screen.findByText("Pape Meditation · Me · 5×")).toBeOnTheScreen();
@@ -114,7 +110,7 @@ describe("CalendarLinks", () => {
   it("says when there is nothing left to link", async () => {
     serve(reply(body([])), reply(body([], { status: "ok", value: [] })));
 
-    await show(<CalendarLinks habit="gym" />);
+    await renderWithQuery(<CalendarLinks habit="gym" />);
     expect(await screen.findByText("Not linked to any calendar event.")).toBeOnTheScreen();
     await userEvent.press(screen.getByRole("button", { name: "Link a recurring event" }));
 
@@ -134,7 +130,7 @@ describe("CalendarLinks", () => {
   ])("explains a picker that can't list series (%#)", async (series, text) => {
     serve(reply(body([])), series);
 
-    await show(<CalendarLinks habit="gym" />);
+    await renderWithQuery(<CalendarLinks habit="gym" />);
     await userEvent.press(await screen.findByRole("button", { name: "Link a recurring event" }));
 
     expect(await screen.findByText(text)).toBeOnTheScreen();
@@ -146,7 +142,7 @@ describe("CalendarLinks", () => {
       "POST /api/calendar-links": reply(new ApiError(400, { error: "no such habit" })),
     });
 
-    await show(<CalendarLinks habit="gym" />);
+    await renderWithQuery(<CalendarLinks habit="gym" />);
     await userEvent.press(await screen.findByRole("button", { name: "Unlink" }));
 
     expect(await screen.findByText("Couldn't save the link. Try again.")).toBeOnTheScreen();
@@ -155,7 +151,7 @@ describe("CalendarLinks", () => {
   it("ignores a default tap while a change is saving", async () => {
     serve(reply(body([GYM_LINK])));
 
-    await show(<CalendarLinks habit="gym" />);
+    await renderWithQuery(<CalendarLinks habit="gym" />);
     const unlink = await screen.findByRole("button", { name: "Unlink" });
 
     pendingApi();
@@ -172,13 +168,13 @@ describe("CalendarLinks", () => {
 
 describe("EveningReviewRow", () => {
   it("opens the Evening review in the evening", async () => {
-    await show(<EveningReviewRow now={new Date("2026-11-12T22:30:00Z")} />);
+    await renderWithQuery(<EveningReviewRow now={new Date("2026-11-12T22:30:00Z")} />);
 
     expect(await screen.findByRole("link", { name: /Evening review/ })).toBeOnTheScreen();
   });
 
   it("stays hidden before 5 PM", async () => {
-    await show(<EveningReviewRow now={new Date("2026-11-12T20:00:00Z")} />);
+    await renderWithQuery(<EveningReviewRow now={new Date("2026-11-12T20:00:00Z")} />);
 
     expect(screen.toJSON()).toBeNull();
   });

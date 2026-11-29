@@ -1,5 +1,6 @@
-import { isoAt, shiftDay, torontoDay, type HabitRecords } from "@/core";
+import { isoAt, shiftDay, torontoDay } from "@/core";
 
+import { emptyRecords } from "@/core/__tests__/helpers/records";
 import { habitWidgets, tileEntry } from "@/lib/widgets/habit-widgets";
 
 import { habit, timedHabit } from "@test/fixtures";
@@ -8,14 +9,6 @@ const NOW = new Date();
 const TODAY = torontoDay(NOW);
 const YESTERDAY = shiftDay(TODAY, -1);
 
-const records = (over: Partial<HabitRecords> = {}): HabitRecords => ({
-  counts: {},
-  durations: {},
-  skips: {},
-  restPeriods: [],
-  ...over,
-});
-
 const entry = (startTime: string) => ({ id: 1, startTime, minutes: 10 });
 
 describe("habitWidgets", () => {
@@ -23,7 +16,9 @@ describe("habitWidgets", () => {
     const walk = habit({ id: "walk", name: "Walk" });
     const meds = habit({ id: "meds", name: "Meds" });
 
-    expect(habitWidgets([walk, meds], records({ counts: { [TODAY]: { meds: 1 } } }), NOW)).toEqual({
+    expect(
+      habitWidgets([walk, meds], emptyRecords({ counts: { [TODAY]: { meds: 1 } } }), NOW),
+    ).toEqual({
       date: TODAY,
       due: [{ id: "walk", name: "Walk", tick: true, places: [], time: null, priority: "normal" }],
       places: [],
@@ -34,7 +29,7 @@ describe("habitWidgets", () => {
   it("gives a timed Habit no tick, since it logs minutes", () => {
     const read = timedHabit({ id: "read", name: "Read" });
 
-    expect(habitWidgets([read], records(), NOW).due).toMatchObject([
+    expect(habitWidgets([read], emptyRecords(), NOW).due).toMatchObject([
       { id: "read", name: "Read", tick: false },
     ]);
   });
@@ -48,7 +43,7 @@ describe("habitWidgets", () => {
       priority: "high",
     });
 
-    expect(habitWidgets([lift], records(), NOW).due).toEqual([
+    expect(habitWidgets([lift], emptyRecords(), NOW).due).toEqual([
       { id: "lift", name: "Lift", tick: true, places: ["Gym"], time: "07:30", priority: "high" },
     ]);
   });
@@ -58,7 +53,7 @@ describe("habitWidgets", () => {
     const stretch = habit({ id: "stretch", places: [" gym ", "Office"] });
     const shelved = habit({ id: "shelved", places: ["Library"], active: false });
 
-    expect(habitWidgets([lift, stretch, shelved], records(), NOW).places).toEqual([
+    expect(habitWidgets([lift, stretch, shelved], emptyRecords(), NOW).places).toEqual([
       "Gym",
       "Home",
       "Office",
@@ -76,14 +71,14 @@ describe("the Quick Settings tile's Habit", () => {
       [TODAY]: { meditate: [entry("06:30")], read: [entry("07:15")] },
     };
 
-    expect(habitWidgets([meditate, read], records({ durations }), NOW).timed).toEqual({
+    expect(habitWidgets([meditate, read], emptyRecords({ durations }), NOW).timed).toEqual({
       id: "read",
       name: "Read",
     });
   });
 
   it("is the first timed Habit when none was logged this week", () => {
-    expect(habitWidgets([meditate, read], records(), NOW).timed).toEqual({
+    expect(habitWidgets([meditate, read], emptyRecords(), NOW).timed).toEqual({
       id: "meditate",
       name: "Meditate",
     });
@@ -95,14 +90,16 @@ describe("the Quick Settings tile's Habit", () => {
     const walk = habit({ id: "walk", name: "Walk" });
     const durations = { [TODAY]: { hevy: [entry("08:00")], shelved: [entry("09:00")] } };
 
-    expect(habitWidgets([hevy, shelved, walk, read], records({ durations }), NOW).timed).toEqual({
+    expect(
+      habitWidgets([hevy, shelved, walk, read], emptyRecords({ durations }), NOW).timed,
+    ).toEqual({
       id: "read",
       name: "Read",
     });
   });
 
   it("is none without a timed Habit", () => {
-    expect(habitWidgets([habit()], records(), NOW).timed).toBeNull();
+    expect(habitWidgets([habit()], emptyRecords(), NOW).timed).toBeNull();
   });
 });
 

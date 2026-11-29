@@ -8,7 +8,7 @@ import { createQueryClient } from "@/lib/data/query-client";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, type Write } from "@test/fake-api";
-import { habit } from "@test/fixtures";
+import { habit, habitsBody, streaksBody } from "@test/fixtures";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -40,8 +40,8 @@ const boat = habit({
 
 function serveToday(habits: Habit[]) {
   return fakeApi({
-    "/api/habits": () => ({ habits, counts: {}, durations: {}, skips: {} }),
-    "/api/streaks": () => ({ counts: {}, durations: {}, skips: {}, restPeriods: [] }),
+    "/api/habits": () => habitsBody(habits),
+    "/api/streaks": () => streaksBody(),
     "/api/check-ins": () => ({ checkIns: [] }),
     "/api/check-ins?at": () => ({ place: null }),
     "/api/connections": () => ({ connections: [] }),

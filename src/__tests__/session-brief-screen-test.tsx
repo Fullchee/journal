@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider, dehydrate } from "@tanstack/react-query";
-import { act, render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { dehydrate, type QueryClient } from "@tanstack/react-query";
+import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import type { BriefBody, BriefRow } from "@/core";
 import { Share } from "react-native";
 
@@ -12,6 +12,7 @@ import type { WindowBody } from "@/lib/data/session-brief";
 import { resetRouteMocks, setOnline } from "@test/route-mocks";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, pendingApi, reply } from "@test/fake-api";
+import { noRetryClient, renderWithQuery } from "@test/query";
 import { pickOnAndroid } from "@test/android-picker";
 
 // The real predicate needs the persister's storage; the rule is the same: only `persist` queries are stored.
@@ -77,18 +78,13 @@ const briefRoutes = ({
   "/api/session-brief": reply(brief),
 });
 
-// Each render gets a fresh client; the holder lets tests and cleanup reach it.
-const rendered = { client: new QueryClient() };
+let client: QueryClient;
 
-async function renderBrief() {
-  rendered.client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+beforeEach(() => {
+  client = noRetryClient();
+});
 
-  return render(
-    <QueryClientProvider client={rendered.client}>
-      <SessionBriefScreen />
-    </QueryClientProvider>,
-  );
-}
+const renderBrief = () => renderWithQuery(<SessionBriefScreen />, { client });
 
 const rewriteBrief = () => userEvent.press(screen.getByRole("button", { name: "Rewrite brief" }));
 
@@ -98,8 +94,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rendered.client.unmount();
-  rendered.client.clear();
+  client.unmount();
+  client.clear();
   resetRouteMocks();
 });
 
@@ -298,7 +294,7 @@ it("never stores the brief and drops it on leaving", async () => {
   await screen.findByLabelText("Since: 2026-11-01");
   await screen.findByText(/A slow week/);
 
-  const persisted = dehydrate(rendered.client, {
+  const persisted = dehydrate(client, {
     shouldDehydrateQuery: shouldPersistQuery,
   }).queries;
 
@@ -307,7 +303,7 @@ it("never stores the brief and drops it on leaving", async () => {
   await view.unmount();
 
   await waitFor(() =>
-    expect(rendered.client.getQueryCache().findAll({ queryKey: ["session-brief"] })).toEqual([]),
+    expect(client.getQueryCache().findAll({ queryKey: ["session-brief"] })).toEqual([]),
   );
 });
 

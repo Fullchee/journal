@@ -1,12 +1,12 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { useHabitNames } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import { checkIn, habit, timedHabit } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
 
 let client: QueryClient;
 
@@ -19,10 +19,6 @@ afterEach(() => {
   client.unmount();
   client.clear();
 });
-
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={client}>{children}</QueryClientProvider>
-);
 
 const serve = (habits: unknown[], doing: string[] = []) =>
   jest
@@ -42,7 +38,9 @@ it("names only the active Timed Habits", async () => {
     timedHabit({ id: "old", name: "Old", active: false }),
   ]);
 
-  const { result } = await renderHook(() => useHabitNames()(""), { wrapper });
+  const { result } = await renderHook(() => useHabitNames()(""), {
+    wrapper: queryWrapper({ client }),
+  });
 
   await waitFor(() => expect(result.current).toEqual(["Walk"]));
 });
@@ -50,7 +48,9 @@ it("names only the active Timed Habits", async () => {
 it("names no Habits while they load", async () => {
   jest.mocked(apiFetch).mockReturnValue(Promise.withResolvers<never>().promise);
 
-  const { result } = await renderHook(() => useHabitNames()(""), { wrapper });
+  const { result } = await renderHook(() => useHabitNames()(""), {
+    wrapper: queryWrapper({ client }),
+  });
 
   expect(result.current).toEqual([]);
 });
@@ -61,7 +61,9 @@ it("puts the Habit named in more past Check-ins first", async () => {
     ["Read", "Walk", "walk", "Walk "],
   );
 
-  const { result } = await renderHook(() => useHabitNames()(""), { wrapper });
+  const { result } = await renderHook(() => useHabitNames()(""), {
+    wrapper: queryWrapper({ client }),
+  });
 
   await waitFor(() => expect(result.current).toEqual(["Walk", "Read"]));
 });
@@ -73,7 +75,7 @@ it("names the Habits that fit the place, or every one when none fits", async () 
     timedHabit({ id: "code", name: "Code", places: ["Work"] }),
   ]);
 
-  const { result } = await renderHook(() => useHabitNames(), { wrapper });
+  const { result } = await renderHook(() => useHabitNames(), { wrapper: queryWrapper({ client }) });
 
   await waitFor(() => expect(result.current("Gym")).toEqual(["Lift", "Read"]));
   expect(result.current("")).toEqual(["Lift", "Read", "Code"]);

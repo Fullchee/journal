@@ -1,8 +1,6 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { HEALTH_CONNECT_ORIGINS } from "@/core";
 import storage from "expo-sqlite/kv-store";
-import type { ReactNode } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 import {
   SdkAvailabilityStatus,
@@ -13,9 +11,9 @@ import {
 } from "react-native-health-connect";
 
 import { calmAutoLog, useHealthConnectAutoLog } from "@/lib/health/health-connect-auto-log.android";
-import { createQueryClient } from "@/lib/data/query-client";
 
 import { fakeApi } from "@test/fake-api";
+import { queryWrapper } from "@test/query";
 
 jest.mock("expo-sqlite/kv-store", () => {
   const items = new Map<string, string>();
@@ -201,15 +199,7 @@ const WORKOUT = {
   metadata: { dataOrigin: HEALTH_CONNECT_ORIGINS.hevy.package },
 };
 
-async function mountAutoLog() {
-  const client = createQueryClient();
-
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  return renderHook(useHealthConnectAutoLog, { wrapper });
-}
+const mountAutoLog = () => renderHook(useHealthConnectAutoLog, { wrapper: queryWrapper() });
 
 describe("useHealthConnectAutoLog", () => {
   it("logs new sessions on the linked Habit when the app opens, from a day before the last read", async () => {

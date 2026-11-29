@@ -1,33 +1,22 @@
-import type { Habit, HabitRecords } from "@/core";
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import type { Habit } from "@/core";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
-import { CelebrationProvider } from "@/components/celebration";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { useCheckHabit, useHabitTracker, useReschedule } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
-import { useHabitRecords } from "@/lib/data/streaks";
+import { useHabitRecords, type StreakHistory } from "@/lib/data/streaks";
 
-import { habit } from "@test/fixtures";
+import { habit, habitsBody, streaksBody } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
 
 const ONCE: Habit["target"] = { type: "once", count: 1, days: [] };
 
-const wrapperFor = (client: QueryClient) =>
-  function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={client}>
-        <CelebrationProvider>{children}</CelebrationProvider>
-      </QueryClientProvider>
-    );
-  };
-
 // The owner's API: the Streak history and the Habits; a POST answers with `post()`.
-function serveWithStreaks(habits: Habit[], history: HabitRecords, post: () => Promise<undefined>) {
+function serveWithStreaks(habits: Habit[], history: StreakHistory, post: () => Promise<undefined>) {
   jest.mocked(apiFetch).mockImplementation((path, init) => {
     if (init.method === "POST") return post();
 
-    return Promise.resolve(path === "/api/streaks" ? history : { habits, counts: {} });
+    return Promise.resolve(path === "/api/streaks" ? history : habitsBody(habits));
   });
 }
 
@@ -35,9 +24,9 @@ describe("useReschedule", () => {
   const portage = habit({ id: "portage", startDate: "2026-11-02", target: ONCE });
 
   const setup = async () => {
-    const wrapper = wrapperFor(createQueryClient());
+    const wrapper = queryWrapper({ celebrate: true });
 
-    const tracker = { habits: [portage], counts: {} };
+    const tracker = habitsBody([portage]);
     // The refetch after the save never lands, so only the cache move can change the date.
     let fetches = 0;
     jest.mocked(apiFetch).mockImplementation((_path, init) => {
@@ -90,7 +79,7 @@ describe("useReschedule", () => {
     jest.mocked(apiFetch).mockResolvedValue(undefined);
 
     const { result } = await renderHook(() => useReschedule(), {
-      wrapper: wrapperFor(createQueryClient()),
+      wrapper: queryWrapper({ celebrate: true }),
     });
 
     await act(() =>
@@ -121,12 +110,10 @@ describe("useReschedule", () => {
   });
 
   it("leaves the cached Streaks alone and still refetches them", async () => {
-    const wrapper = wrapperFor(createQueryClient());
+    const wrapper = queryWrapper({ celebrate: true });
     const restPeriods = [{ start: "2026-11-01", end: "2026-11-03" }];
 
-    serveWithStreaks([portage], { counts: {}, durations: {}, skips: {}, restPeriods }, () =>
-      Promise.resolve(undefined),
-    );
+    serveWithStreaks([portage], streaksBody({ restPeriods }), () => Promise.resolve(undefined));
 
     const { result } = await renderHook(
       () => ({
@@ -161,8 +148,8 @@ describe("useReschedule", () => {
 describe("a queued Habit check", () => {
   it("lays the unsent check over the Habit lists and the Streak history", async () => {
     const client = createQueryClient();
-    const wrapper = wrapperFor(client);
-    const history: HabitRecords = { counts: {}, durations: {}, skips: {}, restPeriods: [] };
+    const wrapper = queryWrapper({ client, celebrate: true });
+    const history = streaksBody();
 
     serveWithStreaks([habit()], history, () => new Promise(jest.fn()));
 

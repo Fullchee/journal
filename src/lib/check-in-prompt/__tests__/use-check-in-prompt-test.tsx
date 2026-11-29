@@ -1,7 +1,5 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { isoAt, shiftDay, torontoDay, type CheckIn, type RestPeriod } from "@/core";
-import type { ReactNode } from "react";
 import { AppState } from "react-native";
 import notifee, {
   AlarmType,
@@ -18,7 +16,8 @@ import { STREAKS_KEY } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import { fakeApi, reply } from "@test/fake-api";
-import { checkIn } from "@test/fixtures";
+import { checkIn, streaksBody } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
 
 const mockNavigate = jest.fn();
 
@@ -44,7 +43,7 @@ interface Answers {
 function serve({ checkIns = [], restPeriods = [] }: Answers) {
   fakeApi({
     "/api/check-ins": reply(checkIns instanceof Error ? checkIns : { checkIns }),
-    "/api/streaks": reply({ counts: {}, durations: {}, skips: {}, restPeriods }),
+    "/api/streaks": reply(streaksBody({ restPeriods })),
   });
 }
 
@@ -52,11 +51,7 @@ async function mount(answers: Answers = {}) {
   serve(answers);
   const client = createQueryClient();
 
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  const hook = await renderHook(useCheckInPrompt, { wrapper });
+  const hook = await renderHook(useCheckInPrompt, { wrapper: queryWrapper({ client }) });
 
   return { client, hook };
 }

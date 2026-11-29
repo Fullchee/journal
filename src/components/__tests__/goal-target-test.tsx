@@ -1,16 +1,14 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 
 import type { TargetView } from "@/core";
 
 import { GoalTargetSection, HabitTargets } from "@/components/goal-target";
 import { WeekTargets } from "@/components/target-review";
 import { apiFetch } from "@/lib/api/api-fetch";
-import { createQueryClient } from "@/lib/data/query-client";
 
 import { pickOnAndroid } from "@test/android-picker";
 import { fakeApi, pendingApi, reply } from "@test/fake-api";
+import { renderWithQuery } from "@test/query";
 
 const HABITS = {
   habits: [
@@ -77,14 +75,11 @@ const RACE: TargetView = {
 const serve = (day: string, targets: TargetView[]) =>
   fakeApi({ [`/api/targets?day=${day}`]: reply({ targets }) });
 
-const show = (node: ReactNode) =>
-  render(<QueryClientProvider client={createQueryClient()}>{node}</QueryClientProvider>);
-
 describe("GoalTargetSection", () => {
   it("shows the Target's progress and the Habits it measures", async () => {
     serve(TODAY, [CARDIO]);
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
 
     expect(await screen.findByText("95 / 150 min this week")).toBeOnTheScreen();
     expect(screen.getByText("Measures: Run")).toBeOnTheScreen();
@@ -93,7 +88,7 @@ describe("GoalTargetSection", () => {
   it("a Signal Target names no Habits", async () => {
     serve(TODAY, [{ ...CARDIO, target: { ...CARDIO.target, measure: "sleep" }, habits: [] }]);
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
 
     expect(await screen.findByText(/a night this week/)).toBeOnTheScreen();
     expect(screen.queryByText(/Measures/)).toBeNull();
@@ -114,7 +109,7 @@ describe("GoalTargetSection", () => {
       "/api/screen-time?from=2026-11-06": reply({ days: [{ day: TODAY, minutes: 150 }] }),
     });
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
 
     expect(await screen.findByText("2 h 30 m a day this week, limit 3 h")).toBeOnTheScreen();
     expect(await screen.findByText("Today")).toBeOnTheScreen();
@@ -123,7 +118,7 @@ describe("GoalTargetSection", () => {
   it("sets a Target on a Goal without one", async () => {
     const { writes } = serve(TODAY, []);
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
     await userEvent.press(await screen.findByText("Set a target"));
     await userEvent.press(screen.getByRole("radio", { name: "Times" }));
     await userEvent.press(screen.getByRole("radio", { name: "Limit" }));
@@ -147,7 +142,7 @@ describe("GoalTargetSection", () => {
     const { writes } = serve(TODAY, [CARDIO]);
     pickOnAndroid(new Date(2026, 11, 31));
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
     await userEvent.press(await screen.findByText("Edit target"));
     await userEvent.press(screen.getByRole("radio", { name: "Deadline" }));
 
@@ -176,7 +171,7 @@ describe("GoalTargetSection", () => {
   it("removes a Target, and Cancel leaves it", async () => {
     const { writes } = serve(TODAY, [CARDIO]);
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
     await userEvent.press(await screen.findByText("Edit target"));
     await userEvent.press(screen.getByText("Cancel"));
     await userEvent.press(screen.getByText("Edit target"));
@@ -188,7 +183,7 @@ describe("GoalTargetSection", () => {
   it("editing a deadline Target starts from its date", async () => {
     serve(TODAY, [{ ...RACE, goalId: 20 }]);
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
     await userEvent.press(await screen.findByText("Edit target"));
 
     expect(screen.getByLabelText(`Deadline: ${LAST_SUNDAY}`)).toBeOnTheScreen();
@@ -198,7 +193,7 @@ describe("GoalTargetSection", () => {
     serve(TODAY, [CARDIO]);
     mockTracker.data = undefined;
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
 
     expect(await screen.findByText("95 / 150 min this week")).toBeOnTheScreen();
     expect(screen.queryByText(/Measures/)).toBeNull();
@@ -207,7 +202,7 @@ describe("GoalTargetSection", () => {
   it("shows nothing until the Targets load", async () => {
     pendingApi();
 
-    await show(<GoalTargetSection goalId={20} />);
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
 
     expect(screen.queryByText("Target")).toBeNull();
   });
@@ -221,7 +216,7 @@ describe("HabitTargets", () => {
       { ...CARDIO, goalId: 23, title: "Cycling", habits: ["ride"] },
     ]);
 
-    await show(<HabitTargets habitId="run" />);
+    await renderWithQuery(<HabitTargets habitId="run" />);
 
     expect(await screen.findByText("Cardio")).toBeOnTheScreen();
     expect(screen.getByText("95 / 150 min this week")).toBeOnTheScreen();
@@ -232,7 +227,7 @@ describe("HabitTargets", () => {
   it("shows nothing when no Target measures the Habit", async () => {
     serve(TODAY, [CARDIO]);
 
-    await show(<HabitTargets habitId="ride" />);
+    await renderWithQuery(<HabitTargets habitId="ride" />);
 
     await waitFor(() => expect(apiFetch).toHaveBeenCalled());
     expect(screen.queryByText("Targets")).toBeNull();
@@ -243,7 +238,7 @@ describe("WeekTargets", () => {
   it("shows each active Target and asks once about a period that ended short", async () => {
     const { writes } = serve(LAST_SUNDAY, [ENDED, { ...ENDED, goalId: 22, state: "retired" }]);
 
-    await show(<WeekTargets end={LAST_SUNDAY} />);
+    await renderWithQuery(<WeekTargets end={LAST_SUNDAY} />);
 
     expect(await screen.findByText("120 / 150 min last week")).toBeOnTheScreen();
     expect(screen.queryByText("Achieved")).toBeNull();
@@ -264,7 +259,7 @@ describe("WeekTargets", () => {
   it("Adjust asks for the new number; Let go drops it", async () => {
     const { writes } = serve(LAST_SUNDAY, [ENDED]);
 
-    await show(<WeekTargets end={LAST_SUNDAY} />);
+    await renderWithQuery(<WeekTargets end={LAST_SUNDAY} />);
     await userEvent.press(await screen.findByText("Adjust"));
     await userEvent.paste(screen.getByLabelText("New number"), "120");
     await userEvent.press(screen.getByText("Save"));
@@ -281,7 +276,7 @@ describe("WeekTargets", () => {
   it("a deadline Target also offers Achieved", async () => {
     const { writes } = serve(LAST_SUNDAY, [RACE]);
 
-    await show(<WeekTargets end={LAST_SUNDAY} />);
+    await renderWithQuery(<WeekTargets end={LAST_SUNDAY} />);
     await userEvent.press(await screen.findByText("Achieved"));
 
     await waitFor(() =>
@@ -292,7 +287,7 @@ describe("WeekTargets", () => {
   it("asks beneath the progress line without repeating it", async () => {
     serve(LAST_SUNDAY, [ENDED]);
 
-    await show(<WeekTargets end={LAST_SUNDAY} />);
+    await renderWithQuery(<WeekTargets end={LAST_SUNDAY} />);
 
     expect(await screen.findByText("Keep the number, adjust it or let it go?")).toBeOnTheScreen();
     expect(screen.getAllByText(/120 \/ 150 min/)).toHaveLength(1);
@@ -309,7 +304,7 @@ describe("WeekTargets", () => {
       },
     ]);
 
-    await show(<WeekTargets end="2026-11-01" />);
+    await renderWithQuery(<WeekTargets end="2026-11-01" />);
 
     expect(
       await screen.findByText(
@@ -324,7 +319,7 @@ describe("WeekTargets", () => {
       { ...ENDED, previous: null, closing: null },
     ]);
 
-    await show(<WeekTargets end={LAST_SUNDAY} />);
+    await renderWithQuery(<WeekTargets end={LAST_SUNDAY} />);
 
     expect(await screen.findByText("Cardio")).toBeOnTheScreen();
     expect(screen.queryByText("Sleep well")).toBeNull();
@@ -334,7 +329,7 @@ describe("WeekTargets", () => {
   it("shows nothing without an active Target", async () => {
     serve(LAST_SUNDAY, []);
 
-    await show(<WeekTargets end={LAST_SUNDAY} />);
+    await renderWithQuery(<WeekTargets end={LAST_SUNDAY} />);
 
     await waitFor(() => expect(apiFetch).toHaveBeenCalled());
     expect(screen.queryByText("Targets")).toBeNull();

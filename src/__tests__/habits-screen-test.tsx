@@ -1,6 +1,6 @@
 import type { Draft, Goal, Target } from "@/core";
 import { KIND_COPY, dueDateLabel, formatDay, shiftDay, torontoDay } from "@/core";
-import { QueryClient, onlineManager } from "@tanstack/react-query";
+import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
 import { Alert } from "react-native";
@@ -19,9 +19,10 @@ import { setRouteQueryClient } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, pendingApi, type ResponseBody, type Write } from "@test/fake-api";
-import { checkIn, habit } from "@test/fixtures";
+import { checkIn, habit, streaksBody } from "@test/fixtures";
 import { pickOnAndroid } from "@test/android-picker";
 import { openMore } from "@test/habit-editor";
+import { noRetryClient } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -277,7 +278,7 @@ describe("Habits tab", () => {
   it("filters by the Stage read from each Habit's records", async () => {
     fakeApi({
       ...HABITS_ROUTES,
-      "/api/streaks": () => ({ counts: {}, durations: {}, skips: {}, restPeriods: [], notes: {} }),
+      "/api/streaks": () => streaksBody(),
     });
     await renderRouter(APP_DIR, { initialUrl: "/habits?stage=seed" });
 
@@ -337,7 +338,7 @@ describe("Habits tab", () => {
   });
 
   it("says so when the Habits can't be loaded", async () => {
-    setRouteQueryClient(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    setRouteQueryClient(noRetryClient());
     fakeApi({});
     await renderRouter(APP_DIR, { initialUrl: "/habits" });
 

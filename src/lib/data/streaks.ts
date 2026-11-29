@@ -34,7 +34,7 @@ const StreakHistory = z.object({
   notes: DayNotes,
 });
 
-type StreakHistory = z.infer<typeof StreakHistory>;
+export type StreakHistory = z.infer<typeof StreakHistory>;
 
 /** Under the Habits key, so every Habit change and check refetches it as well. A refetch keeps queued checks. */
 const streakHistoryQuery = queryOptions({

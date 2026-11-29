@@ -1,11 +1,10 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from "@tanstack/react-query-persist-client";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { checksSince, MISSED, shiftDay, torontoDay } from "@/core";
-import type { ReactNode } from "react";
 import notifee, {
   AlarmType,
   EventType,
@@ -21,6 +20,7 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import { fakeApi } from "@test/fake-api";
+import { queryWrapper } from "@test/query";
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
 import JournalAndroid from "../../../../modules/journal-android";
 
@@ -63,11 +63,7 @@ const press = (action: string, type = EventType.ACTION_PRESS): Event => ({
 const today = () => torontoDay(new Date());
 
 function mountIn(client: QueryClient) {
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  return renderHook(useAlarmActions, { wrapper });
+  return renderHook(useAlarmActions, { wrapper: queryWrapper({ client }) });
 }
 
 const foregroundHandler = () => {

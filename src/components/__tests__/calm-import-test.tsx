@@ -1,12 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 
 import { CalmImport } from "@/components/habits/calm-import";
-import { createQueryClient } from "@/lib/data/query-client";
 import type { CalmAutoLog, LinkResult } from "@/lib/health/health-connect-auto-log";
 import type * as AutoLogModule from "@/lib/health/health-connect-auto-log";
 
 import { fakeApi } from "@test/fake-api";
+import { renderWithQuery } from "@test/query";
 
 // Stands in for the Android link; the last test swaps in the off-Android stub's null.
 jest.mock("@/lib/health/health-connect-auto-log", () => ({
@@ -39,12 +38,7 @@ function linkedTo(habit: string | null, result = LINKED) {
   });
 }
 
-const show = () =>
-  render(
-    <QueryClientProvider client={createQueryClient()}>
-      <CalmImport habit="meditate" />
-    </QueryClientProvider>,
-  );
+const show = () => renderWithQuery(<CalmImport habit="meditate" />);
 
 // The button stays disabled until the linked Habit loads from storage.
 async function press(name: string) {

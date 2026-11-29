@@ -9,7 +9,7 @@ import { clearTileSession } from "@/lib/widgets/tile-session";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, pendingApi, reply, type Respond } from "@test/fake-api";
-import { habit, timedHabit } from "@test/fixtures";
+import { habit, habitsBody, timedHabit } from "@test/fixtures";
 // Jest maps sonner-native to this stand-in, so both are one module
 import { toast } from "@test/sonner-native";
 
@@ -52,11 +52,8 @@ afterEach(() => {
 
 function serve(importDurations: Respond = reply({ added: 1 })) {
   return fakeApi({
-    "/api/habits": () => ({
-      habits: [habit({ id: "walk", name: "Walk" }), timedHabit({ id: "read", name: "Read" })],
-      counts: {},
-      durations: {},
-    }),
+    "/api/habits": () =>
+      habitsBody([habit({ id: "walk", name: "Walk" }), timedHabit({ id: "read", name: "Read" })]),
     "POST /api/habits": importDurations,
   });
 }

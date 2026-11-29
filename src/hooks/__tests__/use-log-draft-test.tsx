@@ -1,12 +1,11 @@
-import { QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
 import { useLogDraft } from "@/hooks/use-log-draft";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import { fakeApi } from "@test/fake-api";
-import { habit } from "@test/fixtures";
+import { habit, habitsBody } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -23,17 +22,13 @@ beforeEach(() => {
 // Today's composer and the Check-in push the form on top instead of swapping a modal for it.
 it("pushes the form for a draft with a problem when not replacing", async () => {
   const { writes } = fakeApi({
-    "/api/habits": () => ({ habits: [habit({})], counts: {}, durations: {} }),
+    "/api/habits": () => habitsBody([habit()]),
     "POST /api/log/draft": () => ({ type: "entries", entries: [{ habit: null }] }),
   });
 
   const client = createQueryClient();
 
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  const { result } = await renderHook(() => useLogDraft(), { wrapper });
+  const { result } = await renderHook(() => useLogDraft(), { wrapper: queryWrapper({ client }) });
 
   await waitFor(() => expect(client.isFetching()).toBe(0));
   await act(() => result.current.open("something"));
@@ -48,17 +43,13 @@ it("pushes the form for a draft with a problem when not replacing", async () => 
 
 it("opens the form with times the owner picked over the model's", async () => {
   fakeApi({
-    "/api/habits": () => ({ habits: [habit({})], counts: {}, durations: {} }),
+    "/api/habits": () => habitsBody([habit()]),
     "POST /api/log/draft": () => ({ type: "entries", entries: [{ habit: null, minutes: 20 }] }),
   });
 
   const client = createQueryClient();
 
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-
-  const { result } = await renderHook(() => useLogDraft(), { wrapper });
+  const { result } = await renderHook(() => useLogDraft(), { wrapper: queryWrapper({ client }) });
   const span = { date: "2026-11-03", start_time: "14:00", minutes: 90 };
 
   await waitFor(() => expect(client.isFetching()).toBe(0));

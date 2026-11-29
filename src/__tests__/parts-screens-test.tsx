@@ -1,6 +1,6 @@
 import type { CheckIn, PartListRow, PartRef } from "@/core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, userEvent } from "@testing-library/react-native";
+import { QueryClient } from "@tanstack/react-query";
+import { userEvent } from "@testing-library/react-native";
 import { renderRouter, screen, waitFor, within } from "expo-router/testing-library";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -12,6 +12,7 @@ import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { fakeApi, reply } from "@test/fake-api";
 import { checkIn } from "@test/fixtures";
+import { noRetryClient, renderWithQuery } from "@test/query";
 
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
@@ -22,7 +23,7 @@ jest.mock("@/lib/auth/auth-provider", () =>
 );
 
 setupRouteTest({
-  client: () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  client: noRetryClient,
 });
 
 const part = (over: Partial<PartListRow> & Pick<PartListRow, "id" | "name">): PartListRow => ({
@@ -327,12 +328,11 @@ const SAFE_AREA = {
 async function renderButton(onCreated: (part: PartRef) => void) {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
 
-  await render(
+  await renderWithQuery(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
-      <QueryClientProvider client={client}>
-        <NewPartButton onCreated={onCreated} />
-      </QueryClientProvider>
+      <NewPartButton onCreated={onCreated} />
     </SafeAreaProvider>,
+    { client },
   );
 }
 

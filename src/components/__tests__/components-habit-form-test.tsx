@@ -1,4 +1,5 @@
 import { daysFrom, torontoDay, type Draft, type Goal, type Habit, type HabitRecords } from "@/core";
+import { emptyRecords } from "@/core/__tests__/helpers/records";
 import { Text } from "@/ui";
 import { render, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 
@@ -203,14 +204,14 @@ describe("HabitForm under More", () => {
   });
 
   it("tells a plant's owner it notifies only after a missed day", async () => {
-    mockWhole.value = { counts: everyDay(), durations: {}, skips: {}, restPeriods: [] };
+    mockWhole.value = emptyRecords({ counts: everyDay() });
     await show(habit({ usualWhen: "08:00", alarm: { time: "08:00", kind: "alarm" } }));
 
     expect(screen.getByText(/Plant Habits notify only after a missed day\./)).toBeOnTheScreen();
   });
 
   it("gives a Habit not yet saved no Stage, whatever its records hold", async () => {
-    mockWhole.value = { counts: everyDay(), durations: {}, skips: {}, restPeriods: [] };
+    mockWhole.value = emptyRecords({ counts: everyDay() });
 
     const { id: _id, ...draft } = habit({
       usualWhen: "08:00",

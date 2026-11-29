@@ -1,4 +1,5 @@
 import { habitDays, shiftDay, torontoDay, type DurationEntry, type Habit } from "@/core";
+import { emptyRecords } from "@/core/__tests__/helpers/records";
 import { HabitCard, HabitDueRow, HabitWeek } from "@/ui";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 
@@ -479,7 +480,7 @@ describe("HabitWeek", () => {
 });
 
 describe("HabitCard", () => {
-  const records = { counts: {}, durations: {}, skips: {}, restPeriods: [] };
+  const records = emptyRecords();
 
   const cardProps = {
     records,

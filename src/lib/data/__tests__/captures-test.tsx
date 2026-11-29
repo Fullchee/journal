@@ -1,5 +1,4 @@
 import {
-  QueryClientProvider,
   dehydrate,
   hydrate,
   onlineManager,
@@ -8,10 +7,8 @@ import {
 } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { clockLabel, torontoTime, type CheckIn, type ConnectionsBody } from "@/core";
-import type { ReactNode } from "react";
 import * as z from "zod/mini";
 
-import { CelebrationProvider } from "@/components/celebration";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import {
   dismissCapture,
@@ -34,6 +31,7 @@ import { createQueryClient, isUnsent, resumeQueuedMutations } from "@/lib/data/q
 
 import { fakeApi } from "@test/fake-api";
 import { checkIn } from "@test/fixtures";
+import { queryWrapper } from "@test/query";
 
 jest.mock("expo-crypto", () => {
   let next = 0;
@@ -89,15 +87,6 @@ function fakeServer() {
   return server;
 }
 
-const wrapperFor = (client: QueryClient) =>
-  function Wrapper({ children }: { children: ReactNode }) {
-    return (
-      <QueryClientProvider client={client}>
-        <CelebrationProvider>{children}</CelebrationProvider>
-      </QueryClientProvider>
-    );
-  };
-
 const clients: QueryClient[] = [];
 
 function testClient() {
@@ -133,7 +122,10 @@ describe("queued Check-ins", () => {
     const server = fakeServer();
     await client.query(checkInsQuery);
     onlineManager.setOnline(false);
-    const { result } = await renderHook(() => useCreateCheckIn(), { wrapper: wrapperFor(client) });
+
+    const { result } = await renderHook(() => useCreateCheckIn(), {
+      wrapper: queryWrapper({ client, celebrate: true }),
+    });
 
     let clientId = "";
     await act(() => {
@@ -166,7 +158,7 @@ describe("queued Check-ins", () => {
     const { result } = await renderHook(
       () => ({ create: useCreateCheckIn(), update: useUpdateCheckIn() }),
       {
-        wrapper: wrapperFor(client),
+        wrapper: queryWrapper({ client, celebrate: true }),
       },
     );
 
@@ -190,7 +182,10 @@ describe("queued Check-ins", () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     const checkedInAt = yesterday.toISOString();
-    const { result } = await renderHook(() => useCreateCheckIn(), { wrapper: wrapperFor(client) });
+
+    const { result } = await renderHook(() => useCreateCheckIn(), {
+      wrapper: queryWrapper({ client, celebrate: true }),
+    });
 
     await act(() => {
       result.current(5, checkedInAt);
@@ -227,7 +222,10 @@ describe("queued Check-ins", () => {
     const client = testClient();
     const server = fakeServer();
     server.failNext(new NetworkError(null));
-    const { result } = await renderHook(() => useCreateCheckIn(), { wrapper: wrapperFor(client) });
+
+    const { result } = await renderHook(() => useCreateCheckIn(), {
+      wrapper: queryWrapper({ client, celebrate: true }),
+    });
 
     await act(() => {
       result.current(7, server.now);
@@ -246,7 +244,7 @@ describe("queued Check-ins", () => {
     const { result } = await renderHook(
       () => ({ create: useCreateCheckIn(), failed: useFailedCaptures() }),
       {
-        wrapper: wrapperFor(client),
+        wrapper: queryWrapper({ client, celebrate: true }),
       },
     );
 
@@ -275,7 +273,7 @@ it("names a refused Check-in change by its values, each Part by name", async () 
   const { result } = await renderHook(
     () => ({ update: useUpdateCheckIn(), failed: useFailedCaptures() }),
     {
-      wrapper: wrapperFor(client),
+      wrapper: queryWrapper({ client, celebrate: true }),
     },
   );
 
@@ -305,7 +303,7 @@ it("names a refused change's Part in control by its name", async () => {
   const { result } = await renderHook(
     () => ({ update: useUpdateCheckIn(), failed: useFailedCaptures() }),
     {
-      wrapper: wrapperFor(client),
+      wrapper: queryWrapper({ client, celebrate: true }),
     },
   );
 
@@ -329,7 +327,7 @@ async function refusedCheckIn() {
 
   const { result } = await renderHook(
     () => ({ create: useCreateCheckIn(), failed: useFailedCaptures() }),
-    { wrapper: wrapperFor(client) },
+    { wrapper: queryWrapper({ client, celebrate: true }) },
   );
 
   await act(() => {
@@ -404,7 +402,7 @@ describe("a failed capture", () => {
     hydrate(restarted, saved);
 
     const { result } = await renderHook(() => useFailedCaptures(), {
-      wrapper: wrapperFor(restarted),
+      wrapper: queryWrapper({ client: restarted, celebrate: true }),
     });
 
     expect(result.current).toHaveLength(1);
@@ -419,7 +417,7 @@ describe("a failed capture", () => {
 
     const { result } = await renderHook(
       () => ({ update: useUpdateCheckIn(), failed: useFailedCaptures() }),
-      { wrapper: wrapperFor(client) },
+      { wrapper: queryWrapper({ client, celebrate: true }) },
     );
 
     await act(() => {
@@ -493,7 +491,9 @@ describe("Captures an app update can't replay", () => {
 
     hydrate(client, failed);
 
-    const { result } = await renderHook(() => useFailedCaptures(), { wrapper: wrapperFor(client) });
+    const { result } = await renderHook(() => useFailedCaptures(), {
+      wrapper: queryWrapper({ client, celebrate: true }),
+    });
 
     expect(result.current).toEqual([
       expect.objectContaining({ message: "Couldn't save a change" }),
@@ -509,7 +509,7 @@ describe("Habit checks and reach-outs", () => {
 
     const { result } = await renderHook(
       () => ({ habits: useTodayHabits(), check: useCheckHabit(), reached: useLogInteraction() }),
-      { wrapper: wrapperFor(client) },
+      { wrapper: queryWrapper({ client, celebrate: true }) },
     );
 
     await waitFor(() => expect(result.current.habits.data).toBeDefined());
@@ -563,7 +563,7 @@ describe("Skips", () => {
     const { result } = await renderHook(
       () => ({ habits: useTodayHabits(), check: useCheckHabit() }),
       {
-        wrapper: wrapperFor(client),
+        wrapper: queryWrapper({ client, celebrate: true }),
       },
     );
 
@@ -624,7 +624,7 @@ describe("after a restart", () => {
         check: useCheckHabit(),
         reached: useLogInteraction(),
       }),
-      { wrapper: wrapperFor(client) },
+      { wrapper: queryWrapper({ client, celebrate: true }) },
     );
 
     await act(() => {

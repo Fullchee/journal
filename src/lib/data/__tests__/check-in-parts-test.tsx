@@ -1,11 +1,11 @@
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react-native";
-import type { ReactNode } from "react";
 
 import { useCheckInParts } from "@/lib/data/check-ins";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import { fakeApi, reply } from "@test/fake-api";
+import { queryWrapper } from "@test/query";
 
 let client: QueryClient;
 
@@ -18,10 +18,6 @@ afterEach(() => {
   client.unmount();
   client.clear();
 });
-
-const wrapper = ({ children }: { children: ReactNode }) => (
-  <QueryClientProvider client={client}>{children}</QueryClientProvider>
-);
 
 const part = (id: number, name: string, retired = false) => ({
   id,
@@ -39,7 +35,9 @@ const part = (id: number, name: string, retired = false) => ({
 it("offers no Part until the Parts load", async () => {
   fakeApi({ "/api/parts": reply(new Error("offline")) });
 
-  const { result } = await renderHook(() => useCheckInParts(), { wrapper });
+  const { result } = await renderHook(() => useCheckInParts(), {
+    wrapper: queryWrapper({ client }),
+  });
 
   await waitFor(() => expect(result.current).toEqual([]));
 });
@@ -51,7 +49,9 @@ it("offers the active Parts by reference, but no retired Part", async () => {
     }),
   });
 
-  const { result } = await renderHook(() => useCheckInParts(), { wrapper });
+  const { result } = await renderHook(() => useCheckInParts(), {
+    wrapper: queryWrapper({ client }),
+  });
 
   await waitFor(() =>
     expect(result.current).toEqual([

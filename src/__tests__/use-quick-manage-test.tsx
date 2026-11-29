@@ -12,14 +12,14 @@ import { userEvent } from "@testing-library/react-native";
 
 import * as z from "zod/mini";
 
+import { emptyRecords } from "@/core/__tests__/helpers/records";
 import { ApiError } from "@/lib/api/errors";
-import type { HabitsBody } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
 import type * as RouteMocks from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import { fakeApi, type Write } from "@test/fake-api";
-import { habit } from "@test/fixtures";
+import { habit, habitsBody, streaksBody } from "@test/fixtures";
 // Jest maps sonner-native to this stand-in, so both are one module
 import { toast } from "@test/sonner-native";
 
@@ -53,10 +53,10 @@ function serve({ fail = false, failAfter = Infinity, walk = WALK } = {}) {
   let habits: Habit[] = [walk, habit({ id: "water", name: "Water" })];
   let posts = 0;
 
-  const tracker = (): HabitsBody => ({ habits, counts: {}, durations: {} });
+  const tracker = () => habitsBody(habits);
 
   const answer = ({ habit: id, answer: given }: z.infer<typeof TreeChange>) => {
-    const records = { counts, durations: {}, skips: {}, restPeriods: [] };
+    const records = emptyRecords({ counts });
 
     habits = habits.map((row) => {
       const tree = row.id === id ? answerTree(row, given, records, new Date()) : null;
@@ -68,7 +68,7 @@ function serve({ fail = false, failAfter = Infinity, walk = WALK } = {}) {
   return fakeApi({
     "/api/habits": tracker,
     "/api/check-ins": () => ({ checkIns: [] }),
-    "/api/streaks": () => ({ counts, durations: {}, skips: {}, restPeriods: [], notes: {} }),
+    "/api/streaks": () => streaksBody({ counts }),
     "POST /api/habits": ({ body }) => {
       posts += 1;
 
