@@ -17,6 +17,7 @@
     "jest.core.config.ts",
     "scripts/**/*.ts",
     "tools/oxlint/journal/**/*.ts",
+    "tools/babel/**/*.ts",
     ".claude/skills/journal/**/*.ts"
   ]
 }
