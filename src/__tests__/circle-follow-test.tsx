@@ -64,6 +64,7 @@ function serve(habits: Habit[], circles: Circle[]) {
     "/api/check-ins?at": () => ({ place: null }),
     "/api/connections": () => ({ connections: [] }),
     "/api/circles": () => ({ circles }),
+    "POST /api/circles": () => ({ id: 6 }),
     "/api/health-plan": () => ({ item: { body: "", updatedAt: null } }),
   }).writes;
 }

@@ -1,14 +1,41 @@
+import * as z from "zod/mini";
+
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
 
 import { fakeApi, pendingApi, reply } from "@test/fake-api";
 import { connection, habit, timedHabit } from "@test/fixtures";
 
+// Lets a routing test see the raw body a route answers.
+const ANY = z.unknown();
+
+const EMAIL = z.object({ email: z.string() });
+
 describe("fakeApi", () => {
+  it("parses the body with the caller's schema, as apiFetch does", async () => {
+    fakeApi({ "/api/me": () => ({ email: "owner@example.com", extra: 1 }) });
+
+    const email = apiFetch("/api/me", {}, EMAIL);
+
+    await expect(email).resolves.toEqual({ email: "owner@example.com" });
+  });
+
+  it("rejects with a ZodError when the body doesn't match the schema", async () => {
+    fakeApi({ "/api/me": () => ({ name: "Owner" }) });
+
+    await expect(apiFetch("/api/me", {}, EMAIL)).rejects.toBeInstanceOf(z.core.$ZodError);
+  });
+
+  it("answers undefined without a schema, whatever the route answers", async () => {
+    fakeApi({ "/api/me": () => ({ email: "owner@example.com" }) });
+
+    await expect(apiFetch("/api/me")).resolves.toBeUndefined();
+  });
+
   it("answers a GET by pathname, whatever its query", async () => {
     fakeApi({ "/api/me": () => ({ ok: true }) });
 
-    await expect(apiFetch("/api/me?x=1")).resolves.toEqual({ ok: true });
+    await expect(apiFetch("/api/me?x=1", {}, ANY)).resolves.toEqual({ ok: true });
   });
 
   it("prefers the route whose query params match, by key or by value", async () => {
@@ -19,16 +46,16 @@ describe("fakeApi", () => {
       "/api/check-ins?at": () => "guess",
     });
 
-    await expect(apiFetch("/api/habits?view=week")).resolves.toBe("tracked");
-    await expect(apiFetch("/api/habits?view=library")).resolves.toBe("library");
-    await expect(apiFetch("/api/check-ins")).resolves.toBe("list");
-    await expect(apiFetch("/api/check-ins?at=2026-11-08")).resolves.toBe("guess");
+    await expect(apiFetch("/api/habits?view=week", {}, ANY)).resolves.toBe("tracked");
+    await expect(apiFetch("/api/habits?view=library", {}, ANY)).resolves.toBe("library");
+    await expect(apiFetch("/api/check-ins", {}, ANY)).resolves.toBe("list");
+    await expect(apiFetch("/api/check-ins?at=2026-11-08", {}, ANY)).resolves.toBe("guess");
   });
 
   it("answers from a function of the request", async () => {
     fakeApi({ "/api/search": ({ url }) => url.searchParams.get("q") });
 
-    await expect(apiFetch("/api/search?q=walk")).resolves.toBe("walk");
+    await expect(apiFetch("/api/search?q=walk", {}, ANY)).resolves.toBe("walk");
   });
 
   it("rejects with the error a route throws, and still records the write", async () => {
@@ -55,10 +82,10 @@ describe("fakeApi", () => {
     const { writes } = fakeApi({ "POST /api/habits": () => ({ id: "stretch" }) });
 
     await expect(
-      apiFetch("/api/habits", { method: "POST", body: { name: "Stretch" } }),
+      apiFetch("/api/habits", { method: "POST", body: { name: "Stretch" } }, ANY),
     ).resolves.toEqual({ id: "stretch" });
     await expect(
-      apiFetch("/api/habits", { method: "PATCH", body: { id: "walk" } }),
+      apiFetch("/api/habits", { method: "PATCH", body: { id: "walk" } }, ANY),
     ).resolves.toBeUndefined();
     expect(writes).toEqual([
       { path: "/api/habits", method: "POST", body: { name: "Stretch" } },
@@ -72,7 +99,7 @@ it("reply answers a body, or rejects with an Error", async () => {
 
   fakeApi({ "/api/plan/tasks": reply({ tasks: [] }), "/api/plan/busy": reply(down) });
 
-  await expect(apiFetch("/api/plan/tasks")).resolves.toEqual({ tasks: [] });
+  await expect(apiFetch("/api/plan/tasks", {}, ANY)).resolves.toEqual({ tasks: [] });
   await expect(apiFetch("/api/plan/busy")).rejects.toBe(down);
 });
 
