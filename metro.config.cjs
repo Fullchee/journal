@@ -4,11 +4,19 @@ const { withUniwindConfig } = require("uniwind/metro");
 const { createHash } = require("node:crypto");
 const http = require("node:http");
 const path = require("node:path");
+const { transformCacheKey } = require("./tools/babel/lucide-icon-imports.ts");
 
 /** Varlock inlines env values during transforms, so Metro must re-transform when they change. */
 function withEnvInCacheKey(config) {
   const env = process.env.__VARLOCK_ENV;
   config.cacheVersion = `${config.cacheVersion ?? ""}:${createHash("sha256").update(env).digest("hex")}`;
+
+  return config;
+}
+
+/** The lucide Babel plugin's output depends on its source and the installed lucide, which Metro's key misses. */
+function withLucideInCacheKey(config) {
+  config.cacheVersion = `${config.cacheVersion ?? ""}:${transformCacheKey()}`;
 
   return config;
 }
@@ -90,7 +98,7 @@ function withLocalApiProxy(config) {
 // Sentry's config gives each bundle a debug ID, which matches it to its uploaded source map.
 // Uniwind must wrap every other Metro wrapper.
 const envConfig = withEnvInCacheKey(withVarlockMetroConfig(getSentryExpoConfig(__dirname)));
-const localConfig = withLocalApiProxy(withE2EAuth(envConfig));
+const localConfig = withLocalApiProxy(withE2EAuth(withLucideInCacheKey(envConfig)));
 
 module.exports = withUniwindConfig(localConfig, {
   cssEntryFile: "./src/global.css",

@@ -1,9 +1,11 @@
 // Metro doesn't tree-shake, and lucide-react-native's entry re-exports all ~2,000 icons, so one named import bundles
 // and evaluates every icon at startup. This rewrites each icon import to the icon's own file.
 import type { NodePath, PluginObj, types as BabelTypes } from "@babel/core";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const PACKAGE = "lucide-react-native";
 
@@ -27,6 +29,13 @@ export function readEntry() {
 
   return readFileSync(path.join(packageDir, "dist/esm/lucide-react-native.mjs"), "utf8");
 }
+
+// Metro and Jest key cached transforms on babel.config.cjs's text alone, so a new lucide or an edit here must change the key.
+export const transformCacheKey = () =>
+  createHash("sha256")
+    .update(readFileSync(fileURLToPath(import.meta.url)))
+    .update(readEntry())
+    .digest("hex");
 
 const importedName = (specifier: BabelTypes.ImportSpecifier) =>
   specifier.imported.type === "Identifier" ? specifier.imported.name : specifier.imported.value;

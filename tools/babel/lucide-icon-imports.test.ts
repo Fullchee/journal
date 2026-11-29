@@ -7,6 +7,7 @@ import {
   iconImportsPlugin,
   lucideIconImports,
   readEntry,
+  transformCacheKey,
 } from "./lucide-icon-imports.ts";
 
 const ENTRY = [
@@ -86,4 +87,8 @@ test("reads the installed package's entry, which names this app's icons", () => 
   // Old names alias newer files, so kebab-casing the name would guess wrong.
   assert.equal(files.get("Trash2"), "trash");
   assert.equal(lucideIconImports({ types }).name, "lucide-icon-imports");
+});
+
+test("keys cached transforms on this plugin and the installed lucide", () => {
+  assert.match(transformCacheKey(), /^[\da-f]{64}$/);
 });

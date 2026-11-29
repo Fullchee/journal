@@ -1,4 +1,4 @@
-const { lucideIconImports } = require("./tools/babel/lucide-icon-imports.ts");
+const { lucideIconImports, transformCacheKey } = require("./tools/babel/lucide-icon-imports.ts");
 
 module.exports = function babelConfig(api) {
   api.cache(true);
@@ -8,7 +8,8 @@ module.exports = function babelConfig(api) {
     plugins: [
       // Inlines `ENV.*` from .env.schema at bundle time.
       require("@varlock/expo-integration/babel-plugin"),
-      lucideIconImports,
+      // babel-jest hashes plugin options into its cache key; the plugin ignores them.
+      [lucideIconImports, { cacheKey: transformCacheKey() }],
     ],
   };
 };
