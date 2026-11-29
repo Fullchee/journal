@@ -30,7 +30,7 @@ import { useCheckHabit, useTodayHabits } from "@/lib/data/habits";
 import { createQueryClient, isUnsent, resumeQueuedMutations } from "@/lib/data/query-client";
 
 import { fakeApi } from "@test/fake-api";
-import { checkIn } from "@test/fixtures";
+import { checkIn, connection } from "@test/fixtures";
 import { queryWrapper } from "@test/query";
 
 jest.mock("expo-crypto", () => {
@@ -73,7 +73,9 @@ function fakeServer() {
       return checkIns.find((row) => row.id === id);
     },
     "/api/habits": () => ({ habits: [], counts: {} }),
-    "/api/connections": () => ({ connections: [{ id: 3, name: "Sam", lastContactedOn: null }] }),
+    "/api/connections": () => ({
+      connections: [connection({ name: "Sam", lastContactedOn: null })],
+    }),
   });
 
   const server = {

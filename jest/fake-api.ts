@@ -1,4 +1,6 @@
 // A fake server at the apiFetch seam. jest/setup.ts mocks apiFetch with a jest.fn; fakeApi answers through that mock.
+import type * as z from "zod/mini";
+
 import { apiFetch } from "@/lib/api/api-fetch";
 
 type ApiInit = NonNullable<Parameters<typeof apiFetch>[1]>;
@@ -46,7 +48,8 @@ const specificity = (route: string) =>
 /**
  * Answers apiFetch from `routes`, keyed by path for a GET (`'/api/me'`) or by method and path for a write
  * (`'POST /api/habits'`). The route with the most query params wins. A GET with no route throws; a write with no
- * route answers undefined. Every write is recorded in `writes`, including one whose route throws.
+ * route answers undefined. Every write is recorded in `writes`, including one whose route throws. Like apiFetch, a
+ * call with a schema gets the body parsed by it (a mismatch rejects with its ZodError) and one without gets undefined.
  */
 export function fakeApi(routes: Record<string, Respond> = {}) {
   const writes: Write[] = [];
@@ -59,7 +62,7 @@ export function fakeApi(routes: Record<string, Respond> = {}) {
     })
     .toSorted((a, b) => specificity(b.route) - specificity(a.route));
 
-  jest.mocked(apiFetch).mockImplementation((path: string, init: ApiInit = {}) =>
+  jest.mocked(apiFetch).mockImplementation((path, init: ApiInit = {}, schema?: z.ZodMiniType) =>
     Promise.try(() => {
       const method = init.method ?? "GET";
       const url = new URL(path, ORIGIN);
@@ -70,7 +73,9 @@ export function fakeApi(routes: Record<string, Respond> = {}) {
 
       if (!found && method === "GET") throw new Error(`Unexpected GET ${path}`);
 
-      return found?.respond({ path, url, method, body: init.body });
+      const body = found?.respond({ path, url, method, body: init.body });
+
+      return schema?.parse(body);
     }),
   );
 

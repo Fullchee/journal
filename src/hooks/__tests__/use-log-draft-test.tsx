@@ -60,7 +60,7 @@ it("opens the form with times the owner picked over the model's", async () => {
     params: {
       text: "walked",
       draft: JSON.stringify([
-        { habit: null, minutes: 90, date: "2026-11-03", start_time: "14:00" },
+        { minutes: 90, habit: null, date: "2026-11-03", start_time: "14:00" },
       ]),
     },
   });
