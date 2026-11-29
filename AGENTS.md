@@ -63,7 +63,7 @@ Land every change through a draft PR: a GitHub ruleset rejects direct pushes to 
 
 Run every `gh` write in this repo as `GH_TOKEN=$(gh auth token --user Fullchee) gh …`: the active `gh` account is the work one.
 
-After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking; each opens one draft PR. Get the shared-setup PR merged first and name one owner per shared file in each brief.
+After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking; each opens one draft PR. Merge shared setup's PR first and name one owner per shared file in each brief.
 
 - **Issue tracker**: GitHub Issues in `Fullchee/journal`. See `docs/agents/issue-tracker.md`.
 - **Triage labels**: the five defaults (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
