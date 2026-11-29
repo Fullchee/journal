@@ -60,3 +60,5 @@ coverage/
 .wrangler/
 
 .env.local
+# roborev snapshots
+/.roborev/
