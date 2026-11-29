@@ -48,7 +48,7 @@ jobs:
           body="The weekly \`bunx skills update --project\` changed skills: https://github.com/$GITHUB_REPOSITORY/compare/main...$BRANCH
 
           1. Read each \`SKILL.md\` diff; skills are agent instructions.
-          2. Squash-merge \`$BRANCH\` into \`main\`, then close this issue."
+          2. Open a PR from \`$BRANCH\` (https://github.com/$GITHUB_REPOSITORY/compare/main...$BRANCH?expand=1) and squash-merge it once CI passes, then close this issue."
           issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "\"$title\" in:title" --json number,title --jq "map(select(.title == \"$title\"))[0].number // empty")
           if [ -n "$issue" ]; then
             gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"

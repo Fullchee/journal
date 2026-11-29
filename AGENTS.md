@@ -61,7 +61,7 @@ For a sideload APK, `bun run android:apk` beats EAS. It needs `ccache` and runs 
 
 ## Agent workflow
 
-Land a branch on `main` through a pull request (`GH_TOKEN=$(gh auth token --user Fullchee) gh pr create`), squash-merged as one conventional commit: a repository rule rejects direct pushes to `main` (2026-11-28).
+Land every change through a pull request: a GitHub ruleset rejects direct pushes to `main`, for the owner too. Push the branch, run `gh pr create --fill`, then `gh pr merge --squash --auto`; it merges once the `check` and secrets-scan jobs pass. Title the PR as a conventional commit: the squash commit takes its title.
 
 After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking. Land shared setup on `main` first and name one owner per shared file in each brief.
 
@@ -91,7 +91,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - When a push is rejected after a green pre-push hook, another session pushed meanwhile: fetch, rebase your own commits, and push with `--no-verify` only if upstream's new commits touch none of your files.
 - The pre-push hook's `oxlint {push_files}` reports bogus `no-unsafe-*` errors on `scripts/*.ts`; when full `bunx oxlint` passes, push with `--no-verify` (2026-11-14).
 - After a rebase through the `weave` merge driver, scan `git diff origin/main` for repeated lines: its auto-merges copy unchanged `interface` declarations and comments (#120). For a conflicted file both sides rewrote, take `origin/main`'s copy and re-apply your edits.
-- After parallel agents push to `main`, run `bun run lint` and `bun run test` on the merged `main` before calling the work done: each agent checked only its own tree (2026-11-12).
+- After parallel agents' PRs merge, run `bun run lint` and `bun run test` on the merged `main` before calling the work done: each agent checked only its own tree (2026-11-12).
 - Read the whole CI log, not the last error: `fallow` runs after a failed `test` step, so "Missing coverage/…json" means a Jest suite failed on the line above (2026-11-11).
 
 ### Tooling and config

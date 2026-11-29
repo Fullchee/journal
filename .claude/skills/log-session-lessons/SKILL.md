@@ -54,10 +54,19 @@ A **lesson** is a mistake an agent made in this repo, or a correction the owner 
    - <line, shortened>: session <id>, "<owner's quote or the error>"
    ```
 
-   Commit with `git commit -F <msg file> -- <each AGENTS.md you changed>`. Run `git log --oneline @{u}..` as its own command, then `git push origin HEAD:main 2>&1 | grep -E -- '->|rejected|error:'`. If rejected, `git fetch origin main`, `git rebase FETCH_HEAD`, push again.
+   Commit on a fresh branch off `origin/main` and merge it through a PR (`main` rejects direct pushes):
+
+   ```bash
+   git fetch -q origin main
+   git switch -c docs/lessons-<YYYY-MM-DD> FETCH_HEAD
+   git commit -F <msg file> -- <each AGENTS.md you changed>
+   git push -u origin HEAD 2>&1 | grep -E -- '->|rejected|error:'
+   GH_TOKEN=$(gh auth token --user Fullchee) gh pr create --fill
+   GH_TOKEN=$(gh auth token --user Fullchee) gh pr merge --squash --auto
+   ```
 
 8. Post the summary on the open issue titled `Daily session review` (create it with `--label documentation` if none is open). Run `gh` as `GH_TOKEN=$(gh auth token --user Fullchee) gh … -R Fullchee/journal`. The comment holds:
-   - The commit link and its lines.
+   - The PR link and its lines.
    - Lessons for the global log or over the 500-line cap.
    - Cleanup candidates, at most 5 per group.
 
