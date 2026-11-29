@@ -143,6 +143,7 @@ const posted = (writes: Write[]) => writes.map(({ body }) => body);
 
 beforeEach(() => {
   mockWindow.width = 390;
+  mockFullScreen.access = null;
   setRouteQueryClient(createQueryClient());
 });
 
@@ -215,7 +216,6 @@ describe("Habits tab", () => {
       await screen.findByRole("button", { name: "Allow full-screen alarms" }),
     ).toBeOnTheScreen();
     expect(writes).toEqual([]);
-    mockFullScreen.access = null;
   });
 
   it("shows no full-screen prompt without an alarm Habit", async () => {
@@ -227,7 +227,6 @@ describe("Habits tab", () => {
     expect(
       screen.queryByRole("button", { name: "Allow full-screen alarms" }),
     ).not.toBeOnTheScreen();
-    mockFullScreen.access = null;
   });
 
   it("hides the One-offs section under Problems", async () => {
