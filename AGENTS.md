@@ -61,7 +61,7 @@ For a sideload APK, `bun run android:apk` beats EAS. It needs `ccache` and runs 
 
 ## Agent workflow
 
-Don't create PRs. Merge a branch into `main` with a squash merge (`git merge --squash`), one conventional commit per branch.
+Land a branch on `main` through a pull request (`GH_TOKEN=$(gh auth token --user Fullchee) gh pr create`), squash-merged as one conventional commit: a repository rule rejects direct pushes to `main` (2026-11-28).
 
 After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking. Land shared setup on `main` first and name one owner per shared file in each brief.
 
