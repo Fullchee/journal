@@ -59,7 +59,7 @@ For a sideload APK, `bun run android:apk` beats EAS. It needs `ccache` and runs 
 
 ## Agent workflow
 
-Never commit to `main` or push it. Push each branch and open a PR with `gh pr create`; it merges into `main` as a squash merge, one conventional commit per branch.
+Push each branch and open a PR with `gh pr create`; it merges into `main` as a squash merge, one conventional commit per branch.
 
 After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking. Merge shared setup's PR first and name one owner per shared file in each brief.
 

@@ -12,7 +12,7 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
 ## Steps
 
-1. Read the merge rules in `AGENTS.md` ("Agent workflow"). Today they say: never push to `main`; open a PR per branch. So open one PR per green update instead of pushing to `main` in step 5.
+1. Read the merge rules in `AGENTS.md` ("Agent workflow"). Today they say: open a PR per branch. So open one PR per green update instead of pushing to `main` in step 5.
 
 2. List the updates. Done when you have, for each update, its packages and new versions.
 
