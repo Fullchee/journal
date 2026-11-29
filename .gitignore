@@ -60,3 +60,8 @@ coverage/
 .wrangler/
 
 .env.local
+
+# Stryker
+reports/mutation/
+.stryker-tmp/
+reports/stryker-incremental.json

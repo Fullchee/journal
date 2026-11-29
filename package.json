@@ -30,6 +30,7 @@
     "screenshot:web": "scripts/web-preview.sh node scripts/screenshot-web.ts",
     "test:api": "jest --config worker/jest.config.ts",
     "test:core": "jest --config jest.core.config.ts",
+    "test:mutation": "stryker run",
     "deploy": "scripts/deploy.sh"
   },
   "dependencies": {
@@ -104,6 +105,8 @@
     "@oxlint/plugins": "1.93.0",
     "@react-native/assets-registry": "0.88.1",
     "@shadcn/lint": "0.2.5",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
     "@testing-library/react-native": "^14.1.0",
     "@types/d3-scale": "^4.0.9",
     "@types/d3-shape": "^3.2.0",
@@ -119,6 +122,7 @@
     "eslint-plugin-sonarjs": "^4.2.2",
     "eslint-plugin-unicorn": "^80.0.0",
     "fallow": "^3.40.0",
+    "fast-check": "^4.11.0",
     "istanbul-lib-coverage": "3.2.2",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.14",
