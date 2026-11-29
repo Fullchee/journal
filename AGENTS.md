@@ -19,6 +19,8 @@ Parse JSON from outside the app (API responses, storage, model output) with a `z
 
 Jest requires 100% coverage in every suite: the app (`jest.config.ts`), `src/core` (`bun run test:core`) and the Worker (`bun run test:api`). After `bun run test`, `bun run coverage:gaps` lists each gap. Drop a branch the types make unreachable instead of testing it.
 
+`bun run test:mutation` runs Stryker over `src/core`; it is slow and stays out of CI, so pass `--mutate src/core/<file>.ts` to check one file.
+
 In app tests, press and type with `userEvent` (`press`, `paste`); keep `fireEvent` for layout, scroll, blur and other events with a payload. Jest fakes timers in every test, so move the clock with `jest.advanceTimersByTime` when code waits on a delay.
 
 To accept a detect-secrets false positive, run `bun run secrets:scan` and mark the hit `is_secret: false`.
