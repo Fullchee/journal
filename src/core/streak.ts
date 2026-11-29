@@ -311,12 +311,12 @@ export function habitStreak(habit: Habit, records: HabitRecords, now: Date): Str
   const factsOf = (day: string) => streakFacts(read(day));
 
   // Only a Day with this Habit's own check or entry can be done, and reading a Day costs clock work.
-  const ownDays = [
-    ...Object.keys(records.counts).filter((day) => records.counts[day]?.[habit.id] !== undefined),
-    ...Object.keys(records.durations).filter(
-      (day) => records.durations[day]?.[habit.id] !== undefined,
-    ),
-  ];
+  const daysLogged = <Logged>(byDay: Record<string, Record<string, Logged>>) =>
+    Object.entries(byDay)
+      .filter(([, byHabit]) => byHabit[habit.id] !== undefined)
+      .map(([day]) => day);
+
+  const ownDays = [...daysLogged(records.counts), ...daysLogged(records.durations)];
 
   const first = firstDay(ownDays.filter((day) => day <= today && read(day).done));
 

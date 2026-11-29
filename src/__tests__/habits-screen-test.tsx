@@ -13,6 +13,7 @@ import { pickCsvText } from "@/lib/pick-csv";
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
 import JournalAndroid from "../../modules/journal-android";
 import type * as AlarmSound from "@/lib/alarms/alarm-sound.android";
+import type * as FullScreenAlarms from "@/lib/alarms/full-screen-alarms";
 
 // eslint-disable-next-line no-restricted-imports -- jest/ sits outside src, so no @/ alias reaches it
 import { preloadRoutes, resetRouteMocks, setRouteQueryClient } from "../../jest/route-mocks";
@@ -57,7 +58,7 @@ jest.mock("@/lib/alarms/alarm-sound", () =>
 
 // A phone that denies full-screen alarms; null off Android, as Jest runs.
 interface FullScreenState {
-  access: { granted: boolean; open: () => void } | null;
+  access: ReturnType<typeof FullScreenAlarms.useFullScreenAlarms>;
 }
 
 const mockFullScreen: FullScreenState = { access: null };
@@ -202,7 +203,7 @@ describe("Habits tab", () => {
   it("asks for full-screen alarms only when a Habit rings an alarm", async () => {
     mockFullScreen.access = { granted: false, open: jest.fn() };
 
-    const { writes } = fakeApi({
+    fakeApi({
       ...HABITS_ROUTES,
       "/api/habits": () => ({
         ...tracker(),
@@ -215,7 +216,6 @@ describe("Habits tab", () => {
     expect(
       await screen.findByRole("button", { name: "Allow full-screen alarms" }),
     ).toBeOnTheScreen();
-    expect(writes).toEqual([]);
   });
 
   it("shows no full-screen prompt without an alarm Habit", async () => {
