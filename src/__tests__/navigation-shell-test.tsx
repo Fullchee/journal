@@ -160,7 +160,10 @@ describe("phone layout", () => {
       within(screen.getByTestId("sidebar")).getByRole("img", { name: "Journal" }),
     );
 
-    expect(alert).toHaveBeenCalledWith("Version", expect.stringMatching(/JS: Development$/));
+    expect(alert).toHaveBeenCalledWith(
+      "Version",
+      expect.stringMatching(/^[A-Z][a-z]{2} \d{1,2}, \d{4}, /),
+    );
   });
 
   it("closes the sidebar from the scrim and from Back", async () => {
@@ -333,7 +336,10 @@ describe("wide layout", () => {
     const icon = within(screen.getByTestId("sidebar")).getByRole("img", { name: "Journal" });
     await fireEvent(icon, "accessibilityAction", { nativeEvent: { actionName: "longpress" } });
 
-    expect(alert).toHaveBeenCalledWith("Version", expect.stringMatching(/JS: Development$/));
+    expect(alert).toHaveBeenCalledWith(
+      "Version",
+      expect.stringMatching(/^[A-Z][a-z]{2} \d{1,2}, \d{4}, /),
+    );
   });
 
   it("marks a page's sidebar link on its child pages too", async () => {
