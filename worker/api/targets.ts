@@ -1,5 +1,13 @@
-import { GoalTarget, Pillar, targetReadFrom, targetViews, type TargetsBody } from "@/core";
+import {
+  focusMinutesByDay,
+  GoalTarget,
+  Pillar,
+  targetReadFrom,
+  targetViews,
+  type TargetsBody,
+} from "@/core";
 import { authorizedDay } from "@worker/lib/day";
+import { readFocusSections } from "@worker/lib/focus-sections";
 import type { Env, PagesContext } from "@worker/lib/env";
 import { readHabits, readRecords } from "@worker/lib/habit-records";
 import { json } from "@worker/lib/json";
@@ -61,7 +69,7 @@ export async function onRequestGet({ request, env }: PagesContext) {
     day,
   );
 
-  const [habits, records, activity, sleep, screenTime] = await Promise.all([
+  const [habits, records, activity, sleep, screenTime, sections] = await Promise.all([
     readHabits(env),
     readRecords(env, from, new Date()),
     rows<{ date: string; moderateMin: number | null; vigorousMin: number | null }>(
@@ -79,10 +87,22 @@ export async function onRequestGet({ request, env }: PagesContext) {
       "SELECT day, SUM(minutes) AS minutes FROM screen_time WHERE day >= ? GROUP BY day",
       from,
     ),
+    readFocusSections(env, from),
   ]);
 
   const views = targetViews(
-    { goals, targets, habits, sources: { ...records, activity, sleep, screenTime } },
+    {
+      goals,
+      targets,
+      habits,
+      sources: {
+        ...records,
+        activity,
+        sleep,
+        screenTime,
+        focusTime: focusMinutesByDay(sections),
+      },
+    },
     day,
   );
 

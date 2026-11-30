@@ -10,6 +10,7 @@ import { useState } from "react";
 import { TextInput, View } from "react-native";
 
 import { ChoiceRow, type Choice } from "@/components/choice-row";
+import { NavRow } from "@/components/nav-row";
 import { EditButton, INPUT_CLASS, SaveButtons, SaveStatus } from "@/components/note-body";
 import { Section } from "@/components/screen";
 import { ScreenTimeDays, UsageAccessPrompt } from "@/components/screen-time";
@@ -22,6 +23,7 @@ const MEASURES: Choice<GoalTarget["measure"]>[] = [
   { value: "intensity-minutes", label: "Intensity minutes" },
   { value: "sleep", label: "Sleep" },
   { value: "screen-time", label: "Screen time" },
+  { value: "focus-time", label: "Focus time" },
 ];
 
 const NUMBER_UNITS: Record<GoalTarget["measure"], string> = {
@@ -30,6 +32,7 @@ const NUMBER_UNITS: Record<GoalTarget["measure"], string> = {
   "intensity-minutes": "intensity minutes",
   sleep: "minutes a night",
   "screen-time": "minutes a day",
+  "focus-time": "minutes",
 };
 
 const DIRECTIONS: Choice<GoalTarget["direction"]>[] = [
@@ -214,6 +217,7 @@ export function GoalTargetSection({ goalId }: { goalId: number }) {
                   <UsageAccessPrompt />
                 </>
               )}
+              {view.target.measure === "focus-time" && <NavRow href="/focus" label="Focus stats" />}
             </>
           )}
           <EditButton

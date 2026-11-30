@@ -135,7 +135,7 @@ describe("phone layout", () => {
     const sidebar = within(screen.getByTestId("sidebar"));
 
     expect(sidebar.getByRole("link", { name: "Check-in" })).toBeSelected();
-    expect(sidebar.getAllByRole("link")).toHaveLength(9);
+    expect(sidebar.getAllByRole("link")).toHaveLength(10);
 
     await userEvent.press(sidebar.getByRole("link", { name: "Habits" }));
 
