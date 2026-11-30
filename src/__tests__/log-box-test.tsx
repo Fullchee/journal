@@ -315,6 +315,8 @@ describe("log box", () => {
   });
 
   it("shows the drafted note, and Save posts the note the owner edited", async () => {
+    // The form refuses a start time later than now, and the draft starts at 8 AM.
+    jest.setSystemTime(new Date(`${TODAY}T10:00:00-05:00`));
     const { writes: posts } = fakeApi(logRoutes({ type: "unclear", text: "" }));
 
     await openLogForm(
