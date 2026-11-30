@@ -3,7 +3,8 @@ import { AppRegistry, AppState } from "react-native";
 
 import { API_BASE_URL } from "@/lib/api/config";
 import { NetworkError, SignedOutError } from "@/lib/api/errors";
-import { authorize, recoverFromUnauthorized } from "@/lib/auth/auth";
+import { authorize, recoverFromUnauthorized, subscribeAuthStatus } from "@/lib/auth/auth";
+import type { AuthStatus } from "@/lib/auth/auth-status";
 
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
 import JournalAndroid from "../../../modules/journal-android";
@@ -37,7 +38,11 @@ export function defineOrcaBlockerTask() {
   AppRegistry.registerHeadlessTask(TOKEN_TASK, () => refreshBlockerToken);
 }
 
-/** Mount once inside the signed-in app: shares the token on open and on each return to the front. */
+function clearBlockerTokenOnSignOut(status: AuthStatus) {
+  if (status === "signed-out") JournalAndroid.setBlockerAuth(API_BASE_URL, null);
+}
+
+/** Mount once inside the signed-in app: shares the token on open and on each return to the front, and clears it on sign-out. */
 export function useOrcaBlockerToken() {
   useEffect(() => {
     void shareBlockerToken();
@@ -46,6 +51,12 @@ export function useOrcaBlockerToken() {
       if (state === "active") void shareBlockerToken();
     });
 
-    return () => listener.remove();
+    // The sign-out announcement reaches this listener before the signed-in tree unmounts.
+    const unsubscribe = subscribeAuthStatus(clearBlockerTokenOnSignOut);
+
+    return () => {
+      listener.remove();
+      unsubscribe();
+    };
   }, []);
 }
