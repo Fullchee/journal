@@ -2,6 +2,7 @@ import * as activity from "@worker/api/activity";
 import * as attachments from "@worker/api/attachments";
 import * as calendarLinks from "@worker/api/calendar-links";
 import * as checkIns from "@worker/api/check-ins";
+import * as checkInsMac from "@worker/api/check-ins/mac";
 import * as close from "@worker/api/close";
 import * as circles from "@worker/api/circles";
 import * as closeDraft from "@worker/api/close/draft";
@@ -20,6 +21,8 @@ import * as me from "@worker/api/me";
 import * as notes from "@worker/api/notes";
 import * as parts from "@worker/api/parts";
 import * as pillars from "@worker/api/pillars";
+import * as pomodoro from "@worker/api/pomodoro";
+import * as pomodoroNow from "@worker/api/pomodoro/now";
 import * as targets from "@worker/api/targets";
 import * as goalTarget from "@worker/api/targets/goal";
 import * as targetReview from "@worker/api/targets/review";
@@ -66,6 +69,7 @@ const rest = (tail: string | undefined) => (tail === undefined ? [] : tail.split
 const named = ({ groups }: RegExpMatchArray): Params => ({ ...groups });
 
 // Pages Functions matched a static path before a dynamic one, so log/draft, log/entries and log/one-off come before log/:id/undo, and interactions/draft before interactions/:id.
+// Each `/mac` path is one Access admits the Macs' service token to.
 const ROUTES: Route[] = [
   { pattern: /^\/api\/activity$/, module: activity },
   {
@@ -75,6 +79,7 @@ const ROUTES: Route[] = [
   },
   { pattern: /^\/api\/calendar-links$/, module: calendarLinks },
   { pattern: /^\/api\/check-ins$/, module: checkIns },
+  { pattern: /^\/api\/check-ins\/mac$/, module: checkInsMac },
   {
     pattern: /^\/api\/close\/(?<kind>[^/]+)\/(?<period>[^/]+)$/,
     module: close,
@@ -125,11 +130,12 @@ const ROUTES: Route[] = [
     params: ([, tail]) => ({ id: rest(tail) }),
   },
   { pattern: /^\/api\/pillars$/, module: pillars },
+  { pattern: /^\/api\/pomodoro(?:\/mac)?$/, module: pomodoro },
+  { pattern: /^\/api\/pomodoro\/now(?:\/mac)?$/, module: pomodoroNow },
   { pattern: /^\/api\/plan\/blocks$/, module: planBlocks },
-  { pattern: /^\/api\/plan\/busy$/, module: planBusy },
+  { pattern: /^\/api\/plan\/busy(?:\/mac)?$/, module: planBusy },
   { pattern: /^\/api\/plan\/tasks$/, module: planTasks },
   { pattern: /^\/api\/plan\/triage$/, module: planTriage },
-  // `/mac` is the path Access admits the Macs' service token to.
   { pattern: /^\/api\/screen-time(?:\/mac)?$/, module: screenTime },
   { pattern: /^\/api\/search$/, module: search },
   { pattern: /^\/api\/session-brief$/, module: sessionBrief },

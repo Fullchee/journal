@@ -67,21 +67,23 @@ export async function readCheckIns(env: Env, where = "", ...args: SqlValue[]) {
   return results.map((row) => checkInOf(row));
 }
 
+interface NewCheckIn {
+  score: number;
+  note: string;
+  doing: string;
+  clientId: string | null;
+}
+
 /**
  * Callers validate score as an integer 1-8 first; the zone always follows from it.
  * A replayed offline create sends the same `clientId`, so it gets the saved Check-in back with `created: false`.
  */
-export async function insertCheckIn(
-  env: Env,
-  score: number,
-  note: string,
-  clientId: string | null,
-) {
+export async function insertCheckIn(env: Env, { score, note, doing, clientId }: NewCheckIn) {
   const { results } = await env.DB.prepare(
-    `INSERT INTO check_ins (checked_in_at, zone, score, note, client_id) VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO check_ins (checked_in_at, zone, score, note, doing, client_id) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT (client_id) DO NOTHING RETURNING id`,
   )
-    .bind(new Date().toISOString(), zoneOf(score), score, note, clientId)
+    .bind(new Date().toISOString(), zoneOf(score), score, note, doing, clientId)
     .all<{ id: number }>();
 
   const [inserted] = results;

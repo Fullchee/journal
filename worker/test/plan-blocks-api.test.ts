@@ -3,7 +3,8 @@ import type { Env } from "@worker/lib/env";
 import { onRequestGet as getBusy } from "@worker/api/plan/busy";
 import { onRequestPost as postBlocks } from "@worker/api/plan/blocks";
 import { call } from "@worker/test/helpers/api";
-import { makeEnv, STRANGER } from "@worker/test/helpers/env";
+import worker from "@worker/index";
+import { accessJwt, apiRequest, makeEnv, STRANGER } from "@worker/test/helpers/env";
 import { sentText, urlOf } from "@worker/test/helpers/fetch";
 import { expectJson } from "@worker/test/helpers/json";
 
@@ -150,4 +151,18 @@ test("blocks reject an invalid body and write nothing", async () => {
 
   assert.equal(res.status, 400);
   assert.equal(calls.length, 0);
+});
+
+test("a Mac reads busy times through /mac with a service token", async () => {
+  const res = await worker.fetch(
+    apiRequest("GET", "https://x/api/plan/busy/mac?day=2026-11-06", {
+      headers: { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }) },
+    }),
+    connected(),
+  );
+
+  assert.deepEqual(await expectJson(res), {
+    status: "ok",
+    busy: [{ start: "2026-11-06T15:00:00Z", end: "2026-11-06T16:00:00Z" }],
+  });
 });
