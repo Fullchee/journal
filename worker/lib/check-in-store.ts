@@ -11,6 +11,8 @@ import {
 import * as z from "zod/mini";
 import type { Env, SqlValue } from "./env";
 
+export const Score = z.int().check(z.gte(1), z.lte(8));
+
 /** Each Check-in's Parts by current name; `at` keeps the order they were picked in. */
 const PARTS_JSON = `(
   SELECT json_group_array(json_object('id', p.id, 'name', p.name, 'inControl', cp.in_control, 'at', cp.rowid))

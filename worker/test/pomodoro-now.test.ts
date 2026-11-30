@@ -3,11 +3,9 @@ import { onRequestGet, onRequestPost } from "@worker/api/pomodoro/now";
 import type { Env } from "@worker/lib/env";
 import worker from "@worker/index";
 import { call } from "@worker/test/helpers/api";
-import { freezeDate } from "@worker/test/helpers/clock";
-import { accessJwt, apiRequest, makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { freezeDate, freezeEachTestAt } from "@worker/test/helpers/clock";
+import { apiRequest, makeEnv, serviceTokenHeaders, STRANGER } from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
-
-const serviceToken = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }) };
 
 const MAC = "00000000-0000-4000-8000-000000000001";
 const PHONE = "00000000-0000-4000-8000-000000000002";
@@ -16,9 +14,7 @@ const MAC_NEXT = "00000000-0000-4000-8000-000000000003";
 // 10:00 in Toronto.
 const at = (time: string) => `2026-11-06T${time}:00.000Z`;
 
-beforeEach(() => freezeDate(Date.parse(at("15:00"))));
-
-afterEach(() => jest.useRealTimers());
+freezeEachTestAt("2026-11-06", "15:00");
 
 const claim = (overrides: Record<string, string | number | null> = {}) => ({
   clientId: MAC,
@@ -66,11 +62,11 @@ test("a Mac claims and reads through /mac with a service token", async () => {
   const url = "https://x/api/pomodoro/now/mac";
 
   const posted = await worker.fetch(
-    apiRequest("POST", url, { headers: serviceToken, body: claim() }),
+    apiRequest("POST", url, { headers: serviceTokenHeaders(), body: claim() }),
     env,
   );
 
-  const read = await worker.fetch(apiRequest("GET", url, { headers: serviceToken }), env);
+  const read = await worker.fetch(apiRequest("GET", url, { headers: serviceTokenHeaders() }), env);
 
   assert.equal(posted.status, 200);
   assert.deepEqual(await expectJson(read), { now: section() });
@@ -173,25 +169,22 @@ test("a claim whose Break is already over claims nothing, but still records its 
   assert.deepEqual(await expectJson(lateEnd), { now: { state: "idle" } });
 });
 
-test("POST refuses a bad claim", async () => {
+test.each([
+  ["a start over 2 minutes ahead", claim({ startedAt: at("15:03") })],
+  ["an end over 2 minutes ahead", claim({ endedAt: at("15:03") })],
+  ["an end before the start", claim({ startedAt: at("14:50"), endedAt: at("14:40") })],
+  ["a time with no offset", claim({ startedAt: "2026-11-06T15:00:00" })],
+  ["a year past 9999", claim({ startedAt: "+010000-01-01T00:00:00Z" })],
+  ["46 planned minutes", claim({ plannedMinutes: 46 })],
+  ["9 planned minutes", claim({ plannedMinutes: 9 })],
+  ["a Break of 0 minutes", claim({ breakMinutes: 0 })],
+  ["a device name with a space", claim({ device: "Work Mac" })],
+  ["an empty label", claim({ label: "" })],
+  ["a client id that is not a UUID", claim({ clientId: "not-a-uuid" })],
+])("POST refuses %s and claims nothing", async (_case, body) => {
   const env = makeEnv();
 
-  for (const body of [
-    claim({ startedAt: at("15:03") }),
-    claim({ endedAt: at("15:03") }),
-    claim({ startedAt: at("14:50"), endedAt: at("14:40") }),
-    claim({ startedAt: "2026-11-06T15:00:00" }),
-    claim({ startedAt: "+010000-01-01T00:00:00Z" }),
-    claim({ plannedMinutes: 46 }),
-    claim({ plannedMinutes: 9 }),
-    claim({ breakMinutes: 0 }),
-    claim({ device: "Work Mac" }),
-    claim({ label: "" }),
-    claim({ clientId: "not-a-uuid" }),
-  ]) {
-    assert.equal((await post(env, body)).status, 400, JSON.stringify(body));
-  }
-
+  assert.equal((await post(env, body)).status, 400);
   assert.deepEqual(await now(env), { now: { state: "idle" } });
 });
 

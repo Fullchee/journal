@@ -495,7 +495,7 @@ run_wizard() {
 		step "Add a public hostname: journal.fullchee.workers.dev, path: $path"
 	done
 	step "Save. Keep its Service Auth policy (Include → Service Token → journal-screen-time-macs)."
-	record GATE_POMODORO_PATHS "Access admits the Macs' token to the four Pomodoro paths"
+	record GATE_POMODORO_PATHS "Access admits the Macs' token to the Pomodoro lock's paths"
 	pause
 
 	stage "Install the latest APK"

@@ -1,7 +1,8 @@
 import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
+import { Device } from "@worker/lib/device";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
-import { Device, Instant, Label, PlannedMinutes } from "@worker/lib/pomodoro";
+import { Instant, Label, PlannedMinutes } from "@worker/lib/pomodoro";
 import { ClientId } from "@worker/lib/uuid";
 import * as z from "zod/mini";
 

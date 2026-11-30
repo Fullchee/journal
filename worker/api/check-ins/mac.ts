@@ -1,6 +1,5 @@
-import { Score } from "@worker/api/check-ins";
 import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
-import { insertCheckIn } from "@worker/lib/check-in-store";
+import { insertCheckIn, Score } from "@worker/lib/check-in-store";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
 import { Label } from "@worker/lib/pomodoro";

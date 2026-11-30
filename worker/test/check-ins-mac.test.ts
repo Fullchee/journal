@@ -3,10 +3,8 @@ import { onRequestPost as postCheckIn } from "@worker/api/check-ins/mac";
 import worker from "@worker/index";
 import { call } from "@worker/test/helpers/api";
 import { rows } from "@worker/test/helpers/d1";
-import { accessJwt, apiRequest, makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { apiRequest, makeEnv, serviceTokenHeaders, STRANGER } from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
-
-const serviceToken = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }) };
 
 const CLIENT_ID = "00000000-0000-4000-8000-000000000005";
 
@@ -16,7 +14,10 @@ test("a lock-screen Check-in saves its zone and the Section's label as doing", a
   const env = makeEnv();
 
   const res = await worker.fetch(
-    apiRequest("POST", "https://x/api/check-ins/mac", { headers: serviceToken, body: lockCheckIn }),
+    apiRequest("POST", "https://x/api/check-ins/mac", {
+      headers: serviceTokenHeaders(),
+      body: lockCheckIn,
+    }),
     env,
   );
 
@@ -49,25 +50,21 @@ test("a replayed lock-screen Check-in returns the saved one", async () => {
   assert.deepEqual(await expectJson(replay, 200), first);
 });
 
-test("a lock-screen Check-in needs a score, a label and a client id", async () => {
-  const env = makeEnv();
+test.each([
+  ["a score over 8", { ...lockCheckIn, score: 9 }],
+  ["an empty label", { ...lockCheckIn, doing: "" }],
+  ["no client id", { score: 3, doing: "Write" }],
+])("a lock-screen Check-in with %s is refused", async (_case, body) => {
+  const res = await call(postCheckIn, makeEnv(), "POST /api/check-ins/mac", { body });
 
-  for (const body of [
-    { ...lockCheckIn, score: 9 },
-    { ...lockCheckIn, doing: "" },
-    { score: 3, doing: "Write" },
-  ]) {
-    assert.equal(
-      (await call(postCheckIn, env, "POST /api/check-ins/mac", { body })).status,
-      400,
-      JSON.stringify(body),
-    );
-  }
+  assert.equal(res.status, 400);
+});
 
-  const stranger = await call(postCheckIn, env, "POST /api/check-ins/mac", {
+test("a lock-screen Check-in from a stranger is refused", async () => {
+  const res = await call(postCheckIn, makeEnv(), "POST /api/check-ins/mac", {
     body: lockCheckIn,
     email: STRANGER,
   });
 
-  assert.equal(stranger.status, 403);
+  assert.equal(res.status, 403);
 });

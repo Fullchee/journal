@@ -3,10 +3,8 @@ import { onRequestPost } from "@worker/api/pomodoro";
 import worker from "@worker/index";
 import { call } from "@worker/test/helpers/api";
 import { rows } from "@worker/test/helpers/d1";
-import { accessJwt, apiRequest, makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { apiRequest, makeEnv, serviceTokenHeaders, STRANGER } from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
-
-const serviceToken = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }) };
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -34,7 +32,10 @@ test("a Mac uploads Sections and events through /mac, with times stored in UTC",
   const env = makeEnv();
 
   const res = await worker.fetch(
-    apiRequest("POST", "https://x/api/pomodoro/mac", { headers: serviceToken, body: upload }),
+    apiRequest("POST", "https://x/api/pomodoro/mac", {
+      headers: serviceTokenHeaders(),
+      body: upload,
+    }),
     env,
   );
 
@@ -79,7 +80,10 @@ test("a replayed upload stores nothing twice and counts only new rows", async ()
   const res = call(onRequestPost, env, "POST /api/pomodoro", { body: replay });
 
   assert.deepEqual(await expectJson(res), { stored: { sections: 1, events: 0 } });
-  assert.equal((await rows(env, "SELECT id FROM pomodoro_sections")).length, 2);
+  assert.deepEqual(await rows(env, "SELECT client_id FROM pomodoro_sections ORDER BY id"), [
+    { client_id: id(1) },
+    { client_id: id(3) },
+  ]);
 });
 
 test("sections and events may each be left out, and task and detail default to empty", async () => {
@@ -101,27 +105,36 @@ test("sections and events may each be left out, and task and detail default to e
   assert.deepEqual(await rows(env, "SELECT detail FROM pomodoro_events"), [{ detail: "" }]);
 });
 
-test("POST refuses a bad upload and stores none of it", async () => {
+test.each([
+  ["no rows at all", { device: "mac" }],
+  ["two empty lists", { device: "mac", sections: [], events: [] }],
+  ["a device name with a space", { device: "Work Mac", sections: [SECTION] }],
+  ["46 planned minutes", { device: "mac", sections: [{ ...SECTION, plannedMinutes: 46 }] }],
+  ["9 planned minutes", { device: "mac", sections: [{ ...SECTION, plannedMinutes: 9 }] }],
+  ["an unknown outcome", { device: "mac", sections: [{ ...SECTION, outcome: "extended" }] }],
+  [
+    "an end before the start",
+    { device: "mac", sections: [{ ...SECTION, endedAt: "2026-11-06T09:59:00-05:00" }] },
+  ],
+  [
+    "a time with no offset",
+    { device: "mac", sections: [{ ...SECTION, startedAt: "2026-11-06T10:00:00" }] },
+  ],
+  [
+    "a Focus plan id that is not a UUID",
+    { device: "mac", sections: [{ ...SECTION, focusPlanId: "plan-1" }] },
+  ],
+  [
+    "a bad event type beside a good Section",
+    { device: "mac", sections: [SECTION], events: [{ ...EVENT, type: "Tamper!" }] },
+  ],
+  ["an event time that is not a time", { device: "mac", events: [{ ...EVENT, at: "soon" }] }],
+])("POST refuses %s and stores none of it", async (_case, body) => {
   const env = makeEnv();
 
-  for (const body of [
-    { device: "mac" },
-    { device: "mac", sections: [], events: [] },
-    { device: "Work Mac", sections: [SECTION] },
-    { device: "mac", sections: [{ ...SECTION, plannedMinutes: 46 }] },
-    { device: "mac", sections: [{ ...SECTION, plannedMinutes: 9 }] },
-    { device: "mac", sections: [{ ...SECTION, outcome: "extended" }] },
-    { device: "mac", sections: [{ ...SECTION, endedAt: "2026-11-06T09:59:00-05:00" }] },
-    { device: "mac", sections: [{ ...SECTION, startedAt: "2026-11-06T10:00:00" }] },
-    { device: "mac", sections: [{ ...SECTION, focusPlanId: "plan-1" }] },
-    { device: "mac", sections: [SECTION], events: [{ ...EVENT, type: "Tamper!" }] },
-    { device: "mac", events: [{ ...EVENT, at: "soon" }] },
-  ]) {
-    const res = await call(onRequestPost, env, "POST /api/pomodoro", { body });
+  const res = await call(onRequestPost, env, "POST /api/pomodoro", { body });
 
-    assert.equal(res.status, 400, JSON.stringify(body));
-  }
-
+  assert.equal(res.status, 400);
   assert.deepEqual(await rows(env, "SELECT id FROM pomodoro_sections"), []);
 });
 

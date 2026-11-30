@@ -57,6 +57,11 @@ export const accessJwt = (claims: Record<string, Json>) =>
     ...claims,
   });
 
+/** What Access forwards for a device's service token, which has no email; signed at call time, so a frozen clock can't expire it. */
+export const serviceTokenHeaders = () => ({
+  "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }),
+});
+
 export const accessHeaders = (email: string | null): Record<string, string> =>
   email === null ? {} : { "Cf-Access-Jwt-Assertion": accessJwt({ email }) };
 
