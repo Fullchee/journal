@@ -5,6 +5,10 @@ import {
   ALARM_ACTIVITY,
   addAlarmActivity,
   addHabitsWidgetConfig,
+  addOrcaBlocker,
+  BLOCKER_TOKEN_TASK,
+  BREAK_ACTIVITY,
+  ORCA_BLOCKER_SERVICE,
   addTimedHabitTile,
   addUsageStatsPermission,
   addWidgets,
@@ -174,5 +178,52 @@ describe("addUsageStatsPermission", () => {
         },
       },
     ]);
+  });
+});
+
+const named = <T extends { $: { "android:name": string } }>(items: T[] | undefined, name: string) =>
+  items?.filter((item) => item.$["android:name"] === name) ?? [];
+
+describe("addOrcaBlocker", () => {
+  it("lets only the system bind the accessibility service", () => {
+    const application = addOrcaBlocker(emptyManifest()).manifest.application?.[0];
+    const [blocker] = named(application?.service, ORCA_BLOCKER_SERVICE);
+
+    expect(blocker).toMatchObject({
+      $: { "android:permission": "android.permission.BIND_ACCESSIBILITY_SERVICE" },
+      "intent-filter": [
+        {
+          action: [{ $: { "android:name": "android.accessibilityservice.AccessibilityService" } }],
+        },
+      ],
+      "meta-data": [
+        {
+          $: {
+            "android:name": "android.accessibilityservice",
+            "android:resource": "@xml/orca_blocker_service",
+          },
+        },
+      ],
+    });
+  });
+
+  it("keeps the token task and the Break screen private to the app", () => {
+    const application = addOrcaBlocker(emptyManifest()).manifest.application?.[0];
+    const [task] = named(application?.service, BLOCKER_TOKEN_TASK);
+    const [breakScreen] = named(application?.activity, BREAK_ACTIVITY);
+
+    expect(task?.$["android:exported"]).toBe("false");
+    expect(breakScreen?.$).toMatchObject({
+      "android:exported": "false",
+      "android:excludeFromRecents": "true",
+    });
+  });
+
+  it("declares each part once when prebuild runs again", () => {
+    const application = addOrcaBlocker(addOrcaBlocker(emptyManifest())).manifest.application?.[0];
+
+    expect(named(application?.service, ORCA_BLOCKER_SERVICE)).toHaveLength(1);
+    expect(named(application?.service, BLOCKER_TOKEN_TASK)).toHaveLength(1);
+    expect(named(application?.activity, BREAK_ACTIVITY)).toHaveLength(1);
   });
 });

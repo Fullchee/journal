@@ -1,5 +1,5 @@
-// Declares AlarmActivity, the Habits widget's filter screen, the permissions Habit alarms and screen time need, the home-screen widgets and the Quick Settings tile, so
-// `android/` stays generated.
+// Declares AlarmActivity, the Habits widget's filter screen, the permissions Habit alarms and screen time need, the home-screen widgets, the Quick Settings tile and the
+// Orca blocker, so `android/` stays generated.
 import {
   AndroidConfig,
   type AndroidManifest,
@@ -196,6 +196,74 @@ export function addUsageStatsPermission(manifest: AndroidManifest): AndroidManif
   return manifest;
 }
 
+export const ORCA_BLOCKER_SERVICE = "expo.modules.journalandroid.OrcaBlockerService";
+export const BLOCKER_TOKEN_TASK = "expo.modules.journalandroid.BlockerTokenTask";
+export const BREAK_ACTIVITY = "expo.modules.journalandroid.BreakActivity";
+
+const BLOCKER_SERVICES = new Set([ORCA_BLOCKER_SERVICE, BLOCKER_TOKEN_TASK]);
+
+/**
+ * The Orca blocker: an accessibility service only the system may bind, the headless task that fetches its token, and
+ * the Break screen it puts over Orca.
+ */
+export function addOrcaBlocker(manifest: AndroidManifest): AndroidManifest {
+  const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
+
+  // config-plugins' service type has no label or meta-data, so the blocker is built apart from it.
+  const blocker = {
+    $: {
+      "android:name": ORCA_BLOCKER_SERVICE,
+      "android:label": "Orca blocker",
+      "android:exported": "true" as const,
+      "android:permission": "android.permission.BIND_ACCESSIBILITY_SERVICE",
+    },
+    "intent-filter": [
+      {
+        action: [{ $: { "android:name": "android.accessibilityservice.AccessibilityService" } }],
+      },
+    ],
+    "meta-data": [
+      {
+        $: {
+          "android:name": "android.accessibilityservice",
+          "android:resource": "@xml/orca_blocker_service",
+        },
+      },
+    ],
+  };
+
+  const tokenTask = {
+    $: { "android:name": BLOCKER_TOKEN_TASK, "android:exported": "false" as const },
+  };
+
+  application.service = [
+    ...(application.service ?? []).filter(
+      (service) => !BLOCKER_SERVICES.has(service.$["android:name"]),
+    ),
+    blocker,
+    tokenTask,
+  ];
+
+  application.activity = [
+    ...(application.activity ?? []).filter(
+      (activity) => activity.$["android:name"] !== BREAK_ACTIVITY,
+    ),
+    {
+      $: {
+        "android:name": BREAK_ACTIVITY,
+        "android:exported": "false",
+        "android:excludeFromRecents": "true",
+        // Its own task, so leaving it never returns to Orca.
+        "android:taskAffinity": "",
+        "android:launchMode": "singleInstance",
+        "android:theme": "@android:style/Theme.Material.NoActionBar.Fullscreen",
+      },
+    },
+  ];
+
+  return manifest;
+}
+
 const withJournalAndroid: ConfigPlugin = (config) =>
   withAndroidManifest(config, (modConfig) => {
     addAlarmActivity(modConfig.modResults);
@@ -203,6 +271,7 @@ const withJournalAndroid: ConfigPlugin = (config) =>
     addWidgets(modConfig.modResults);
     addTimedHabitTile(modConfig.modResults);
     addUsageStatsPermission(modConfig.modResults);
+    addOrcaBlocker(modConfig.modResults);
 
     return modConfig;
   });

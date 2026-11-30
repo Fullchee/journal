@@ -42,6 +42,7 @@ jest.mock("../modules/journal-android", () => ({
     openUsageAccessSettings: jest.fn(),
     screenEvents: jest.fn(() => []),
     deviceName: jest.fn(() => "Example Phone"),
+    setBlockerAuth: jest.fn(),
   },
 }));
 

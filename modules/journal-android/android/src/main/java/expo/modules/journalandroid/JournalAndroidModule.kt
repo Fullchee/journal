@@ -78,6 +78,16 @@ class JournalAndroidModule : Module() {
 
     Function("deviceName") { ScreenTime.deviceName(context) }
 
+    // The app's Access token, for the Orca blocker's calls; null after a sign-out.
+    Function("setBlockerAuth") { origin: String, authorization: String? ->
+      OrcaBlockerAndroid.setAuth(context, origin, authorization)
+    }
+
+    // Each app launch checks whether the Orca blocker was turned off or the app force-stopped since the last one.
+    OnCreate {
+      appContext.reactContext?.let(OrcaBlockerAndroid::checkTamper)
+    }
+
     // The system's alarm sound picker; on most phones its "Add" button takes any song on the phone.
     AsyncFunction("pickAlarmSound") { promise: Promise ->
       val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()

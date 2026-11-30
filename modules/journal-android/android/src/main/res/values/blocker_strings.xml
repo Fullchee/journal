@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="orca_blocker_description">Blocks Orca during a Break and starts a Section when you open Orca with none running. Turning it off is logged as tampering.</string>
+    <string name="break_screen_title">Break</string>
+    <string name="break_screen_home">Go home</string>
+</resources>

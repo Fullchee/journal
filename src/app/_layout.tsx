@@ -31,6 +31,7 @@ import { useCheckInPrompt } from "@/lib/check-in-prompt/use-check-in-prompt";
 import { DataProvider, useIsOnline } from "@/lib/data/data-provider";
 import { useHealthConnectAutoLog } from "@/lib/health/health-connect-auto-log";
 import { useScreenTimeSync } from "@/lib/screen-time/screen-time";
+import { useOrcaBlockerToken } from "@/lib/focus/orca-blocker";
 import { useFitbitAutoLog } from "@/lib/health/fitbit-auto-log";
 import { FONTS } from "@/lib/fonts";
 import { initSentry } from "@/lib/sentry";
@@ -175,6 +176,7 @@ function RootStack() {
           <HabitWidgets />
           <FitbitAutoLog />
           <ScreenTimeSync />
+          <OrcaBlockerToken />
         </>
       )}
       <Stack>
@@ -247,6 +249,13 @@ function HealthConnectAutoLog() {
 // Signed in only: it sends this phone's screen-on minutes per Day.
 function ScreenTimeSync() {
   useScreenTimeSync();
+
+  return null;
+}
+
+// Signed in only: it hands the Android Orca blocker the app's Access token.
+function OrcaBlockerToken() {
+  useOrcaBlockerToken();
 
   return null;
 }
