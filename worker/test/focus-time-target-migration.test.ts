@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { beforeMigration, sqliteRows as rows } from "@worker/test/helpers/d1";
+import { beforeMigration, sqliteRows } from "@worker/test/helpers/d1";
 
 test("goal_targets keeps its rows and accepts focus time", () => {
   const { db, migrate } = beforeMigration("0014_focus_time_target.sql");
@@ -12,7 +12,7 @@ test("goal_targets keeps its rows and accepts focus time", () => {
     VALUES (2, 'focus-time', 600, 'week', '2026-11-29');`);
 
   assert.deepEqual(
-    rows(db, "SELECT goal_id, measure, number, direction FROM goal_targets ORDER BY goal_id"),
+    sqliteRows(db, "SELECT goal_id, measure, number, direction FROM goal_targets ORDER BY goal_id"),
     [
       { goal_id: 1, measure: "screen-time", number: 180, direction: "limit" },
       { goal_id: 2, measure: "focus-time", number: 600, direction: "minimum" },
