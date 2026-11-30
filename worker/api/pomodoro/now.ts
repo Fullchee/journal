@@ -78,7 +78,8 @@ export async function onRequestGet({ request, env }: PagesContext) {
   return json({ now: nowOf(await readNow(env), new Date().toISOString()) });
 }
 
-// Another device's claim gives way once its Break is over, or to a claim that started earlier (two offline starts).
+// A device's next Section replaces its own row, since its clock may run ahead of the Worker's. Another device's claim
+// gives way once its Break is over, or to a claim that started earlier (two offline starts).
 const CLAIM = `INSERT INTO pomodoro_now
   (id, client_id, device, label, planned_minutes, break_minutes, started_at, ended_at, idle_at)
   VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -86,7 +87,8 @@ const CLAIM = `INSERT INTO pomodoro_now
     planned_minutes = excluded.planned_minutes, break_minutes = excluded.break_minutes,
     started_at = excluded.started_at, ended_at = excluded.ended_at, idle_at = excluded.idle_at
   WHERE pomodoro_now.client_id <> excluded.client_id
-    AND (pomodoro_now.idle_at <= ? OR excluded.started_at < pomodoro_now.started_at)`;
+    AND (pomodoro_now.device = excluded.device OR pomodoro_now.idle_at <= ?
+      OR excluded.started_at < pomodoro_now.started_at)`;
 
 // No path adds minutes to a Section, so a repeat claim only records its end, once.
 const END = `UPDATE pomodoro_now SET ended_at = ?, idle_at = ? WHERE client_id = ? AND ended_at IS NULL`;

@@ -11,6 +11,7 @@ const serviceToken = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc1
 
 const MAC = "00000000-0000-4000-8000-000000000001";
 const PHONE = "00000000-0000-4000-8000-000000000002";
+const MAC_NEXT = "00000000-0000-4000-8000-000000000003";
 
 // 10:00 in Toronto.
 const at = (time: string) => `2026-11-06T${time}:00.000Z`;
@@ -111,6 +112,19 @@ test("another device's claim during a Section loses, and gets the Section that w
   assert.deepEqual(await expectJson(res, 409), { error: "not claimed", now: section() });
 });
 
+test("a device's next Section replaces its own Break, even with its clock ahead", async () => {
+  const env = makeEnv();
+
+  await post(env, claim());
+  freezeDate(Date.parse(at("15:29")));
+  const next = claim({ clientId: MAC_NEXT, startedAt: at("15:30") });
+  const res = post(env, next);
+
+  assert.deepEqual(await expectJson(res), {
+    now: section({ clientId: MAC_NEXT, startedAt: at("15:30"), endsAt: at("15:55") }),
+  });
+});
+
 test("two offline starts: the earlier started_at wins", async () => {
   const env = makeEnv();
   const phone = claim({ clientId: PHONE, device: "phone", startedAt: at("14:58") });
@@ -167,6 +181,7 @@ test("POST refuses a bad claim", async () => {
     claim({ endedAt: at("15:03") }),
     claim({ startedAt: at("14:50"), endedAt: at("14:40") }),
     claim({ startedAt: "2026-11-06T15:00:00" }),
+    claim({ startedAt: "+010000-01-01T00:00:00Z" }),
     claim({ plannedMinutes: 46 }),
     claim({ plannedMinutes: 9 }),
     claim({ breakMinutes: 0 }),

@@ -14,11 +14,14 @@ export const Label = z.string().check(z.minLength(1), z.maxLength(MAX_LABEL));
 
 export const PlannedMinutes = z.int().check(z.gte(MIN_SECTION_MINUTES), z.lte(MAX_SECTION_MINUTES));
 
-/** Devices stamp events with their wall clock; an instant with no offset would read as UTC on the Worker, so one is required. */
+/**
+ * Devices stamp events with their wall clock; an instant with no offset would read as UTC on the Worker, so one is
+ * required. Instants compare as text, so the year has exactly four digits.
+ */
 export const Instant = z.pipe(
   z.string().check(
     z.maxLength(MAX_INSTANT),
-    z.regex(/(?:Z|[+-]\d{2}:\d{2})$/u),
+    z.regex(/^\d{4}-.*(?:Z|[+-]\d{2}:\d{2})$/u),
     z.refine((at) => !Number.isNaN(Date.parse(at))),
   ),
   z.transform((at) => new Date(at).toISOString()),
