@@ -30,11 +30,10 @@ jobs:
       - uses: actions/checkout@v7.0.1 # zizmor: ignore[artipacked]
       # Reads the Bun version from package.json `packageManager`.
       - uses: oven-sh/setup-bun@v2.2.0
-      # Pinned: a new CLI can rewrite the lockfile format or move skill folders.
-      # With no agent installed, the CLI writes to every known agent, including Eve's `agent/skills/`;
-      # a `~/.claude` makes Claude Code (plus `.agents/`) the only target.
       - run: |
+          # With no agent detected, the CLI writes a stray copy for every known agent; `~/.claude` limits it to `.agents/`.
           mkdir -p ~/.claude
+          # Pinned: a new CLI can rewrite the lockfile format or move skill folders.
           bunx skills@1.8.1 update --project --yes
       - name: Push the branch and open the issue
         run: |
