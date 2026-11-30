@@ -4,9 +4,8 @@ import worker from "@worker/index";
 import { call } from "@worker/test/helpers/api";
 import { rows } from "@worker/test/helpers/d1";
 import { apiRequest, makeEnv, serviceTokenHeaders, STRANGER } from "@worker/test/helpers/env";
+import { id } from "@worker/test/helpers/ids";
 import { expectJson } from "@worker/test/helpers/json";
-
-const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 const SECTION = {
   clientId: id(1),

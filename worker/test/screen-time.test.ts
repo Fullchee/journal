@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { onRequestGet, onRequestPost } from "@worker/api/screen-time";
 import type { Env } from "@worker/lib/env";
 import worker from "@worker/index";
 import * as z from "zod/mini";
 import { call } from "@worker/test/helpers/api";
+import { beforeMigration, sqliteRows } from "@worker/test/helpers/d1";
 import { apiRequest, makeEnv, serviceTokenHeaders, STRANGER } from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
 
@@ -113,32 +111,18 @@ test("the owner's service token can't read the totals", async () => {
 });
 
 test("the migration keeps every Target while it widens the measures", () => {
-  const dir = path.join(__dirname, "../migrations");
-  const migration = "0011_screen_time.sql";
+  const { db, migrate } = beforeMigration("0011_screen_time.sql");
 
-  const earlier = readdirSync(dir)
-    .filter((file) => file < migration)
-    .toSorted((a, b) => a.localeCompare(b));
-
-  const db = new DatabaseSync(":memory:");
-
-  for (const file of earlier) db.exec(readFileSync(path.join(dir, file), "utf8"));
   db.exec(
     "INSERT INTO goals (id, title) VALUES (1, 'Run'); INSERT INTO goal_targets (goal_id, measure, number, period, start) VALUES (1, 'minutes', 150, 'week', '2026-11-02')",
   );
-  db.exec(readFileSync(path.join(dir, migration), "utf8"));
+  migrate();
   db.exec("INSERT INTO goals (id, title) VALUES (2, 'Less Screen Time')");
   db.exec(
     "INSERT INTO goal_targets (goal_id, measure, number, direction, period, start) VALUES (2, 'screen-time', 180, 'limit', 'week', '2026-11-02')",
   );
 
-  // Copied into the test realm: node:sqlite builds rows in the outer one, which fail strict deepEqual.
-  const rows = Array.from(
-    db.prepare("SELECT goal_id, measure FROM goal_targets ORDER BY goal_id").all(),
-    (row) => ({ ...row }),
-  );
-
-  assert.deepEqual(rows, [
+  assert.deepEqual(sqliteRows(db, "SELECT goal_id, measure FROM goal_targets ORDER BY goal_id"), [
     { goal_id: 1, measure: "minutes" },
     { goal_id: 2, measure: "screen-time" },
   ]);
