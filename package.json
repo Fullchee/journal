@@ -102,7 +102,7 @@
   },
   "devDependencies": {
     "@babel/core": "7.29.13",
-    "@eslint-react/eslint-plugin": "5.30.3",
+    "@eslint-react/eslint-plugin": "5.30.6",
     "@oxlint/plugins": "1.93.0",
     "@react-native/assets-registry": "0.88.1",
     "@shadcn/lint": "0.2.5",
