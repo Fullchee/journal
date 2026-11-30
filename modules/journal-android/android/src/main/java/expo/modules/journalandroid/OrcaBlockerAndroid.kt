@@ -65,6 +65,12 @@ object OrcaBlockerAndroid {
     worker.execute { blocker(app).checkTamper(isServiceEnabled(app), forceStopsMs(app)) }
   }
 
+  fun unbound(context: Context) {
+    val app = context.applicationContext
+
+    worker.execute { blocker(app).unbound(isServiceEnabled(app)) }
+  }
+
   fun setAuth(context: Context, origin: String, authorization: String?) {
     val app = context.applicationContext
 

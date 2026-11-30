@@ -202,6 +202,52 @@ class OrcaBlockerTest {
   }
 
   @Test
+  fun logsTheOffPeriodWhenTheBlockerComesBackOnBeforeTheAppOpens() {
+    val h = Harness()
+    h.blocker.checkTamper(serviceEnabled = true, forceStopsMs = emptyList())
+    h.now = START + MINUTE
+    h.blocker.unbound(serviceEnabled = false)
+    h.now = START + 13 * MINUTE
+
+    h.blocker.checkTamper(serviceEnabled = true, forceStopsMs = emptyList())
+
+    val event = decodeEvents(h.store.get("events")!!).single()
+    assertEquals(TAMPER_BLOCKER_DISABLED, event.type)
+    assertEquals(START + MINUTE, event.atMs)
+    assertTrue(event.detail.endsWith("for 12 min"))
+    assertNull(h.store.get("offSince"))
+  }
+
+  @Test
+  fun stampsTheGapWhenTheBlockerWasTurnedOffThenLogsItOnceWhenTheAppFindsItOff() {
+    val h = Harness()
+    h.blocker.checkTamper(serviceEnabled = true, forceStopsMs = emptyList())
+    h.now = START + MINUTE
+    h.blocker.unbound(serviceEnabled = false)
+    h.now = START + 2 * MINUTE
+    h.blocker.unbound(serviceEnabled = false)
+    h.now = START + 5 * MINUTE
+
+    h.blocker.checkTamper(serviceEnabled = false, forceStopsMs = emptyList())
+    h.blocker.checkTamper(serviceEnabled = true, forceStopsMs = emptyList())
+
+    assertEquals(listOf(START + MINUTE), decodeEvents(h.store.get("events")!!).map { it.atMs })
+  }
+
+  @Test
+  fun logsNothingWhenTheSystemRestartsTheServiceWhileItStaysOn() {
+    val h = Harness()
+    h.blocker.checkTamper(serviceEnabled = true, forceStopsMs = emptyList())
+    h.blocker.unbound(serviceEnabled = true)
+    h.now = START + MINUTE
+
+    h.blocker.checkTamper(serviceEnabled = true, forceStopsMs = emptyList())
+
+    assertNull(h.store.get("events"))
+    assertNull(h.store.get("offSince"))
+  }
+
+  @Test
   fun logsEachForceStopSinceTheLastCheckWhileTheBlockerWasOn() {
     val h = Harness()
     h.blocker.checkTamper(serviceEnabled = true, forceStopsMs = listOf(START - MINUTE))

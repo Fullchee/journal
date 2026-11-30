@@ -1,6 +1,7 @@
 package expo.modules.journalandroid
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
@@ -31,6 +32,12 @@ class OrcaBlockerService : AccessibilityService() {
 
   override fun onServiceConnected() {
     OrcaBlockerAndroid.checkTamper(this)
+  }
+
+  override fun onUnbind(intent: Intent?): Boolean {
+    OrcaBlockerAndroid.unbound(this)
+
+    return super.onUnbind(intent)
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent) {
