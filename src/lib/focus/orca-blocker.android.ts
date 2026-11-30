@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { AppRegistry, AppState } from "react-native";
 
 import { API_BASE_URL } from "@/lib/api/config";
-import { SignedOutError } from "@/lib/api/errors";
+import { NetworkError, SignedOutError } from "@/lib/api/errors";
 import { authorize, recoverFromUnauthorized } from "@/lib/auth/auth";
 
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
@@ -18,8 +18,11 @@ export async function shareBlockerToken() {
 
     JournalAndroid.setBlockerAuth(API_BASE_URL, new Headers(headers).get("authorization"));
   } catch (error) {
-    if (error instanceof SignedOutError) JournalAndroid.setBlockerAuth(API_BASE_URL, null);
-    // Offline: the blocker keeps its cached timeline and asks again on its next check.
+    // Offline, the blocker keeps its cached timeline and asks again on its next check.
+    if (error instanceof NetworkError) return;
+
+    if (!(error instanceof SignedOutError)) throw error;
+    JournalAndroid.setBlockerAuth(API_BASE_URL, null);
   }
 }
 

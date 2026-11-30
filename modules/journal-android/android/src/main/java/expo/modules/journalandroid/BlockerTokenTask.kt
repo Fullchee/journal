@@ -5,7 +5,7 @@ import com.facebook.react.HeadlessJsTaskService
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
 
-// The name src/lib/pomodoro/blocker-token.android.ts registers with AppRegistry.registerHeadlessTask.
+// The name src/lib/focus/orca-blocker.android.ts registers with AppRegistry.registerHeadlessTask.
 const val BLOCKER_TOKEN_TASK = "OrcaBlockerToken"
 
 private const val TASK_TIMEOUT_MS = 30_000L

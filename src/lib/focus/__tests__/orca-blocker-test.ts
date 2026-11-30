@@ -22,13 +22,14 @@ const ORIGIN = "https://journal.fullchee.workers.dev";
 
 const native = jest.mocked(JournalAndroid);
 
+const mockAuthorize = jest.mocked(authorize);
+
 // Lets the hook's token share settle.
 const flush = () => act(() => Promise.resolve());
-const authorized = jest.mocked(authorize);
 
 beforeEach(() => {
   jest.clearAllMocks();
-  authorized.mockResolvedValue({ headers: { authorization: "Bearer a1" } });
+  mockAuthorize.mockResolvedValue({ headers: { authorization: "Bearer a1" } });
 });
 
 describe("shareBlockerToken", () => {
@@ -39,7 +40,7 @@ describe("shareBlockerToken", () => {
   });
 
   it("clears the blocker's token after a sign-out", async () => {
-    authorized.mockRejectedValue(new SignedOutError());
+    mockAuthorize.mockRejectedValue(new SignedOutError());
 
     await shareBlockerToken();
 
@@ -47,11 +48,17 @@ describe("shareBlockerToken", () => {
   });
 
   it("keeps the blocker's token while offline", async () => {
-    authorized.mockRejectedValue(new NetworkError(new TypeError("offline")));
+    mockAuthorize.mockRejectedValue(new NetworkError(new TypeError("offline")));
 
     await shareBlockerToken();
 
     expect(native.setBlockerAuth).not.toHaveBeenCalled();
+  });
+
+  it("rethrows an unexpected failure so Sentry sees it", async () => {
+    mockAuthorize.mockRejectedValue(new Error("bridge broke"));
+
+    await expect(shareBlockerToken()).rejects.toThrow("bridge broke");
   });
 });
 

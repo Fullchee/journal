@@ -4,9 +4,6 @@ import java.time.Instant
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Orca's Android package name, not yet confirmed on the phone: check Settings > Apps > Orca > App info.
-const val ORCA_PACKAGE = "com.orca.app"
-
 // The phone's name on the shared timeline; the Worker allows /^[a-z0-9][a-z0-9-]{0,39}$/.
 const val PHONE_DEVICE = "phone"
 
@@ -61,6 +58,9 @@ fun autoStart(clientId: String, startedAtMs: Long): FocusNow {
   return FocusNow(clientId, sectionEnd, sectionEnd + AUTO_START_BREAK_MINUTES * MINUTE_MS)
 }
 
+/** When an [autoStart] Section began, read back from its end. */
+fun autoStartedAt(section: FocusNow) = section.sectionEndMs - AUTO_START_MINUTES * MINUTE_MS
+
 fun claimBody(clientId: String, startedAtMs: Long): String =
   JSONObject()
     .put("clientId", clientId)
@@ -82,7 +82,9 @@ data class TamperEvent(val clientId: String, val atMs: Long, val type: String, v
   }
 }
 
-fun encodeEvents(events: List<TamperEvent>): String = JSONArray(events.map { it.toJson() }).toString()
+private fun eventsArray(events: List<TamperEvent>) = JSONArray(events.map { it.toJson() })
+
+fun encodeEvents(events: List<TamperEvent>): String = eventsArray(events).toString()
 
 fun decodeEvents(json: String): List<TamperEvent> {
   val array = JSONArray(json)
@@ -91,7 +93,7 @@ fun decodeEvents(json: String): List<TamperEvent> {
 }
 
 fun eventsBody(events: List<TamperEvent>): String =
-  JSONObject().put("device", PHONE_DEVICE).put("events", JSONArray(events.map { it.toJson() })).toString()
+  JSONObject().put("device", PHONE_DEVICE).put("events", eventsArray(events)).toString()
 
 /** What the blocker does when Orca is in front. */
 sealed interface BlockerAction {

@@ -38,7 +38,7 @@ class OrcaBlocker(
     store.put(AUTHORIZATION, authorization)
   }
 
-  /** Runs when Orca comes to the front and every 30 s while it stays there. Does network I/O. */
+  /** Runs when Orca comes to the front and on each poll while it stays there. Does network I/O. */
   fun check(): BlockerAction {
     upload()
     repostClaim()
@@ -94,7 +94,7 @@ class OrcaBlocker(
   // keeps the earlier start when two devices started offline.
   private fun claim(): BlockerAction {
     val section = autoStart(newId(), clock())
-    val claimed = online { it.claim(section.clientId, startedAt(section)) }
+    val claimed = online { it.claim(section.clientId, autoStartedAt(section)) }
 
     if (claimed is ApiResult.Ok) {
       store.put(TIMELINE, claimed.value?.toJson())
@@ -113,12 +113,10 @@ class OrcaBlocker(
   private fun repostClaim() {
     val section = pendingClaim() ?: return
 
-    if (clock() >= section.breakEndMs || online { it.claim(section.clientId, startedAt(section)) } is ApiResult.Ok) {
+    if (clock() >= section.breakEndMs || online { it.claim(section.clientId, autoStartedAt(section)) } is ApiResult.Ok) {
       store.put(PENDING_CLAIM, null)
     }
   }
-
-  private fun startedAt(section: FocusNow) = section.sectionEndMs - AUTO_START_MINUTES * 60_000L
 
   private fun <T> online(call: (FocusApi) -> ApiResult<T>): ApiResult<T> {
     val authorization = store.get(AUTHORIZATION)

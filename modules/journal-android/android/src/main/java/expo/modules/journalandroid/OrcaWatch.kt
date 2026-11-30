@@ -1,6 +1,10 @@
 package expo.modules.journalandroid
 
-// Windows that open over Orca without leaving it: the notification shade and the keyboard.
+// Orca's Android package name, not yet confirmed on the phone: check Settings > Apps > Orca > App info.
+const val ORCA_PACKAGE = "com.orca.app"
+
+// Windows that open over Orca without leaving it: the notification shade and the keyboard. The app's own Break
+// screen covers Orca on purpose, so it is skipped too.
 private val OVERLAYS = setOf("com.android.systemui", "com.google.android.inputmethod.latin", "com.samsung.android.honeyboard")
 
 /** Follows window changes to tell when Orca comes to the front and when another app replaces it. */
@@ -10,7 +14,6 @@ class OrcaWatch(private val ownPackage: String) {
 
   /** True when Orca's front state flipped, so the poll starts or stops. */
   fun onWindow(packageName: String): Boolean {
-    // The app's own Break screen covers Orca on purpose; the shade and keyboard only overlay it.
     if (packageName == ownPackage || packageName in OVERLAYS) return false
     val inFront = packageName == ORCA_PACKAGE
 

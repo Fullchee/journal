@@ -94,9 +94,6 @@ class BreakActivity : Activity() {
     finish()
   }
 
-  private fun dp(value: Int) =
-    TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
-
   companion object {
     fun intent(context: Context, breakEndMs: Long): Intent =
       Intent(context, BreakActivity::class.java)

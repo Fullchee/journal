@@ -1,6 +1,5 @@
 package expo.modules.journalandroid
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,6 +48,6 @@ class OrcaWatchTest {
     assertTrue(accessibilityServiceEnabled("com.example.reader/.Reader:$OWN/$cls", OWN, cls))
     assertFalse(accessibilityServiceEnabled("com.example.reader/.Reader", OWN, cls))
     assertFalse(accessibilityServiceEnabled(null, OWN, cls))
-    assertEquals(true, accessibilityServiceEnabled("${OWN.uppercase()}/$cls", OWN, cls))
+    assertTrue(accessibilityServiceEnabled("${OWN.uppercase()}/$cls", OWN, cls))
   }
 }

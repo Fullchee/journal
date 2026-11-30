@@ -40,11 +40,10 @@ object OrcaBlockerAndroid {
     try {
       context.startService(Intent(context, BlockerTokenTask::class.java))
     } catch (e: IllegalStateException) {
-      return
     }
   }
 
-  fun isServiceEnabled(context: Context) = accessibilityServiceEnabled(
+  private fun isServiceEnabled(context: Context) = accessibilityServiceEnabled(
     Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
     context.packageName,
     OrcaBlockerService::class.java.name,
