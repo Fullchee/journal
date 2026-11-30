@@ -43,7 +43,7 @@ Ranked by payoff for this repo.
 
 - **Route tests already share providers** through `jest/route-mocks.tsx` (`mockDataProvider`, `routeQueryClient`, `setOnline`).
 - **`jest/setup.ts` unrefs TanStack's timers,** so the exit problem is solved globally; leave `gcTime` alone in tests.
-- **Could adopt: one `renderWithClient(ui, client?)` in `jest/`.** `plan-screen-test.tsx`, `session-brief-screen-test.tsx`, `log-box-test.tsx` and `habits-screen-test.tsx` each build a retry-off client by hand. A shared `testQueryClient()` removes that repetition. Return the client so tests can seed `setQueryData`.
+- **Could adopt: one `renderWithClient(ui, client?)` in `jest/`.** `plan-screen.test.tsx`, `session-brief-screen.test.tsx`, `log-box.test.tsx` and `habits-screen.test.tsx` each build a retry-off client by hand. A shared `testQueryClient()` removes that repetition. Return the client so tests can seed `setQueryData`.
 
 ## 3. Where `jest.mock` calls belong
 
@@ -112,7 +112,7 @@ Ranked by payoff for this repo.
 **This repo**
 
 - **Mostly follows it.** `getByRole` is the most used query (about 700 calls); `getByTestId` has about 70.
-- **`fireEvent.press` remains in two places without a reason.** `check-in-chart-test.tsx` passes touch coordinates, which is valid. `habit-widget-links-test.tsx:153` presses a "Try again" button with no payload; switch it to `userEvent.press`.
+- **`fireEvent.press` remains in two places without a reason.** `check-in-chart.test.tsx` passes touch coordinates, which is valid. `habit-widget-links.test.tsx:153` presses a "Try again" button with no payload; switch it to `userEvent.press`.
 - **Audit `getByTestId` calls** when touching a file: most can become `getByRole(..., { name })` once the component has an accessible label.
 
 ## 7. `it.each` and table-driven tests

@@ -65,6 +65,7 @@ const config: Config = {
   // React's test renderer schedules work with queueMicrotask, so faking it stalls renders until a test moves the clock.
   fakeTimers: { enableGlobally: true, doNotFake: ["queueMicrotask", "nextTick"] },
   roots: ["<rootDir>/src"],
+  testMatch: ["**/__tests__/**/*.test.ts?(x)"],
   // src/core has its own Node config: jest.core.config.ts.
   testPathIgnorePatterns: ["/node_modules/", "<rootDir>/src/core/"],
   // src/ui came from packages/ui, which had no tests or coverage gate of its own.
