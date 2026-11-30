@@ -7,7 +7,7 @@ import { useFonts } from "expo-font";
 import { router, Stack, ThemeProvider, type ErrorBoundaryProps } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
@@ -94,7 +94,6 @@ function RootLayout() {
   const theme = useNavigationTheme();
   const insets = useSafeAreaInsets();
   const aboveTabBar = useIsWide() ? 0 : TAB_BAR_HEIGHT;
-  useApkUpdateToast();
 
   // The Toaster's swipe to dismiss needs the gesture root above every screen.
   return (
@@ -168,17 +167,7 @@ function RootStack() {
 
   return (
     <>
-      {signedIn && (
-        <>
-          <AlarmSchedule />
-          <CheckInPrompt />
-          <HealthConnectAutoLog />
-          <HabitWidgets />
-          <FitbitAutoLog />
-          <ScreenTimeSync />
-          <OrcaBlockerToken />
-        </>
-      )}
+      <BackgroundJobs signedIn={signedIn} />
       <Stack>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -216,6 +205,54 @@ function RootStack() {
       </Stack>
     </>
   );
+}
+
+// Long enough for the first screen's own requests to go first; short enough that a busy JS thread can't hold the jobs off.
+const BACKGROUND_JOBS_TIMEOUT_MS = 2000;
+
+/**
+ * Mounts with the first screen and starts the launch jobs once the JS thread first idles, so their GitHub check,
+ * Health Connect reads, uploads and alarm scheduling don't compete with the screen the owner is waiting on.
+ */
+function BackgroundJobs({ signedIn }: { signedIn: boolean }) {
+  // Off Android every job is a no-op stub, so waiting buys nothing (and Safari has no requestIdleCallback).
+  const [idle, setIdle] = useState(Platform.OS !== "android");
+
+  useEffect(() => {
+    if (idle) return;
+
+    const handle = requestIdleCallback(() => setIdle(true), {
+      timeout: BACKGROUND_JOBS_TIMEOUT_MS,
+    });
+
+    return () => cancelIdleCallback(handle);
+  }, [idle]);
+
+  if (!idle) return null;
+
+  return (
+    <>
+      <ApkUpdateToast />
+      {signedIn && (
+        <>
+          <AlarmSchedule />
+          <CheckInPrompt />
+          <HealthConnectAutoLog />
+          <HabitWidgets />
+          <FitbitAutoLog />
+          <ScreenTimeSync />
+          <OrcaBlockerToken />
+        </>
+      )}
+    </>
+  );
+}
+
+// Signed out too: it offers a newer APK whose native code this install lacks.
+function ApkUpdateToast() {
+  useApkUpdateToast();
+
+  return null;
 }
 
 // Signed in only: the schedule reads the owner's Habits and Connections, and asks for notifications with the first Alarm.
