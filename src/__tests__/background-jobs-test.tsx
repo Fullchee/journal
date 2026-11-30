@@ -37,7 +37,7 @@ setupRouteTest();
 
 const IDLE_HANDLE = 7;
 
-// Jest has no requestIdleCallback; each test answers the one the app asks for.
+// Each test answers the idle callback the app asks for, in place of the setup's next-tick one.
 interface PendingIdle {
   callback: IdleRequestCallback | null;
 }
