@@ -33,4 +33,6 @@ export default requireNativeModule<{
   screenEvents: (fromMs: number, toMs: number) => { at: number; on: boolean }[];
   /** The phone's name from Settings, or its model. */
   deviceName: () => string;
+  /** Hands the Orca blocker the API origin and an `authorization` header value; `null` clears it. */
+  setBlockerAuth: (origin: string, authorization: string | null) => void;
 }>("JournalAndroid");

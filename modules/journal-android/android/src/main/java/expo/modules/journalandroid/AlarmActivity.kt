@@ -103,7 +103,7 @@ class AlarmActivity : Activity() {
     }
     startActivity(appLink("habits?edit=${Uri.encode(habitId)}"))
   }
-
-  private fun dp(value: Int) =
-    TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
 }
+
+internal fun Context.dp(value: Int) =
+  TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
