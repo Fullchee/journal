@@ -1,28 +1,13 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
-
-const DIR = path.join(__dirname, "../migrations");
-const MIGRATION = "0012_tree_state.sql";
-
-// Copied into the test realm: node:sqlite builds rows in the outer one, which fail strict deepEqual.
-const rows = (db: DatabaseSync, sql: string) =>
-  Array.from(db.prepare(sql).all(), (row) => ({ ...row }));
+import { beforeMigration, sqliteRows as rows } from "@worker/test/helpers/d1";
 
 test("a Habit stored as a tree stays one from the migration day; every other Stage is dropped", () => {
-  const db = new DatabaseSync(":memory:");
-
-  const earlier = readdirSync(DIR)
-    .filter((name) => name < MIGRATION)
-    .toSorted((a, b) => a.localeCompare(b));
-
-  for (const file of earlier) db.exec(readFileSync(path.join(DIR, file), "utf8"));
+  const { db, migrate } = beforeMigration("0012_tree_state.sql");
 
   db.exec(
     `INSERT INTO habits (id, name, stage) VALUES ('tea', 'Make tea', 'tree'), ('walk', 'Walk', 'plant');`,
   );
-  db.exec(readFileSync(path.join(DIR, MIGRATION), "utf8"));
+  migrate();
 
   const today = rows(db, "SELECT date('now', '-5 hours') AS day")[0]?.["day"];
 

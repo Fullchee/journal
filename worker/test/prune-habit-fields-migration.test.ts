@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
+import { beforeMigration, sqliteRows as rows } from "@worker/test/helpers/d1";
 
-const DIR = path.join(__dirname, "../migrations");
-const MIGRATION = "0010_prune_habit_fields.sql";
 const DROPPED = ["why", "cue", "routine", "reward", "obstacles", "replaces", "usual_where"];
 
 const HABITS = `
@@ -19,10 +16,6 @@ INSERT INTO goals (id, title) VALUES (1, 'Move more');
 INSERT INTO goal_habits (goal_id, habit_id, note) VALUES (1, 'stretch', 'daily'), (1, 'walk', '');
 INSERT INTO habit_checks (habit, date, count) VALUES ('stretch', '2026-11-01', 1);
 `;
-
-// Copied into the test realm: node:sqlite builds rows in the outer one, which fail strict deepEqual.
-const rows = (db: DatabaseSync, sql: string) =>
-  Array.from(db.prepare(sql).all(), (row) => ({ ...row }));
 
 const nonEmpty = (db: DatabaseSync) =>
   rows(
@@ -40,21 +33,13 @@ const labelled = (db: DatabaseSync) =>
   );
 
 function migrated() {
-  const db = new DatabaseSync(":memory:");
-
-  const earlier = readdirSync(DIR)
-    .filter((name) => name < MIGRATION)
-    .toSorted((a, b) => a.localeCompare(b));
-
-  for (const file of earlier) db.exec(readFileSync(path.join(DIR, file), "utf8"));
+  const { db, migrate } = beforeMigration("0010_prune_habit_fields.sql");
 
   db.exec(HABITS);
   const before = nonEmpty(db);
 
-  // D1 runs a migration in one transaction, which is what lets its foreign key checks wait until commit.
-  db.exec("BEGIN");
-  db.exec(readFileSync(path.join(DIR, MIGRATION), "utf8"));
-  db.exec("COMMIT");
+  // The migration's one transaction is what lets its foreign key checks wait until commit.
+  migrate();
 
   return { db, before };
 }

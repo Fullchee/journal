@@ -1,28 +1,13 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
-
-const DIR = path.join(__dirname, "../migrations");
-const MIGRATION = "0014_focus_time_target.sql";
-
-// Copied into the test realm: node:sqlite builds rows in the outer one, which fail strict deepEqual.
-const rows = (db: DatabaseSync, sql: string) =>
-  Array.from(db.prepare(sql).all(), (row) => ({ ...row }));
+import { beforeMigration, sqliteRows as rows } from "@worker/test/helpers/d1";
 
 test("goal_targets keeps its rows and accepts focus time", () => {
-  const db = new DatabaseSync(":memory:");
-
-  const earlier = readdirSync(DIR)
-    .filter((name) => name < MIGRATION)
-    .toSorted((a, b) => a.localeCompare(b));
-
-  for (const file of earlier) db.exec(readFileSync(path.join(DIR, file), "utf8"));
+  const { db, migrate } = beforeMigration("0014_focus_time_target.sql");
 
   db.exec(`INSERT INTO goals (id, title) VALUES (1, 'Screens'), (2, 'Deep work');
     INSERT INTO goal_targets (goal_id, measure, number, direction, period, start)
     VALUES (1, 'screen-time', 180, 'limit', 'week', '2026-11-01');`);
-  db.exec(readFileSync(path.join(DIR, MIGRATION), "utf8"));
+  migrate();
   db.exec(`INSERT INTO goal_targets (goal_id, measure, number, period, start)
     VALUES (2, 'focus-time', 600, 'week', '2026-11-29');`);
 

@@ -6,9 +6,8 @@ import type { Env } from "@worker/lib/env";
 import worker from "@worker/index";
 import { call } from "@worker/test/helpers/api";
 import { apiRequest, makeEnv, OWNER, STRANGER } from "@worker/test/helpers/env";
+import { id } from "@worker/test/helpers/ids";
 import { expectJson } from "@worker/test/helpers/json";
-
-const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 const section = (n: number, startedAt: string, endedAt: string, outcome = "done") => ({
   clientId: id(n),
