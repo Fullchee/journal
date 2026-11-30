@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
+import android.view.inputmethod.InputMethodManager
 
 // The shared timeline changes at most once a Break; a 30 s poll catches a Mac's Break within half a minute.
 private const val POLL_MS = 30_000L
@@ -14,7 +15,11 @@ private const val POLL_MS = 30_000L
  */
 class OrcaBlockerService : AccessibilityService() {
   private val handler = Handler(Looper.getMainLooper())
-  private val watch by lazy { OrcaWatch(packageName) }
+  private val watch by lazy {
+    OrcaWatch(packageName) {
+      getSystemService(InputMethodManager::class.java).enabledInputMethodList.map { it.packageName }
+    }
+  }
   private val checks = CheckGate(OrcaBlockerAndroid.worker)
 
   private val poll = object : Runnable {
@@ -32,7 +37,7 @@ class OrcaBlockerService : AccessibilityService() {
     if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
     val front = event.packageName?.toString() ?: return
 
-    if (!watch.onWindow(front)) return
+    if (!watch.onWindow(front, event.className?.toString().orEmpty())) return
     handler.removeCallbacks(poll)
     if (watch.orcaInFront) handler.post(poll)
   }
