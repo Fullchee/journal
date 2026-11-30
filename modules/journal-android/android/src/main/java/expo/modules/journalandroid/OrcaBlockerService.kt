@@ -15,6 +15,7 @@ private const val POLL_MS = 30_000L
 class OrcaBlockerService : AccessibilityService() {
   private val handler = Handler(Looper.getMainLooper())
   private val watch by lazy { OrcaWatch(packageName) }
+  private val checks = CheckGate(OrcaBlockerAndroid.worker)
 
   private val poll = object : Runnable {
     override fun run() {
@@ -37,7 +38,7 @@ class OrcaBlockerService : AccessibilityService() {
   }
 
   private fun check() {
-    OrcaBlockerAndroid.worker.execute {
+    checks.submit {
       val action = OrcaBlockerAndroid.blocker(this).check()
 
       if (action is BlockerAction.Block) handler.post { block(action.breakEndMs) }

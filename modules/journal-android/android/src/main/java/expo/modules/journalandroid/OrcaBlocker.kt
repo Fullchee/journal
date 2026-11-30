@@ -1,5 +1,8 @@
 package expo.modules.journalandroid
 
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
+
 /** String storage the blocker survives restarts with; SharedPreferences on the phone, a map in tests. */
 interface KeyValues {
   fun get(key: String): String?
@@ -141,5 +144,27 @@ class OrcaBlocker(
     if (tokenRequested) return
     tokenRequested = true
     requestToken()
+  }
+}
+
+/**
+ * Lets one blocker check run or wait at a time. On a slow network, polls would otherwise queue on the worker thread
+ * and act on stale state, so a poll that fires while a check is in flight is skipped.
+ */
+class CheckGate(private val executor: Executor) {
+  private val busy = AtomicBoolean(false)
+
+  /** False when a check is already in flight, so this one was skipped. */
+  fun submit(check: () -> Unit): Boolean {
+    if (!busy.compareAndSet(false, true)) return false
+    executor.execute {
+      try {
+        check()
+      } finally {
+        busy.set(false)
+      }
+    }
+
+    return true
   }
 }
