@@ -44,7 +44,7 @@ const SECTIONS: FocusSection[] = [
 const EVENTS: FocusEvent[] = [
   event("2026-11-12T09:20:00-05:00", "break"),
   event("2026-11-12T10:25:00-05:00", "call-hold", "Zoom"),
-  event("2026-11-12T11:00:00-05:00", "idle-break"),
+  event("2026-11-12T11:00:00-05:00", "rested", "Ship the spec"),
   event("2026-11-12T12:00:00-05:00", "tamper-app-killed", "during a Break"),
   event("2026-11-04T12:00:00-05:00", "tamper-clock-changed"),
   event("2026-11-12T13:00:00-05:00", "self-test"),

@@ -40,10 +40,10 @@ export function focusMinutesByDay(sections: FocusSection[]) {
   return [...byDay].map(([day, minutes]) => ({ day, minutes }));
 }
 
-// The lock names its events; a Break taken idle counts as taken, and a call hold delays the Break after it.
+// The Mac logs `rested` when idle or sleep ends a Section, a Break taken; a call hold delays the Break after it.
 const BREAK_EVENTS = new Map<string, "taken" | "delayed">([
   ["break", "taken"],
-  ["idle-break", "taken"],
+  ["rested", "taken"],
   ["call-hold", "delayed"],
 ]);
 
