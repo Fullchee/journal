@@ -96,7 +96,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - Before pushing to a PR that is not a draft, run `gh pr ready --undo <n>`, so the AI review runs again.
 - The pre-push hook's `oxlint {push_files}` reports bogus `no-unsafe-*` errors on `scripts/*.ts`; when full `bunx oxlint` passes, push with `--no-verify` (2026-11-14).
 - After a rebase through the `weave` merge driver, scan `git diff origin/main` for repeated lines: its auto-merges copy unchanged `interface` declarations and comments (#120). For a conflicted file both sides rewrote, take `origin/main`'s copy and re-apply your edits.
-- After several PRs merge in a row, check the `main` CI run: each PR's check ran against an older `main` (2026-11-12).
+- After several PRs merge in a row, check the `main` CI run: each PR's check ran against an older `main` (2026-11-12). Read it with `gh run list --branch main --workflow ci.yml`: without `--workflow`, the green secrets scan hid a failing `check` (2026-11-30).
 - Read the whole CI log, not the last error: `fallow` runs after a failed `test` step, so "Missing coverage/…json" means a Jest suite failed on the line above (2026-11-11).
 
 ### Tooling and config
