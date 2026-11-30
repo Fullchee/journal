@@ -3,12 +3,13 @@ import { onRequestGet, onRequestPost } from "@worker/api/sleep";
 import type { Env, Json } from "@worker/lib/env";
 import { call } from "@worker/test/helpers/api";
 import { rows, sql } from "@worker/test/helpers/d1";
-import { accessJwt, makeEnv, type RequestBody } from "@worker/test/helpers/env";
+import {
+  accessJwt,
+  makeEnv,
+  serviceTokenHeaders,
+  type RequestBody,
+} from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
-
-const serviceHeaders = () => ({
-  "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }),
-});
 
 const night = (date: string, extra: Record<string, Json | undefined> = {}) => ({
   date,
@@ -27,7 +28,7 @@ test("the service token stores nights and GET lists them newest first", async ()
 
   const res = call(onRequestPost, env, "POST /api/sleep", {
     body: { rows: [night("2026-11-01"), night("2026-11-02")] },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
 
   assert.deepEqual(await expectJson(res), { upserted: 2 });
@@ -44,13 +45,13 @@ test("posting a date again replaces that night instead of duplicating it", async
   const env = makeEnv();
   await call(onRequestPost, env, "POST /api/sleep", {
     body: { rows: [night("2026-11-01")] },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
   await call(onRequestPost, env, "POST /api/sleep", {
     body: {
       rows: [night("2026-11-01", { duration_min: 300, sleep_score: 55 })],
     },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
   const sleep = await list(env);
   assert.equal(sleep.length, 1);
@@ -62,7 +63,7 @@ test("an empty sleep_score is stored as null", async () => {
   const env = makeEnv();
   await call(onRequestPost, env, "POST /api/sleep", {
     body: { rows: [night("2026-11-01", { sleep_score: "" })] },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
   assert.equal((await list(env))[0].sleepScore, null);
 });
@@ -74,7 +75,7 @@ test("a night without an end or a score stores an empty end and a null score", a
     body: {
       rows: [night("2026-11-01", { sleep_end: undefined, sleep_score: undefined })],
     },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
   const [stored] = await list(env);
 
@@ -87,7 +88,7 @@ test("a bedtime with no time of day checks nothing", async () => {
 
   await call(onRequestPost, env, "POST /api/sleep", {
     body: { rows: [night("2026-11-01", { sleep_start: "2026-11-01" })] },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
   assert.deepEqual(await rows(env, "SELECT 1 FROM habit_checks"), []);
 });
@@ -152,7 +153,7 @@ for (const [name, body] of invalid) {
   test(`POST rejects ${name} and stores nothing`, async () => {
     const env = makeEnv();
     assert.equal(
-      (await call(onRequestPost, env, "POST /api/sleep", { body, headers: serviceHeaders() }))
+      (await call(onRequestPost, env, "POST /api/sleep", { body, headers: serviceTokenHeaders() }))
         .status,
       400,
     );
@@ -165,7 +166,7 @@ test("one invalid row rejects the whole batch", async () => {
 
   const res = await call(onRequestPost, env, "POST /api/sleep", {
     body: { rows: [night("2026-11-01"), night("bad")] },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
 
   assert.equal(res.status, 400);
@@ -176,10 +177,10 @@ test("the service token can read the nights so the push script finds the latest 
   const env = makeEnv();
   await call(onRequestPost, env, "POST /api/sleep", {
     body: { rows: [night("2026-11-01")] },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
 
-  const res = call(onRequestGet, env, "GET /api/sleep", { headers: serviceHeaders() });
+  const res = call(onRequestGet, env, "GET /api/sleep", { headers: serviceTokenHeaders() });
 
   assert.equal((await expectJson(res)).sleep.length, 1);
 });
@@ -195,7 +196,7 @@ test("a bedtime by 22:00 checks Asleep by 10 PM for that evening", async () => {
     body: {
       rows: [bedtime("2026-11-02", "2026-11-01T21:30"), bedtime("2026-11-03", "2026-11-02T22:00")],
     },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
   assert.deepEqual(await sleepChecks(env), [
     { date: "2026-11-01", count: 1 },
@@ -209,7 +210,7 @@ test("a bedtime after 22:00 or after midnight leaves Asleep by 10 PM unchecked",
     body: {
       rows: [bedtime("2026-11-02", "2026-11-01T22:01"), bedtime("2026-11-03", "2026-11-03T00:30")],
     },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
   assert.deepEqual(await sleepChecks(env), []);
 });
@@ -219,7 +220,7 @@ test("a late night keeps a check the owner made by hand", async () => {
   await sql(env, "INSERT INTO habit_checks (date, habit, count) VALUES ('2026-11-01', 'sleep', 1)");
   await call(onRequestPost, env, "POST /api/sleep", {
     body: { rows: [bedtime("2026-11-02", "2026-11-01T23:15")] },
-    headers: serviceHeaders(),
+    headers: serviceTokenHeaders(),
   });
   assert.deepEqual(await sleepChecks(env), [{ date: "2026-11-01", count: 1 }]);
 });

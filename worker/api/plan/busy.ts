@@ -1,14 +1,17 @@
 import { isoAt } from "@/core";
-import { authorize } from "@worker/lib/auth";
+import { authorizeWriter } from "@worker/lib/auth";
 import { listBusy } from "@worker/lib/calendar";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** "not-connected" and "unreachable" pass through so the page can say why, never "busy times unknown". */
+/**
+ * The Macs read `/api/plan/busy/mac` with an Access service token, for the lock's auto-start and `pomo context`.
+ * "not-connected" and "unreachable" pass through so the page can say why, never "busy times unknown".
+ */
 export async function onRequestGet({ request, env }: PagesContext) {
-  const viewer = await authorize(request, env);
+  const viewer = await authorizeWriter(request, env);
 
   if (viewer instanceof Response) return viewer;
   const day = new URL(request.url).searchParams.get("day") ?? "";

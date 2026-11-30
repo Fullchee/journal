@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { onRequestGet, onRequestPost } from "@worker/api/activity";
 import type { Env, Json } from "@worker/lib/env";
 import { call } from "@worker/test/helpers/api";
-import { accessJwt, makeEnv, type RequestBody } from "@worker/test/helpers/env";
+import { makeEnv, serviceTokenHeaders, type RequestBody } from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
-
-const serviceHeaders = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }) };
 
 const day = (date: string, extra: Record<string, Json | undefined> = {}) => ({
   date,
@@ -25,13 +23,13 @@ test("the service token stores days and reads them back newest first", async () 
 
   const res = call(onRequestPost, env, "POST /api/activity", {
     body: { rows: [day("2026-11-01"), day("2026-11-02")] },
-    headers: serviceHeaders,
+    headers: serviceTokenHeaders(),
   });
 
   assert.deepEqual(await expectJson(res), { upserted: 2 });
 
   const { activity } = await expectJson(
-    call(onRequestGet, env, "GET /api/activity", { headers: serviceHeaders }),
+    call(onRequestGet, env, "GET /api/activity", { headers: serviceTokenHeaders() }),
   );
 
   assert.deepEqual(
@@ -52,11 +50,11 @@ test("posting a date again replaces that day", async () => {
   const env = makeEnv();
   await call(onRequestPost, env, "POST /api/activity", {
     body: { rows: [day("2026-11-01")] },
-    headers: serviceHeaders,
+    headers: serviceTokenHeaders(),
   });
   await call(onRequestPost, env, "POST /api/activity", {
     body: { rows: [day("2026-11-01", { steps: 12_000 })] },
-    headers: serviceHeaders,
+    headers: serviceTokenHeaders(),
   });
   const activity = await list(env);
   assert.equal(activity.length, 1);
@@ -69,7 +67,7 @@ test("missing or null metrics are stored as null", async () => {
     body: {
       rows: [day("2026-11-01", { resting_hr: null, avg_stress: undefined })],
     },
-    headers: serviceHeaders,
+    headers: serviceTokenHeaders(),
   });
   const [row] = await list(env);
   assert.equal(row.restingHr, null);
@@ -82,7 +80,7 @@ test("missing minutes are stored as null", async () => {
     body: {
       rows: [day("2026-11-01", { moderate_min: undefined, vigorous_min: undefined })],
     },
-    headers: serviceHeaders,
+    headers: serviceTokenHeaders(),
   });
   const [row] = await list(env);
   assert.equal(row.moderateMin, null);
@@ -113,7 +111,7 @@ for (const [name, body] of invalid) {
       (
         await call(onRequestPost, env, "POST /api/activity", {
           body,
-          headers: serviceHeaders,
+          headers: serviceTokenHeaders(),
         })
       ).status,
       400,

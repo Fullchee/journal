@@ -5,6 +5,7 @@ import {
   insertCheckIn,
   placeQueryFor,
   readCheckIns,
+  Score,
   type PlaceQuery,
 } from "@worker/lib/check-in-store";
 import type { Env, PagesContext, SqlValue } from "@worker/lib/env";
@@ -16,8 +17,6 @@ const MAX_SHORT = 200;
 
 // Tense (`tense`), Low and Tired are 0 None, 1 Some, 2 A lot (matches the check_ins CHECK).
 const Amount = z.nullable(z.int().check(z.gte(0), z.lte(AMOUNTS.length - 1)));
-
-const Score = z.int().check(z.gte(1), z.lte(8));
 
 // Matches the check_ins CHECKs on latitude and longitude.
 const Latitude = z.number().check(z.gte(-90), z.lte(90));
@@ -90,7 +89,7 @@ export async function onRequestPost({ request, env }: PagesContext) {
 
   if (body instanceof Response) return body;
 
-  const { checkIn, created } = await insertCheckIn(env, body.score, body.note, body.clientId);
+  const { checkIn, created } = await insertCheckIn(env, { ...body, doing: "" });
 
   return json(checkIn, created ? 201 : 200);
 }

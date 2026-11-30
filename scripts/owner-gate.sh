@@ -220,7 +220,7 @@ finish() {
 
 run_wizard() {
 
-	TOTAL_STAGES=17
+	TOTAL_STAGES=18
 
 	cd "$(git rev-parse --show-toplevel)"
 	REPO="Fullchee/journal"
@@ -486,6 +486,18 @@ run_wizard() {
 	fi
 	pause
 
+	stage "Let the Macs reach the Pomodoro lock's paths"
+	say "The Pomodoro lock's daemon uses the Macs' screen time service token. Access admits it per path."
+	note "Adding paths to the same Access app keeps its AUD tag, so wrangler.jsonc needs no change."
+	open_url "https://dash.cloudflare.com/$CF_ACCOUNT/one/access-controls/apps"
+	step "Access → Applications → Journal screen time (Macs) → Configure."
+	for path in api/pomodoro/mac api/pomodoro/now/mac api/plan/busy/mac api/check-ins/mac; do
+		step "Add a public hostname: journal.fullchee.workers.dev, path: $path"
+	done
+	step "Save. Keep its Service Auth policy (Include → Service Token → journal-screen-time-macs)."
+	record GATE_POMODORO_PATHS "Access admits the Macs' token to the Pomodoro lock's paths"
+	pause
+
 	stage "Install the latest APK"
 	say "The gate checks the APK on your phone, so it needs the current native code."
 	note "JS-only changes arrive by EAS Update; only a native change needs a new APK."
@@ -566,7 +578,8 @@ run_wizard() {
 | Calendar token after publishing (#59) | $(result GATE_CALENDAR) |
 | Google Branding on the new site (#59) | $(result GATE_BRANDING) |
 | CI token D1 + R2 (#38) | $(result GATE_TOKEN) |
-| Worker secrets (#38) | $(result GATE_SECRETS) |"
+| Worker secrets (#38) | $(result GATE_SECRETS) |
+| Pomodoro paths for the Macs | $(result GATE_POMODORO_PATHS) |"
 	gate="Gate results, $(date +%F), from \`scripts/owner-gate.sh\`:
 
 | Check | Result |

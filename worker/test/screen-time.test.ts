@@ -7,10 +7,8 @@ import type { Env } from "@worker/lib/env";
 import worker from "@worker/index";
 import * as z from "zod/mini";
 import { call } from "@worker/test/helpers/api";
-import { accessJwt, apiRequest, makeEnv, STRANGER } from "@worker/test/helpers/env";
+import { apiRequest, makeEnv, serviceTokenHeaders, STRANGER } from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
-
-const serviceToken = { "Cf-Access-Jwt-Assertion": accessJwt({ common_name: "abc123.access" }) };
 
 const Day = z.object({ day: z.string(), minutes: z.number() });
 
@@ -63,7 +61,7 @@ test("a Mac posts to /mac with a service token", async () => {
 
   const res = await worker.fetch(
     apiRequest("POST", "https://x/api/screen-time/mac", {
-      headers: serviceToken,
+      headers: serviceTokenHeaders(),
       body: { device: "work-mac", days: [{ day: "2026-11-01", minutes: 300 }] },
     }),
     env,
@@ -108,7 +106,7 @@ test("the owner's service token can't read the totals", async () => {
   const env = makeEnv();
 
   const res = await call(onRequestGet, env, "GET /api/screen-time?from=2026-11-01", {
-    headers: serviceToken,
+    headers: serviceTokenHeaders(),
   });
 
   assert.equal(res.status, 401);

@@ -1,14 +1,12 @@
-import { DEVICE_NAME } from "@/core";
 import { authorize, authorizedBody, authorizeWriter } from "@worker/lib/auth";
 import { Day } from "@worker/lib/day";
+import { Device } from "@worker/lib/device";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
 import * as z from "zod/mini";
 
 // A fall-back Day lasts 25 hours.
 const MAX_MINUTES = 25 * 60;
-
-const Device = z.string().check(z.regex(DEVICE_NAME));
 
 /** One device's screen-on minutes for each Day it covers; a resent Day replaces its row. */
 const Minutes = z.int().check(z.gte(0), z.lte(MAX_MINUTES));
