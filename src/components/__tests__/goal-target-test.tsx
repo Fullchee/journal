@@ -115,6 +115,32 @@ describe("GoalTargetSection", () => {
     expect(await screen.findByText("Today")).toBeOnTheScreen();
   });
 
+  it("a focus time Target links to the Focus page", async () => {
+    serve(TODAY, [
+      {
+        ...CARDIO,
+        target: { ...CARDIO.target, measure: "focus-time", number: 600 },
+        habits: [],
+        current: { ...CARDIO.current, value: 100 },
+      },
+    ]);
+
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
+
+    expect(await screen.findByText("1 h 40 m / 10 h focus this week")).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Focus stats" })).toBeOnTheScreen();
+  });
+
+  it("offers focus time as a measure, counted in minutes", async () => {
+    serve(TODAY, []);
+
+    await renderWithQuery(<GoalTargetSection goalId={20} />);
+    await userEvent.press(await screen.findByText("Set a target"));
+    await userEvent.press(screen.getByRole("radio", { name: "Focus time" }));
+
+    expect(screen.getByLabelText("Number of minutes (optional)")).toBeOnTheScreen();
+  });
+
   it("sets a Target on a Goal without one", async () => {
     const { writes } = serve(TODAY, []);
 

@@ -96,6 +96,11 @@ const SOURCES = {
     { day: "2026-11-09", minutes: 200 },
     { day: "2026-11-10", minutes: 161 },
   ],
+  focusTime: [
+    { day: "2026-11-08", minutes: 50 },
+    { day: "2026-11-10", minutes: 75 },
+    { day: "2026-11-12", minutes: 25 },
+  ],
 };
 
 function viewOf(target: GoalTarget, { goal = MOVE, day = "2026-11-12" } = {}) {
@@ -153,6 +158,14 @@ describe("targetViews", () => {
     assert.deepEqual(view.habits, []);
     assert.equal(view.current.value, 181);
     assert.equal(view.previous?.value, null);
+  });
+
+  test("focus time sums the Sections' minutes over the period", () => {
+    const view = viewOf(weekly({ measure: "focus-time", number: 600 }));
+
+    assert.deepEqual(view.habits, []);
+    assert.equal(view.current.value, 100);
+    assert.equal(view.previous?.value, 50);
   });
 
   test("a monthly Target compares with the month before", () => {
@@ -225,6 +238,13 @@ describe("targetLabel", () => {
     assert.equal(
       labelOf(weekly({ measure: "screen-time", direction: "limit", number: 180 })),
       "3 h 1 m a day this week, limit 3 h",
+    );
+  });
+
+  test("focus time reads in hours", () => {
+    assert.equal(
+      labelOf(weekly({ measure: "focus-time", number: 600 })),
+      "1 h 40 m / 10 h focus this week",
     );
   });
 

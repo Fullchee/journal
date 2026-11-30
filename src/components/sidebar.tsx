@@ -9,6 +9,7 @@ import ListTodo from "lucide-react-native/icons/list-todo";
 import Menu from "lucide-react-native/icons/menu";
 import Moon from "lucide-react-native/icons/moon";
 import Sprout from "lucide-react-native/icons/sprout";
+import Timer from "lucide-react-native/icons/timer";
 import Users from "lucide-react-native/icons/users";
 import type { LucideIcon } from "lucide-react-native";
 import { createContext, use, useState, type ReactNode } from "react";
@@ -35,6 +36,7 @@ const PAGES: Page[] = [
   { href: "/plan", label: "Plan the day", icon: ListTodo },
   { href: "/evening-review", label: "Evening review", icon: Moon },
   { href: "/weekly-review", label: "Weekly retro", icon: CalendarRange },
+  { href: "/focus", label: "Focus", icon: Timer },
 ];
 
 const isOpen = (href: string, path: string) =>

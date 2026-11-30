@@ -8,7 +8,14 @@ import type { Counts, Durations, Habit } from "./habits-view";
 import { intensityOf, Pillar, type ActivityDay } from "./pillar-balance";
 
 /** Times sum check and count Habits, minutes sum Duration entries; the rest are Signals. */
-const TARGET_MEASURES = ["times", "minutes", "intensity-minutes", "sleep", "screen-time"] as const;
+const TARGET_MEASURES = [
+  "times",
+  "minutes",
+  "intensity-minutes",
+  "sleep",
+  "screen-time",
+  "focus-time",
+] as const;
 
 const TARGET_DIRECTIONS = ["minimum", "limit"] as const;
 
@@ -100,6 +107,8 @@ export interface TargetSources {
   sleep: { date: string; durationMin: number }[];
   /** Each Day's screen-on minutes, summed across devices. */
   screenTime: { day: string; minutes: number }[];
+  /** Each Day's focus minutes from the Pomodoro lock's Sections. */
+  focusTime: { day: string; minutes: number }[];
 }
 
 // Check and count Habits are counted in times, duration Habits in minutes. A minimum sums good Habits, a limit bad ones.
@@ -154,6 +163,8 @@ const MEASURERS: Record<GoalTarget["measure"], Measurer> = {
       screenTime.map(({ day, minutes }) => ({ day, value: minutes })),
       days,
     ),
+  "focus-time": (_, { focusTime }, days) =>
+    sum(focusTime.flatMap(({ day, minutes }) => (days.includes(day) ? [minutes] : []))),
 };
 
 const PeriodValue = z.object({ from: Day, to: Day, value: z.nullable(z.number()) });
@@ -228,9 +239,9 @@ export function hoursLabel(minutes: number) {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} m`;
 }
 
-const IN_HOURS = new Set<GoalTarget["measure"]>(["sleep", "screen-time"]);
+const IN_HOURS = new Set<GoalTarget["measure"]>(["sleep", "screen-time", "focus-time"]);
 
-// Sleep and screen time read in hours, every other measure as a plain number.
+// Sleep, screen time and focus time read in hours, every other measure as a plain number.
 const amount = (measure: GoalTarget["measure"], value: number) =>
   IN_HOURS.has(measure) ? hoursLabel(value) : String(value);
 
@@ -240,6 +251,7 @@ const UNITS: Record<GoalTarget["measure"], string> = {
   "intensity-minutes": "intensity min",
   sleep: "a night",
   "screen-time": "a day",
+  "focus-time": "focus",
 };
 
 const shortDay = (day: string) => formatDay(day, { month: "short", day: "numeric" });
