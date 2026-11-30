@@ -67,8 +67,10 @@ object OrcaBlockerAndroid {
 
   fun unbound(context: Context) {
     val app = context.applicationContext
+    // Read now: a slow check can hold the worker past the owner turning the blocker back on, which hides the gap.
+    val serviceEnabled = isServiceEnabled(app)
 
-    worker.execute { blocker(app).unbound(isServiceEnabled(app)) }
+    worker.execute { blocker(app).unbound(serviceEnabled) }
   }
 
   fun setAuth(context: Context, origin: String, authorization: String?) {
