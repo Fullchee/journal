@@ -130,7 +130,7 @@ function measuredHabits(goalId: number, target: GoalTarget, goals: TargetGoal[],
   );
 }
 
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+export const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 /** The mean of the values on `days`, rounded; null when none falls on them. */
 function dailyAverage(rows: { day: string; value: number }[], days: string[]) {

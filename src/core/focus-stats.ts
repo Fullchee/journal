@@ -2,8 +2,8 @@
 
 import * as z from "zod/mini";
 
-import { daysFrom, mondayOf, shiftDay, torontoDay } from "./calendar";
-import { hoursLabel } from "./goal-target";
+import { mondayOf, shiftDay, torontoDay, weekOf } from "./calendar";
+import { hoursLabel, sum } from "./goal-target";
 
 /** A finished Section as the Macs upload it; instants are UTC ISO strings. */
 export const FocusSection = z.object({
@@ -23,7 +23,7 @@ export type FocusEvent = z.infer<typeof FocusEvent>;
 
 const MINUTE_MS = 60_000;
 
-/** The minutes a Section ran, start to end; a Section counts on the Day it started. */
+/** The minutes a Section ran, start to end. */
 const actualMinutes = ({ startedAt, endedAt }: FocusSection) =>
   Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / MINUTE_MS);
 
@@ -60,8 +60,6 @@ const Tally = z.object({
 });
 
 export type FocusTally = z.infer<typeof Tally>;
-
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 /** What the Sections and events on `days` add up to. */
 function tally(sections: FocusSection[], events: FocusEvent[], days: string[]): FocusTally {
@@ -127,7 +125,7 @@ export function focusStats(
 
   const weeks = Array.from({ length: SHOWN_WEEKS }, (_, back) =>
     shiftDay(mondayOf(day), -7 * back),
-  ).map((from) => ({ from, ...tally(upTo, until, daysFrom(from, shiftDay(from, 6))) }));
+  ).map((from) => ({ from, ...tally(upTo, until, weekOf(from)) }));
 
   return {
     days,

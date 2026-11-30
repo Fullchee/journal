@@ -1,4 +1,4 @@
--- A Target may measure focus time, the Pomodoro Sections' minutes. SQLite can't change a CHECK, so goal_targets is
+-- A Target may measure Focus time. SQLite can't change a CHECK, so goal_targets is
 -- rebuilt as in 0011; nothing references it.
 CREATE TABLE goal_targets_new (
   goal_id INTEGER PRIMARY KEY REFERENCES goals (id) ON DELETE CASCADE,

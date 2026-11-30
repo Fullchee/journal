@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isoAt } from "@/core/calendar";
 import {
   breaksLabel,
   focusMinutesByDay,
@@ -129,9 +130,7 @@ describe("focusStats", () => {
   });
 
   test("keeps at most 10 Sections and 10 tamper events", () => {
-    const many = Array.from({ length: 12 }, (_, n) =>
-      section(`2026-11-12T0${n % 10}:0${Math.floor(n / 10)}:00-05:00`, 10),
-    );
+    const many = Array.from({ length: 12 }, (_, n) => section(isoAt(TODAY, n * 15), 10));
 
     const tampers = many.map(({ startedAt }) => event(startedAt, "tamper-app-killed"));
     const capped = focusStats({ sections: many, events: tampers }, TODAY);
@@ -158,25 +157,30 @@ const TALLY: FocusTally = {
   tamperEvents: 0,
 };
 
-test("onTimeLabel gives the share of Sections done in time", () => {
-  assert.equal(onTimeLabel(TALLY), "8 of 10 on time (80%)");
-  assert.equal(onTimeLabel({ ...TALLY, sections: 0, onTime: 0 }), "No Sections");
+test.each([
+  { tally: TALLY, expected: "8 of 10 on time (80%)" },
+  { tally: { ...TALLY, sections: 0, onTime: 0 }, expected: "No Sections" },
+])("onTimeLabel gives the share of Sections done in time: $expected", ({ tally, expected }) => {
+  assert.equal(onTimeLabel(tally), expected);
 });
 
-test("breaksLabel counts Breaks taken and delayed", () => {
-  assert.equal(breaksLabel(TALLY), "9 Breaks taken, 2 delayed by a call");
-  assert.equal(breaksLabel({ ...TALLY, breaksTaken: 1 }), "1 Break taken, 2 delayed by a call");
+test.each([
+  { tally: TALLY, expected: "9 Breaks taken, 2 delayed by a call" },
+  { tally: { ...TALLY, breaksTaken: 1 }, expected: "1 Break taken, 2 delayed by a call" },
+])("breaksLabel counts Breaks taken and delayed: $expected", ({ tally, expected }) => {
+  assert.equal(breaksLabel(tally), expected);
 });
 
 test("plannedLabel compares planned with actual time", () => {
   assert.equal(plannedLabel(TALLY), "Planned 4 h 10 m, took 3 h 50 m");
 });
 
-test("tamperLabel counts tamper events", () => {
-  assert.deepEqual(
-    [0, 1, 3].map((tamperEvents) => tamperLabel({ ...TALLY, tamperEvents })),
-    ["No tamper events", "1 tamper event", "3 tamper events"],
-  );
+test.each([
+  { tamperEvents: 0, expected: "No tamper events" },
+  { tamperEvents: 1, expected: "1 tamper event" },
+  { tamperEvents: 3, expected: "3 tamper events" },
+])("tamperLabel counts tamper events: $expected", ({ tamperEvents, expected }) => {
+  assert.equal(tamperLabel({ ...TALLY, tamperEvents }), expected);
 });
 
 test("tamperName reads an event type as words", () => {

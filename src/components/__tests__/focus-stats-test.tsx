@@ -70,7 +70,7 @@ it("shows this week, each Day and week, the latest Sections and tamper events", 
   await renderWithQuery(<FocusStats today={TODAY} />);
 
   expect(await screen.findByText("3 h 50 m focused")).toBeOnTheScreen();
-  expect(screen.getAllByText("8 of 10 on time (80%)").length).toBeGreaterThan(0);
+  expect(screen.getByText("8 of 10 on time (80%)")).toBeOnTheScreen();
   expect(screen.getByText("Planned 4 h 10 m, took 3 h 50 m")).toBeOnTheScreen();
   expect(screen.getByText("9 Breaks taken, 2 delayed by a call")).toBeOnTheScreen();
   expect(screen.getByText("1 tamper event")).toBeOnTheScreen();
@@ -97,7 +97,7 @@ it("says when no Section or tamper event exists yet", async () => {
 
   expect(await screen.findByText("No Sections yet.")).toBeOnTheScreen();
   expect(screen.getByText("None in the last 8 weeks.")).toBeOnTheScreen();
-  expect(screen.queryByText("This week")).toBeNull();
+  expect(screen.queryByText("This week")).not.toBeOnTheScreen();
 });
 
 it("says it is reading while the stats load", async () => {
