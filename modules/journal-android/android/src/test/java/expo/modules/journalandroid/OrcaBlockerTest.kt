@@ -143,6 +143,17 @@ class OrcaBlockerTest {
   }
 
   @Test
+  fun keepsARefusedClaimsSectionWhenTheTimelineReadsIdle() {
+    val h = Harness()
+    h.routes.answers["GET $NOW_URL"] = { HttpResponse(200, IDLE) }
+    h.routes.answers["POST $NOW_URL"] = { HttpResponse(400, "") }
+    h.blocker.check()
+    h.now = START + 26 * MINUTE
+
+    assertEquals(BlockerAction.Block(START + 30 * MINUTE), h.blocker.check())
+  }
+
+  @Test
   fun usesTheLastTimelineItReadWhileOffline() {
     val h = Harness()
     h.routes.answers["GET $NOW_URL"] = { HttpResponse(200, section("mac-1", START - 10 * MINUTE)) }
@@ -158,7 +169,7 @@ class OrcaBlockerTest {
     val h = Harness(signedIn = false)
 
     assertEquals(BlockerAction.Allow, h.blocker.check())
-    assertTrue(h.tokenRequests > 0)
+    assertEquals(1, h.tokenRequests)
     assertTrue(h.routes.sent.isEmpty())
   }
 
@@ -170,7 +181,7 @@ class OrcaBlockerTest {
     h.blocker.check()
 
     assertNull(h.store.get("authorization"))
-    assertTrue(h.tokenRequests > 0)
+    assertEquals(1, h.tokenRequests)
     h.blocker.setAuth(ORIGIN, "Bearer a2")
     assertEquals("Bearer a2", h.store.get("authorization"))
   }

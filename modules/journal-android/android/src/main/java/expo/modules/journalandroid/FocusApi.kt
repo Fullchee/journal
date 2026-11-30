@@ -3,6 +3,8 @@ package expo.modules.journalandroid
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.time.format.DateTimeParseException
+import org.json.JSONException
 
 data class HttpResponse(val code: Int, val body: String)
 
@@ -76,9 +78,18 @@ class FocusApi(private val origin: String, private val authorization: String, pr
     }
 
     return when (response.code) {
-      in accepted -> ApiResult.Ok(read(response.body))
+      in accepted -> parsed(response.body, read)
       UNAUTHORIZED, in REDIRECTS -> ApiResult.Unauthorized
       else -> ApiResult.Failed
     }
+  }
+
+  // A captive portal can answer 200 with HTML; an uncaught throw on the blocker's thread would kill the app.
+  private fun <T> parsed(body: String, read: (String) -> T): ApiResult<T> = try {
+    ApiResult.Ok(read(body))
+  } catch (e: JSONException) {
+    ApiResult.Failed
+  } catch (e: DateTimeParseException) {
+    ApiResult.Failed
   }
 }

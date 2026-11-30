@@ -44,6 +44,13 @@ class BreakActivity : Activity() {
     setContentView(layout())
   }
 
+  // singleInstance: a later Break reuses this screen, which must count down to the new end.
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    breakEndMs = intent.getLongExtra(BREAK_END_EXTRA, 0)
+  }
+
   override fun onResume() {
     super.onResume()
     handler.post(tick)

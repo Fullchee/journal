@@ -36,6 +36,16 @@ class FocusApiTest {
   }
 
   @Test
+  fun failsOnAnOkAnswerThatIsNotTheTimeline() {
+    val badDate = """{"now": {"state": "section", "clientId": "c1", "startedAt": "soon", "endedAt": null,
+      "plannedMinutes": 25, "breakMinutes": 5}}"""
+
+    for (body in listOf("<html>Sign in to Wi-Fi</html>", badDate)) {
+      assertEquals(ApiResult.Failed, FocusApi(ORIGIN, "Bearer a1", FakeTransport { HttpResponse(200, body) }).now())
+    }
+  }
+
+  @Test
   fun readsTheWinnerFromALostClaim() {
     val transport = FakeTransport { HttpResponse(409, """{"error": "not claimed", "now": {"state": "idle"}}""") }
 

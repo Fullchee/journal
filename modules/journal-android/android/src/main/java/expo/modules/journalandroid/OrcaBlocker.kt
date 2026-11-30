@@ -30,7 +30,10 @@ class OrcaBlocker(
   /** Asks the app for a fresh token; it answers later through [setAuth]. */
   private val requestToken: () -> Unit,
 ) {
+  private var tokenRequested = false
+
   fun setAuth(origin: String, authorization: String?) {
+    tokenRequested = false
     store.put(ORIGIN, origin)
     store.put(AUTHORIZATION, authorization)
   }
@@ -81,7 +84,8 @@ class OrcaBlocker(
   private fun timeline(): FocusNow? {
     val fetched = online { it.now() }
 
-    if (fetched is ApiResult.Ok) store.put(TIMELINE, fetched.value?.toJson())
+    // An idle timeline hasn't seen the phone's unsent claim yet, so the phone keeps running that Section.
+    if (fetched is ApiResult.Ok) store.put(TIMELINE, (fetched.value ?: pendingClaim())?.toJson())
 
     return store.get(TIMELINE)?.let(FocusNow::fromJson)
   }
@@ -104,8 +108,10 @@ class OrcaBlocker(
   }
 
   // A claim whose Break is over can no longer take the timeline, so it is dropped unsent.
+  private fun pendingClaim() = store.get(PENDING_CLAIM)?.let(FocusNow::fromJson)
+
   private fun repostClaim() {
-    val section = store.get(PENDING_CLAIM)?.let(FocusNow::fromJson) ?: return
+    val section = pendingClaim() ?: return
 
     if (clock() >= section.breakEndMs || online { it.claim(section.clientId, startedAt(section)) } is ApiResult.Ok) {
       store.put(PENDING_CLAIM, null)
@@ -119,16 +125,23 @@ class OrcaBlocker(
     val origin = store.get(ORIGIN)
 
     if (authorization == null || origin == null) {
-      requestToken()
+      askForToken()
       return ApiResult.Failed
     }
     val result = call(FocusApi(origin, authorization, transport))
 
     if (result == ApiResult.Unauthorized) {
       store.put(AUTHORIZATION, null)
-      requestToken()
+      askForToken()
     }
 
     return result
+  }
+
+  // Each ask boots the app's JavaScript, so one check asks at most once.
+  private fun askForToken() {
+    if (tokenRequested) return
+    tokenRequested = true
+    requestToken()
   }
 }
