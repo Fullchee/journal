@@ -1,5 +1,8 @@
 package expo.modules.journalandroid
 
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
+
 /** String storage the blocker survives restarts with; SharedPreferences on the phone, a map in tests. */
 interface KeyValues {
   fun get(key: String): String?
@@ -14,6 +17,7 @@ private const val PENDING_CLAIM = "pendingClaim"
 private const val EVENTS = "events"
 private const val SERVICE_ENABLED = "serviceEnabled"
 private const val EXITS_CHECKED_AT = "exitsCheckedAt"
+private const val OFF_SINCE = "offSince"
 
 const val TAMPER_BLOCKER_DISABLED = "tamper-blocker-disabled"
 const val TAMPER_FORCE_STOPPED = "tamper-app-force-stopped"
@@ -48,16 +52,31 @@ class OrcaBlocker(
   }
 
   /**
+   * Runs when Android unbinds the service. Only turning it off in Accessibility settings stamps the start of a gap;
+   * an app update or a system restart unbinds it while it stays on.
+   */
+  fun unbound(serviceEnabled: Boolean) {
+    if (!serviceEnabled && store.get(OFF_SINCE) == null) store.put(OFF_SINCE, clock().toString())
+  }
+
+  /**
    * Runs on each app launch and service start. Turning the blocker off, or force-stopping the app while it was on,
-   * becomes a tamper event, stamped when it was found or when Android recorded the stop.
+   * becomes a tamper event, stamped when it was turned off, found off, or when Android recorded the stop.
    */
   fun checkTamper(serviceEnabled: Boolean, forceStopsMs: List<Long>) {
     val wasEnabled = store.get(SERVICE_ENABLED) == "true"
     val checkedAt = store.get(EXITS_CHECKED_AT)?.toLong()
+    val offSince = store.get(OFF_SINCE)?.toLong()
 
+    // Each gap logs one event: when the app finds the blocker off, or when it comes back on before the app opens.
     if (wasEnabled && !serviceEnabled) {
-      record(clock(), TAMPER_BLOCKER_DISABLED, "The Orca blocker was turned off in Accessibility settings")
+      record(offSince ?: clock(), TAMPER_BLOCKER_DISABLED, "The Orca blocker was turned off in Accessibility settings")
+    } else if (wasEnabled && offSince != null) {
+      val minutes = (clock() - offSince) / 60_000
+
+      record(offSince, TAMPER_BLOCKER_DISABLED, "The Orca blocker was turned off in Accessibility settings for $minutes min")
     }
+    store.put(OFF_SINCE, null)
     // The first check has no baseline, so force-stops from before the blocker existed are skipped.
     if (wasEnabled && checkedAt != null) {
       forceStopsMs.filter { it > checkedAt }.sorted().forEach {
@@ -141,5 +160,27 @@ class OrcaBlocker(
     if (tokenRequested) return
     tokenRequested = true
     requestToken()
+  }
+}
+
+/**
+ * Lets one blocker check run or wait at a time. On a slow network, polls would otherwise queue on the worker thread
+ * and act on stale state, so a poll that fires while a check is in flight is skipped.
+ */
+class CheckGate(private val executor: Executor) {
+  private val busy = AtomicBoolean(false)
+
+  /** False when a check is already in flight, so this one was skipped. */
+  fun submit(check: () -> Unit): Boolean {
+    if (!busy.compareAndSet(false, true)) return false
+    executor.execute {
+      try {
+        check()
+      } finally {
+        busy.set(false)
+      }
+    }
+
+    return true
   }
 }

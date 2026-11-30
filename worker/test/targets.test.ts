@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { TargetsBody } from "@/core";
 import { onRequestGet } from "@worker/api/targets";
 import { onRequestDelete, onRequestPut } from "@worker/api/targets/goal";
@@ -11,7 +8,7 @@ import type { Env, Json } from "@worker/lib/env";
 import worker from "@worker/index";
 import { call } from "@worker/test/helpers/api";
 import { freezeDate, freezeEachTestAt } from "@worker/test/helpers/clock";
-import { rows, sql } from "@worker/test/helpers/d1";
+import { beforeMigration, rows, sql, sqliteRows } from "@worker/test/helpers/d1";
 import { apiRequest, makeEnv, OWNER, STRANGER } from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
 
@@ -285,31 +282,19 @@ test("the router sends /api/targets paths to their handlers", async () => {
 });
 
 test("the migration carries the sleep and activity guidelines into their Pillar Goals' Targets", () => {
-  const dir = path.join(__dirname, "../migrations");
-  const migration = "0006_goal_targets.sql";
+  const { db, migrate } = beforeMigration("0006_goal_targets.sql");
 
-  const earlier = readdirSync(dir)
-    .filter((file) => file < migration)
-    .toSorted((a, b) => a.localeCompare(b));
-
-  const db = new DatabaseSync(":memory:");
-
-  for (const file of earlier) db.exec(readFileSync(path.join(dir, file), "utf8"));
   db.exec(
     "INSERT INTO goals (id, title, pillar) VALUES (1, 'Sleep well', 'sleep'), (2, 'Move', 'activity'), (3, 'Calm', 'stress')",
   );
-  db.exec(readFileSync(path.join(dir, migration), "utf8"));
+  migrate();
 
-  // Copied into the test realm: node:sqlite builds rows in the outer one, which fail strict deepEqual.
-  const stored = db
-    .prepare(
-      "SELECT goal_id, measure, number, direction, period FROM goal_targets ORDER BY goal_id",
-    )
-    .all();
+  const stored = sqliteRows(
+    db,
+    "SELECT goal_id, measure, number, direction, period FROM goal_targets ORDER BY goal_id",
+  );
 
-  const rows = Array.from(stored, (row) => ({ ...row }));
-
-  assert.deepEqual(rows, [
+  assert.deepEqual(stored, [
     { goal_id: 1, measure: "sleep", number: 420, direction: "minimum", period: "week" },
     {
       goal_id: 2,

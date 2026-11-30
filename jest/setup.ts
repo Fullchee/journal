@@ -97,3 +97,10 @@ timeoutManager.setTimeoutProvider({
   setInterval: (callback, delay) => setInterval(callback, delay).unref(),
   clearInterval: (id) => clearInterval(id),
 });
+
+// React Native defines requestIdleCallback on the phone, but Jest's environment lacks it; idle at once on the next tick.
+Object.assign(globalThis, {
+  requestIdleCallback: (callback: IdleRequestCallback) =>
+    setTimeout(() => callback({ didTimeout: false, timeRemaining: () => 0 }), 0),
+  cancelIdleCallback: (handle: ReturnType<typeof setTimeout>) => clearTimeout(handle),
+});

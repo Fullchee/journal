@@ -2,7 +2,8 @@ import { act, renderHook } from "@testing-library/react-native";
 import { AppRegistry, AppState, type AppStateStatus } from "react-native";
 
 import { NetworkError, SignedOutError } from "@/lib/api/errors";
-import { authorize, recoverFromUnauthorized } from "@/lib/auth/auth";
+import { authorize, recoverFromUnauthorized, subscribeAuthStatus } from "@/lib/auth/auth";
+import type { AuthStatus } from "@/lib/auth/auth-status";
 import {
   defineOrcaBlockerTask,
   refreshBlockerToken,
@@ -16,6 +17,7 @@ import JournalAndroid from "../../../../modules/journal-android";
 jest.mock("@/lib/auth/auth", () => ({
   authorize: jest.fn(),
   recoverFromUnauthorized: jest.fn(() => Promise.resolve(true)),
+  subscribeAuthStatus: jest.fn(() => jest.fn()),
 }));
 
 const ORIGIN = "https://journal.fullchee.workers.dev";
@@ -107,5 +109,47 @@ describe("useOrcaBlockerToken", () => {
 
     await unmount();
     expect(remove).toHaveBeenCalled();
+  });
+});
+
+describe("useOrcaBlockerToken on an auth change", () => {
+  let announce: ((status: AuthStatus) => void) | undefined;
+  const unsubscribe = jest.fn();
+
+  beforeEach(() => {
+    jest.mocked(subscribeAuthStatus).mockImplementation((listener) => {
+      announce = listener;
+
+      return unsubscribe;
+    });
+  });
+
+  it("clears the blocker's token on sign-out", async () => {
+    await renderHook(() => useOrcaBlockerToken());
+    await flush();
+    native.setBlockerAuth.mockClear();
+
+    announce?.("signed-out");
+
+    expect(native.setBlockerAuth).toHaveBeenCalledWith(ORIGIN, null);
+  });
+
+  it("leaves the token alone on sign-in", async () => {
+    await renderHook(() => useOrcaBlockerToken());
+    await flush();
+    native.setBlockerAuth.mockClear();
+
+    announce?.("signed-in");
+
+    expect(native.setBlockerAuth).not.toHaveBeenCalled();
+  });
+
+  it("stops listening on unmount", async () => {
+    const { unmount } = await renderHook(() => useOrcaBlockerToken());
+    await flush();
+
+    await unmount();
+
+    expect(unsubscribe).toHaveBeenCalled();
   });
 });

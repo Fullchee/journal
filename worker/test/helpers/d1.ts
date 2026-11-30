@@ -6,6 +6,39 @@ import type { D1, D1Statement, Env, SqlValue } from "@worker/lib/env";
 const MIGRATIONS = path.join(__dirname, "../../migrations");
 const SEED = path.join(__dirname, "../fixtures/seed.sql");
 
+/** The rows a raw SQLite query returns. */
+export const sqliteRows = (db: DatabaseSync, sql: string, ...args: SqlValue[]) =>
+  // Copied into the test realm: node:sqlite builds rows in the outer one, which fail strict deepEqual.
+  Array.from(db.prepare(sql).all(...args), (row) => ({ ...row }));
+
+const migrationSql = (file: string) => readFileSync(path.join(MIGRATIONS, file), "utf8");
+
+const migrationFiles = () =>
+  readdirSync(MIGRATIONS)
+    .filter((f) => f.endsWith(".sql"))
+    .toSorted((a, b) => a.localeCompare(b));
+
+/**
+ * In-memory SQLite with every migration before `migration` applied, so a test can seed old-shape rows.
+ * `migrate` then runs `migration` in one transaction, as D1 does.
+ */
+export function beforeMigration(migration: string) {
+  const db = new DatabaseSync(":memory:");
+
+  for (const file of migrationFiles()) {
+    if (file >= migration) break;
+    db.exec(migrationSql(file));
+  }
+
+  const migrate = () => {
+    db.exec("BEGIN");
+    db.exec(migrationSql(migration));
+    db.exec("COMMIT");
+  };
+
+  return { db, migrate };
+}
+
 /** One bound statement. D1 reports a failed one as a rejected promise, never a synchronous throw. */
 function boundStatement(db: DatabaseSync, sql: string, args: SqlValue[]): D1Statement {
   const run = () => {
@@ -17,8 +50,7 @@ function boundStatement(db: DatabaseSync, sql: string, args: SqlValue[]): D1Stat
     };
   };
 
-  // Copied into the test realm: node:sqlite builds rows in the outer one, which fail strict deepEqual.
-  const rows = () => Array.from(db.prepare(sql).all(...args), (row) => ({ ...row }));
+  const rows = () => sqliteRows(db, sql, ...args);
 
   return {
     run: () => Promise.try(run),
@@ -59,11 +91,7 @@ export type TestD1 = D1 & { exec: (sql: string) => Promise<void> };
 export function makeD1({ seeded = true } = {}): TestD1 {
   const db = new DatabaseSync(":memory:");
 
-  const migrations = readdirSync(MIGRATIONS)
-    .filter((f) => f.endsWith(".sql"))
-    .toSorted((a, b) => a.localeCompare(b));
-
-  for (const file of migrations) db.exec(readFileSync(path.join(MIGRATIONS, file), "utf8"));
+  for (const file of migrationFiles()) db.exec(migrationSql(file));
   db.exec(readFileSync(SEED, "utf8"));
 
   if (!seeded) db.exec("DELETE FROM goals;");

@@ -53,7 +53,14 @@ Shares are of the 1,183 ms first screen before the fix (4× CPU).
 - **Hermes bundle load**: the 9.3 MB bytecode file is memory-mapped at launch. Smaller is better; the lucide fix cut 2.4 MB.
 - **Native module init**: Sentry's native SDK, expo-sqlite (the persisted cache), Health Connect and the notification module start before JS runs.
 - **Auth status**: `auth.native.ts` reads the session from SecureStore before `RootStack` leaves the splash; web resolves at once.
-- **Signed-in background hooks**: alarm scheduling, the Check-in prompt, Health Connect and Fitbit auto-log, widgets and screen time all start on the first signed-in render. On web they are stubs.
+- **Signed-in background hooks**: alarm scheduling, the Check-in prompt, Health Connect and Fitbit auto-log, widgets and screen time all start on the first signed-in render. On web they are stubs. Since 2026-11-30 they, and the APK update check, wait for the JS thread's first idle after the first screen (`BackgroundJobs` in `src/app/_layout.tsx`).
+
+## Android evidence (2026-11-30)
+
+- **Sentry app start** (3 cold starts, 30 days): process init 40–54 ms, JS bundle before the React root 257–317 ms, cold start to the root's first frame 485–622 ms. Sentry ends the span before the splash hides, so the font and session wait and the first screen are not in it.
+- **expo-updates download**: 0.9–2.7 s in the background on each launch after a `main` push. The next launch runs the new update, and `cacheVersion` drops the persisted queries, so that launch waits on the network for its first screen. `main` took 1–40 pushes a day in late November.
+- **Route modules load on demand**: Expo Router calls `getComponent` only when a screen renders, so the Check-in screen's modules evaluate after fonts and the session load, while the splash still shows.
+- **Android Hermes bundle**: 7.6 MB. Sentry is the largest app-chosen dependency (about 2.2 MB of source, including web replay and feedback that Android never runs).
 
 ## Next candidates
 
