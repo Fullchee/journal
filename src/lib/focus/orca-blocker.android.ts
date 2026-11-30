@@ -42,7 +42,7 @@ function clearBlockerTokenOnSignOut(status: AuthStatus) {
   if (status === "signed-out") JournalAndroid.setBlockerAuth(API_BASE_URL, null);
 }
 
-/** Mount once inside the signed-in app: shares the token on open and on each return to the front. */
+/** Mount once inside the signed-in app: shares the token on open and on each return to the front, and clears it on sign-out. */
 export function useOrcaBlockerToken() {
   useEffect(() => {
     void shareBlockerToken();
