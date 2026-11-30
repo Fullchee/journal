@@ -18,6 +18,13 @@
       enabled: false,
     },
 
+    // Expo's Jest preset requires Babel 7; the direct pin stops bun hoisting Stryker's Babel 8 (AGENTS.md, #65).
+    {
+      matchPackageNames: ["@babel/core"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+
     // bun in packageManager drives CI; mise pins the local bun.
     { matchDepTypes: ["packageManager"], enabled: false },
 
