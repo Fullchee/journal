@@ -98,6 +98,32 @@ test("finishing early starts the Break early, and a second end changes nothing",
   assert.deepEqual(await now(env), { now: expected });
 });
 
+test("an extension's repeat claim moves the running Section's end and Break", async () => {
+  const env = makeEnv();
+
+  await post(env, claim());
+  freezeDate(Date.parse(at("15:20")));
+  const extended = await expectJson(post(env, claim({ plannedMinutes: 55, breakMinutes: 10 })));
+
+  const expected = section({ plannedMinutes: 55, breakMinutes: 10, endsAt: at("15:55") });
+
+  assert.deepEqual(extended, { now: expected });
+  assert.deepEqual(await now(env), { now: expected });
+});
+
+test("a repeat claim after the Section ended changes nothing", async () => {
+  const env = makeEnv();
+
+  await post(env, claim());
+  freezeDate(Date.parse(at("15:10")));
+  await post(env, claim({ endedAt: at("15:10") }));
+  await post(env, claim({ plannedMinutes: 55 }));
+
+  assert.deepEqual(await now(env), {
+    now: section({ state: "break", endedAt: at("15:10"), endsAt: at("15:15") }),
+  });
+});
+
 test("another device's claim during a Section loses, and gets the Section that won", async () => {
   const env = makeEnv();
 
@@ -175,7 +201,7 @@ test.each([
   ["an end before the start", claim({ startedAt: at("14:50"), endedAt: at("14:40") })],
   ["a time with no offset", claim({ startedAt: "2026-11-06T15:00:00" })],
   ["a year past 9999", claim({ startedAt: "+010000-01-01T00:00:00Z" })],
-  ["46 planned minutes", claim({ plannedMinutes: 46 })],
+  ["a Section longer than a day", claim({ plannedMinutes: 24 * 60 + 1 })],
   ["9 planned minutes", claim({ plannedMinutes: 9 })],
   ["a Break of 0 minutes", claim({ breakMinutes: 0 })],
   ["a device name with a space", claim({ device: "Work Mac" })],
