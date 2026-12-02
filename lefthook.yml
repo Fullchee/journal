@@ -21,10 +21,9 @@ pre-commit:
       glob: "*.sh"
       exclude: ".agents/**"
       run: shellcheck {staged_files}
-    # The repo holds Cloudflare and Google tokens; audited false positives and vendored paths live in .secrets.baseline.
-    # `--no-verify` skips this, so .github/workflows/secrets.yml scans every push to main too.
-    detect-secrets:
-      run: uvx --from detect-secrets==1.5.0 detect-secrets-hook --baseline .secrets.baseline {staged_files}
+    # Same scanner and .gitleaks.toml as CI. `--no-verify` skips this, so .github/workflows/secrets.yml scans every push too.
+    betterleaks:
+      run: betterleaks git --pre-commit --staged --redact --no-banner -c .gitleaks.toml .
     # Reads .github/workflows/actions.lock, so a `uses:` missing from the lock fails too.
     zizmor:
       glob: ".github/workflows/*.{yml,yaml,lock}"

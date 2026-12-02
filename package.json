@@ -18,7 +18,6 @@
     "fallow": "node scripts/merge-coverage.ts && fallow --quiet --fail-on-issues --coverage coverage/coverage-final.json",
     "coverage:gaps": "node scripts/coverage-gaps.ts",
     "fallow:changed": "fallow --quiet --fail-on-issues --changed-since origin/main",
-    "secrets:scan": "uv tool run --from detect-secrets==1.5.0 detect-secrets scan --baseline .secrets.baseline",
     "start": "expo start",
     "web": "scripts/web-preview.sh",
     "android:emulator": "expo run:android",

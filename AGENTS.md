@@ -25,7 +25,7 @@ Write property tests with fast-check in `<name>.property.test.ts`.
 
 In app tests, press and type with `userEvent` (`press`, `paste`); keep `fireEvent` for layout, scroll, blur and other events with a payload. Jest fakes timers in every test, so move the clock with `jest.advanceTimersByTime` when code waits on a delay.
 
-To accept a detect-secrets false positive, run `bun run secrets:scan` and mark the hit `is_secret: false`.
+Betterleaks scans each commit and CI scans each push. Mark a false positive with a `pragma: allowlist secret` comment, or exclude a path in `.gitleaks.toml`.
 
 `.github/workflows/actions.lock` pins every action to a commit. After changing a `uses:` line, run `GH_TOKEN=$(gh auth token --user Fullchee) gh actions-lock` and commit the lock with it. `bun run lint:actions` runs zizmor, which reads the lock and fails on a `uses:` missing from it.
 
