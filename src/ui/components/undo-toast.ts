@@ -20,7 +20,14 @@ export type UndoToast = Omit<ActionToast, "actionLabel" | "onAction"> & { onUndo
 const screenReader = { on: false };
 
 /** A screen reader user may still be hearing the message when time runs out, so the toast waits for a swipe. */
-export const actionDuration = () => (screenReader.on ? Infinity : ACTION_MS);
+const actionDuration = () => (screenReader.on ? Infinity : ACTION_MS);
+
+/** The options sonner and sonner-native share, so both platforms time and close a toast alike. */
+export const sharedToastOptions = ({ id, duration, onClose }: ActionToast) => ({
+  id,
+  duration: duration ?? actionDuration(),
+  ...(onClose && { onDismiss: onClose, onAutoClose: onClose }),
+});
 
 /** Keeps `actionDuration` in step with TalkBack; the Toaster subscribes while it is mounted. */
 export function followScreenReader() {
