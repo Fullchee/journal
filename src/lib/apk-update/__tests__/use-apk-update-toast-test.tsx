@@ -2,6 +2,7 @@ import { Toaster } from "@/ui";
 import { act, render, renderHook, screen, userEvent } from "@testing-library/react-native";
 import type { DownloadOptions } from "expo-file-system";
 import type { IntentLauncherParams } from "expo-intent-launcher";
+import { AppState, Linking, type AppStateStatus } from "react-native";
 
 import { useApkUpdateToast } from "@/lib/apk-update/use-apk-update-toast.android";
 import { useApkUpdateToast as useWebApkUpdateToast } from "@/lib/apk-update/use-apk-update-toast";
@@ -57,6 +58,7 @@ jest.mock("expo-intent-launcher", () => ({
 }));
 
 const fetchSpy = jest.spyOn(globalThis, "fetch");
+const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
 
 const MESSAGE = "A new version of Journal is ready to install.";
 
@@ -79,6 +81,7 @@ async function launch() {
 beforeEach(() => {
   jest.clearAllMocks();
   mockStartActivity.mockResolvedValue({ resultCode: 0 });
+  AppState.currentState = "active";
   mockUpdates.isEnabled = true;
   mockUpdates.runtimeVersion = "installed-fingerprint";
 });
@@ -143,6 +146,50 @@ it("reopens the installer from the finished download", async () => {
   expect(mockDownload).toHaveBeenCalledTimes(1);
 });
 
+it("keeps the downloaded toast until the owner comes back from the installer", async () => {
+  mockDownload.mockResolvedValue(mockApk);
+  await pressInstall();
+
+  await act(() => jest.advanceTimersByTime(60_000));
+
+  expect(screen.getByText("The new version of Journal is downloaded.")).toBeOnTheScreen();
+});
+
+it("opens the installer once Journal is back on screen when the download ends in the background", async () => {
+  const appState = { change: jest.fn<undefined, [AppStateStatus]>(), remove: jest.fn() };
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_type, listener) => {
+    appState.change.mockImplementation((state) => {
+      listener(state);
+    });
+
+    return { remove: appState.remove };
+  });
+  const download = holdDownload();
+  await pressInstall();
+
+  AppState.currentState = "background";
+  download.resolve(mockApk);
+  await act(() => Promise.resolve());
+  await act(() => appState.change("inactive"));
+  expect(mockStartActivity).not.toHaveBeenCalled();
+
+  await act(() => appState.change("active"));
+  expect(mockStartActivity).toHaveBeenCalledWith(...INSTALLER);
+  expect(appState.remove).toHaveBeenCalled();
+});
+
+it("falls back to the browser when the installer won't open", async () => {
+  mockDownload.mockResolvedValue(mockApk);
+  mockStartActivity.mockRejectedValue(new Error("E_ACTIVITY_ALREADY_STARTED"));
+  await pressInstall();
+
+  await act(() => Promise.resolve());
+
+  expect(openURL).toHaveBeenCalledWith(
+    "https://github.com/Fullchee/journal/releases/latest/download/journal.apk",
+  );
+});
+
 it("shows the download's progress in steps of ten percent", async () => {
   const download = holdDownload();
   await pressInstall();
@@ -157,6 +204,7 @@ it("shows the download's progress in steps of ten percent", async () => {
   expect(screen.getByText("Downloading Journal… 20%")).toBeOnTheScreen();
 
   await act(() => download.options().onProgress?.({ bytesWritten: 31, totalBytes: 100 }));
+  await act(() => jest.advanceTimersByTime(60_000));
   expect(screen.getByText("Downloading Journal… 30%")).toBeOnTheScreen();
 
   download.resolve(mockApk);

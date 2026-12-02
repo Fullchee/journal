@@ -5,10 +5,17 @@ import type { ToasterProps } from "./toast";
 import { actionDuration, followScreenReader, type ActionToast, type UndoToast } from "./undo-toast";
 
 /** Shows one toast with a button; a toast with the same id replaces it. The native twin is toast.tsx. */
-export function showActionToast({ id, message, actionLabel, onAction, onClose }: ActionToast) {
+export function showActionToast({
+  id,
+  message,
+  actionLabel,
+  onAction,
+  duration,
+  onClose,
+}: ActionToast) {
   toast(message, {
     id,
-    duration: actionDuration(),
+    duration: duration ?? actionDuration(),
     // sonner dismisses the toast after the click.
     action: { label: actionLabel, onClick: onAction },
     ...(onClose && { onDismiss: onClose, onAutoClose: onClose }),

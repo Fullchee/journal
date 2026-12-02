@@ -9,6 +9,8 @@ export interface ActionToast {
   message: string;
   actionLabel: string;
   onAction: () => void;
+  /** Milliseconds before it closes; a toast that tracks work in progress passes `Infinity`. */
+  duration?: number;
   /** Called when the toast leaves: timed out, swiped away or replaced by its action. */
   onClose?: () => void;
 }

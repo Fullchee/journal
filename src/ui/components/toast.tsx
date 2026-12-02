@@ -5,10 +5,17 @@ import { useCSSVariable } from "uniwind";
 import { actionDuration, followScreenReader, type ActionToast, type UndoToast } from "./undo-toast";
 
 /** Shows one toast with a button; a toast with the same id replaces it and restarts its clock. */
-export function showActionToast({ id, message, actionLabel, onAction, onClose }: ActionToast) {
+export function showActionToast({
+  id,
+  message,
+  actionLabel,
+  onAction,
+  duration,
+  onClose,
+}: ActionToast) {
   toast(message, {
     id,
-    duration: actionDuration(),
+    duration: duration ?? actionDuration(),
     action: {
       label: actionLabel,
       onClick: () => {

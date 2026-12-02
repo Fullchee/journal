@@ -3,6 +3,7 @@ import { File, Paths } from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import * as Updates from "expo-updates";
 import { useEffect } from "react";
+import { AppState, Linking } from "react-native";
 
 const RELEASES = "https://github.com/Fullchee/journal/releases/latest/download";
 
@@ -32,10 +33,25 @@ async function latestApkRuntimeVersion() {
 }
 
 function openInstaller(apk: File) {
-  void IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+  IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
     data: apk.contentUri,
     type: APK_MIME_TYPE,
     flags: GRANT_READ_URI_PERMISSION,
+  }).catch(() => Linking.openURL(APK_URL));
+}
+
+/** Android blocks activity starts from the background, so the installer waits for Journal to return. */
+function whenForeground(run: () => void) {
+  if (AppState.currentState === "active") {
+    run();
+
+    return;
+  }
+
+  const subscription = AppState.addEventListener("change", (state) => {
+    if (state !== "active") return;
+    subscription.remove();
+    run();
   });
 }
 
@@ -45,6 +61,7 @@ function showDownloadProgress(percent: number | null, download: AbortController)
     message: percent === null ? "Downloading Journal…" : `Downloading Journal… ${percent}%`,
     actionLabel: "Cancel",
     onAction: () => download.abort(),
+    duration: Infinity,
   });
 }
 
@@ -72,13 +89,14 @@ async function downloadAndInstall() {
       },
     });
 
-    openInstaller(apk);
+    whenForeground(() => openInstaller(apk));
     // The installer may close first to ask for "Install unknown apps"; this reopens it.
     showActionToast({
       id: TOAST_ID,
       message: "The new version of Journal is downloaded.",
       actionLabel: "Install",
       onAction: () => openInstaller(apk),
+      duration: Infinity,
     });
   } catch {
     if (download.signal.aborted) return;
