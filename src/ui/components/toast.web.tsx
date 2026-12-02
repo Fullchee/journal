@@ -2,16 +2,21 @@ import { useEffect } from "react";
 import { Toaster as SonnerToaster, toast } from "sonner";
 
 import type { ToasterProps } from "./toast";
-import { actionDuration, followScreenReader, type ActionToast, type UndoToast } from "./undo-toast";
+import {
+  followScreenReader,
+  sharedToastOptions,
+  type ActionToast,
+  type UndoToast,
+} from "./undo-toast";
 
 /** Shows one toast with a button; a toast with the same id replaces it. The native twin is toast.tsx. */
-export function showActionToast({ id, message, actionLabel, onAction, onClose }: ActionToast) {
+export function showActionToast(actionToast: ActionToast) {
+  const { message, actionLabel, onAction } = actionToast;
+
   toast(message, {
-    id,
-    duration: actionDuration(),
+    ...sharedToastOptions(actionToast),
     // sonner dismisses the toast after the click.
     action: { label: actionLabel, onClick: onAction },
-    ...(onClose && { onDismiss: onClose, onAutoClose: onClose }),
   });
 }
 
