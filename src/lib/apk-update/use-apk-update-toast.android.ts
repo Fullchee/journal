@@ -19,7 +19,7 @@ const APK_MIME_TYPE = "application/vnd.android.package-archive";
 // Android's Intent.FLAG_GRANT_READ_URI_PERMISSION: the installer reads the APK from Journal's cache.
 const GRANT_READ_URI_PERMISSION = 1;
 
-// A progress toast per byte would re-render the toast thousands of times.
+// onProgress fires per chunk; a toast for each would re-render it hundreds of times.
 const PROGRESS_STEP = 10;
 
 async function latestApkRuntimeVersion() {

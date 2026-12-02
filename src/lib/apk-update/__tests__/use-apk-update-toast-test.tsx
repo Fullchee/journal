@@ -95,7 +95,7 @@ const INSTALLER = [
   { data: mockApk.contentUri, type: "application/vnd.android.package-archive", flags: 1 },
 ];
 
-/** Starts a download that waits for `finish`, and hands back its options to report progress. */
+/** Holds the download until the test calls `resolve` or `reject`; `options()` exposes `onProgress` and `signal`. */
 function holdDownload() {
   const download = Promise.withResolvers<typeof mockApk>();
   let options: DownloadOptions = {};
@@ -137,9 +137,9 @@ it("offers the latest APK when its native code differs, and installs it without 
 it("reopens the installer from the finished download", async () => {
   mockDownload.mockResolvedValue(mockApk);
   await pressInstall();
-  mockStartActivity.mockClear();
 
   expect(await screen.findByText("The new version of Journal is downloaded.")).toBeOnTheScreen();
+  mockStartActivity.mockClear();
   await userEvent.press(screen.getByRole("button", { name: "Install" }));
 
   expect(mockStartActivity).toHaveBeenCalledWith(...INSTALLER);
