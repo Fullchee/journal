@@ -92,7 +92,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 
 - `git worktree add` runs `bun install --frozen-lockfile` through the `post-checkout` hook; its postinstall writes the gitignored `expo-env.d.ts`. If Jest says `Preset jest-expo not found` or typecheck fails on `global.css` imports, run that install.
 - For a docs or CI-only change, create the worktree with `LEFTHOOK=0 git worktree add …`: the install takes about 20s and makes `git worktree remove` take minutes. Before pushing it with `--no-verify`, run the main checkout's `node_modules/.bin/oxfmt` on the changed files: CI's `oxfmt --check` fails on unformatted Markdown and skips the deploy and its migrations (2026-11-16).
-- In an Orca automation worktree, copy `mise.local.toml`, `CLAUDE.local.md` and `.dev.vars` from the main checkout first: it skips `wt`'s setup, so `bun run lint:actions` fails with "No version is set for shim: zizmor" (2026-12-01).
+- In an Orca automation worktree, run `scripts/setup-worktree.sh` first: Orca skips `wt`'s setup, so the worktree lacks `mise.local.toml` and `bun run lint:actions` fails with "No version is set for shim: zizmor" (2026-12-01).
 - When a push is rejected after a green pre-push hook, another session pushed meanwhile: fetch, rebase your own commits, and push with `--no-verify` only if upstream's new commits touch none of your files.
 - Before pushing to a PR that is not a draft, run `gh pr ready --undo <n>`, so the AI review runs again.
 - The pre-push hook's `oxlint {push_files}` reports bogus `no-unsafe-*` errors on `scripts/*.ts`; when full `bunx oxlint` passes, push with `--no-verify` (2026-11-14).
