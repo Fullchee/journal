@@ -80,3 +80,13 @@ test("opencode.json has the MCP server of every Claude plugin", () => {
     );
   }
 });
+
+test("every new worktree runs setup-worktree.sh from post-checkout", () => {
+  const postCheckout = readFileSync("lefthook.yml", "utf8").split(/^post-checkout:$/m, 2)[1] ?? "";
+
+  assert.match(
+    postCheckout,
+    /run: scripts\/setup-worktree\.sh/,
+    "Orca and plain git worktree add skip wt's pre-start hook, so a worktree would miss mise.local.toml",
+  );
+});
