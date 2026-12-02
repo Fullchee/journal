@@ -120,7 +120,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - Import each lucide icon from `lucide-react-native/icons/<name>`, never the package entry (Oxlint enforces it): the entry loads all ~4,600 icon files, which bloats the bundle and slows Jest under on-access antivirus scanning.
 - In a suite that calls `renderRouter(APP_DIR)`, add `beforeAll(() => preloadRoutes(APP_DIR))`: loading every route in the first test outlasts the 30s timeout, and later tests fail on overlapping `act()` calls.
 - Route tests that render `src/app` must mock `DataProvider` with a real `QueryClientProvider`: the root layout calls `useQueryClient()`.
-- Pin the clock with `jest.setSystemTime` in a test whose fixture has a time of day: the log-box test drafted an 8 AM start, so `main` CI failed whenever it ran before 8 AM Toronto and blocked four PRs (#94, 2026-11-30).
+- Pin the clock with `jest.setSystemTime` in a test whose fixture has a time of day: the log-box test drafts an 8 AM start and the form refuses a future start, so `main` CI failed whenever it ran before 8 AM Toronto (#94, 2026-11-30).
 - To cover a screen's offline, error and loading branches, give the test a fresh `QueryClient` with `retry: false`, hold loading with `pendingApi()` or `Promise.withResolvers`, and drop the connection with `act(() => setOnline(false))`.
 - Mock a data hook with a `mock`-prefixed state object read inside `jest.mock`, not `jest.mocked(…).mockReturnValue(… as unknown as …)`: anti-slop rejects chained casts.
 - Mock `expo-crypto` in tests that queue a Check-in: jest-expo's `randomUUID` returns `undefined`, which hides the queued row.
