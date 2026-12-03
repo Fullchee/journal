@@ -8,7 +8,7 @@ A personal Growth journal: Check-ins, Habits, Goals, Connections and notes. One 
 
 ## Get started
 
-1. Run the setup script from the repo root (macOS or Linux). It takes no input: it installs Node and Bun with [mise](https://mise.jdx.dev), runs `bun install`, checks the env, runs lint and typecheck (tests run in CI), then installs Android Studio, JDK 21, ccache and the Android SDK. Re-run it any time; it only does the work still missing. Add `SETUP_ANDROID=0` to skip the Android toolchain.
+1. Run the setup script from the repo root (macOS or Linux). It takes no input: it installs Node, Bun and the lint tools in `mise.toml` with [mise](https://mise.jdx.dev), runs `bun install`, checks the env, runs lint and typecheck (tests run in CI), then installs Android Studio, JDK 21, ccache and the Android SDK. Re-run it any time; it only does the work still missing. Add `SETUP_ANDROID=0` to skip the Android toolchain.
 
    ```bash
    scripts/setup.sh
@@ -95,7 +95,7 @@ Copied on 2026-11-12: oxfmt with the format-on-edit hook, the secrets scan, Work
 | **Fallow with coverage** | `scripts/merge-coverage.ts` feeds Jest coverage into fallow's CRAP scores                              | rex runs fallow without coverage, so health scores guess            |
 | **Stricter linting**     | Oxlint only, type-aware, with `sonarjs`, `unicorn`, `regexp`, `slop`, `@eslint-react`, `jest` plugins  | rex's ESLint is Expo's base config only                             |
 | **Fingerprint warning**  | CI compares `@expo/fingerprint` and opens "Rebuild the APK"                                            | rex's EAS update can ship JS that needs a new native build          |
-| **mise**                 | `mise.local.toml` pins Node and bun per checkout                                                       | rex relies on `.nvmrc` and a global bun                             |
+| **mise**                 | `mise.toml` pins Node, Bun and the lint tools for Macs and CI                                          | One version list instead of `.nvmrc`, `packageManager` and CI curls |
 | **Owner gate script**    | `scripts/owner-gate.sh` collects every human-only step in one wizard                                   | rex has separate wizards per task                                   |
 | **Out-of-scope log**     | `.out-of-scope/` records rejected ideas with reasons                                                   | Stops re-proposing dropped features                                 |
 | **Web screenshots**      | `screenshot:web` script and `/screenshot-web` skill                                                    | Quick visual checks without a simulator                             |

@@ -23,7 +23,7 @@
     // `screenshot:web` in package.json runs it through web-preview.sh
     "scripts/screenshot-web.ts",
   ],
-  // lint:sh and lint:actions run system shellcheck, shfmt and zizmor (Homebrew locally; CI installs pinned releases).
+  // lint:sh and lint:actions run shellcheck, shfmt and zizmor from mise.toml.
   "ignoreBinaries": ["shellcheck", "shfmt", "zizmor"],
   "ignoreDependencies": [
     // babel.config.cjs preset
