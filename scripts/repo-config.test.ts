@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 const Versions = z.optional(z.record(z.string(), z.string()));
 
 const PackageJson = z.looseObject({
+  packageManager: z.string(),
   scripts: Versions,
   dependencies: Versions,
   devDependencies: Versions,
@@ -58,6 +59,16 @@ test("web output stays single-page", () => {
   );
 });
 
+// Renovate bumps both in one group; CI and Macs install mise's, while `bun` tooling reads packageManager.
+test("mise.toml and package.json pin the same Bun", () => {
+  const mise = /^bun = "(?<version>[^"]+)"$/mu.exec(readFileSync("mise.toml", "utf8"));
+  assert.equal(
+    `bun@${mise?.groups?.["version"]}`,
+    readJson("package.json", PackageJson).packageManager,
+    "set the same Bun version in mise.toml and package.json packageManager",
+  );
+});
+
 const ClaudeSettings = z.object({ enabledPlugins: z.record(z.string(), z.boolean()) });
 
 const McpServers = z.object({ servers: z.record(z.string(), z.unknown()) });
@@ -79,4 +90,14 @@ test("opencode.json has the MCP server of every Claude plugin", () => {
       `add the ${id} plugin's MCP server to opencode.json as "${name}", and its skills to setup.sh's OpenCode stage`,
     );
   }
+});
+
+test("every new worktree runs setup-worktree.sh from post-checkout", () => {
+  const postCheckout = readFileSync("lefthook.yml", "utf8").split(/^post-checkout:$/m, 2)[1] ?? "";
+
+  assert.match(
+    postCheckout,
+    /run: scripts\/setup-worktree\.sh/,
+    "Orca and plain git worktree add skip wt's pre-start hook, so a worktree would miss mise.local.toml",
+  );
 });

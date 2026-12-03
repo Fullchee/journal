@@ -2,7 +2,7 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["github>Fullchee/renovate-config"],
 
-  enabledManagers: ["bun", "github-actions"],
+  enabledManagers: ["bun", "github-actions", "mise"],
 
   // Matches `install.minimumReleaseAge = 604800` in bunfig.toml.
   minimumReleaseAge: "7 days",
@@ -18,8 +18,23 @@
       enabled: false,
     },
 
-    // bun in packageManager drives CI; mise pins the local bun.
-    { matchDepTypes: ["packageManager"], enabled: false },
+    // Expo's Jest preset requires Babel 7; the direct pin stops bun hoisting Stryker's Babel 8 (AGENTS.md, #65).
+    {
+      matchPackageNames: ["@babel/core"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
+
+    // mise.toml and package.json `packageManager` both pin Bun; scripts/repo-config.test.ts keeps them equal.
+    { matchDepNames: ["bun"], groupName: "bun" },
+
+    // package.json `engines` holds Node to 26.
+    {
+      matchManagers: ["mise"],
+      matchDepNames: ["node"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
 
     // Expo SDK pins (expo/bundledNativeModules.json). Move with `bunx expo install --fix` plus `expo-doctor`.
     {

@@ -21,10 +21,9 @@ pre-commit:
       glob: "*.sh"
       exclude: ".agents/**"
       run: shellcheck {staged_files}
-    # The repo holds Cloudflare and Google tokens; audited false positives and vendored paths live in .secrets.baseline.
-    # `--no-verify` skips this, so .github/workflows/secrets.yml scans every push to main too.
-    detect-secrets:
-      run: uvx --from detect-secrets==1.5.0 detect-secrets-hook --baseline .secrets.baseline {staged_files}
+    # Same scanner and .gitleaks.toml as CI. `--no-verify` skips this, so .github/workflows/secrets.yml scans every push too.
+    betterleaks:
+      run: betterleaks git --pre-commit --staged --redact --no-banner --verbose -c .gitleaks.toml .
     # Reads .github/workflows/actions.lock, so a `uses:` missing from the lock fails too.
     zizmor:
       glob: ".github/workflows/*.{yml,yaml,lock}"
@@ -65,6 +64,7 @@ post-rewrite:
 
 post-checkout:
   commands:
-    install:
+    # Orca and plain `git worktree add` skip wt's pre-start hook, so every new worktree gets its setup here.
+    setup:
       # Skip with `LEFTHOOK=0 git worktree add …` for a docs or CI-only worktree: no install, and removing it is instant.
-      run: scripts/install-if-lock-changed.sh
+      run: scripts/setup-worktree.sh

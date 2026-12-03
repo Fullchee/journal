@@ -118,11 +118,6 @@ run_wizard() {
 	TOTAL_STAGES=10
 
 	cd "$(git rev-parse --show-toplevel)"
-	MISE_FILE="mise.local.toml"
-	NODE_VERSION=$(cat .nvmrc)
-	BUN_VERSION=$(sed -n 's/.*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json)
-	# Matches the zizmor release CI downloads in .github/workflows/ci.yml.
-	ZIZMOR_VERSION=1.32.0
 	OS=$(uname -s)
 	SETUP_ANDROID="${SETUP_ANDROID:-1}"
 
@@ -132,14 +127,9 @@ run_wizard() {
 	# have_cmd NAME is true when NAME is on PATH.
 	have_cmd() { command -v "$1" >/dev/null 2>&1; }
 
-	# have_version CMD VERSION is true when CMD reports VERSION (a leading v is fine).
-	have_version() {
-		"$1" --version 2>/dev/null | sed 's/^v//' | grep -qE "^${2//./\\.}([.-]|$)"
-	}
-
 	banner "journal-native: new developer setup (macOS or Linux)"
 
-	stage "mise (installs Node and Bun per repo)"
+	stage "mise (installs the tools in mise.toml)"
 	if ! have_cmd mise && [[ -x "$HOME/.local/bin/mise" ]]; then PATH="$HOME/.local/bin:$PATH"; fi
 	if have_cmd mise; then
 		ok "mise $(mise --version | cut -d' ' -f1) found"
@@ -160,18 +150,18 @@ run_wizard() {
 		say '  eval "$(mise activate zsh)"'
 	fi
 
-	stage "Node $NODE_VERSION, Bun $BUN_VERSION, uv and zizmor $ZIZMOR_VERSION"
-	say "Pins them in $MISE_FILE (git ignores it), matching .nvmrc and package.json. uv runs the detect-secrets pre-commit hook; zizmor lints the GitHub workflows."
-	if [[ -f "$MISE_FILE" ]] && have_version node "$NODE_VERSION" && have_version bun "$BUN_VERSION" && have_cmd uv && [[ "$(zizmor --version 2>/dev/null)" == "zizmor $ZIZMOR_VERSION" ]]; then
-		ok "already pinned: node $(node --version), bun $(bun --version), $(uv --version), $(zizmor --version)"
-	else
-		mise use --path "$MISE_FILE" "node@$NODE_VERSION" "bun@$BUN_VERSION" uv "zizmor@$ZIZMOR_VERSION"
-		mise trust "$MISE_FILE" >/dev/null
+	stage "Tools in mise.toml (Node, Bun, shellcheck, shfmt, zizmor, Betterleaks)"
+	say "Betterleaks scans each commit for secrets; the rest run the app and lint."
+	mise trust mise.toml >/dev/null
+	# Only this repo's tools: --locked fails on global tools, which mise.lock doesn't list.
+	read -ra repo_tools < <(mise ls --local --no-header | awk '{ print $1 }' | xargs)
+	if mise install --locked --quiet "${repo_tools[@]}"; then
 		eval "$(mise env -s bash)"
-		ok "node $(node --version)"
-		ok "bun $(bun --version)"
-		ok "$(uv --version)"
-		ok "$(zizmor --version)"
+		ok "node $(node --version), bun $(bun --version), $(zizmor --version)"
+	else
+		warn "mise install failed. Fix the error above, then re-run."
+		exit 1
+
 	fi
 
 	stage "Dependencies"

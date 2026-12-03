@@ -2,13 +2,19 @@ import { useEffect } from "react";
 import { Toaster as SonnerToaster, toast } from "sonner-native";
 import { useCSSVariable } from "uniwind";
 
-import { actionDuration, followScreenReader, type ActionToast, type UndoToast } from "./undo-toast";
+import {
+  followScreenReader,
+  sharedToastOptions,
+  type ActionToast,
+  type UndoToast,
+} from "./undo-toast";
 
 /** Shows one toast with a button; a toast with the same id replaces it and restarts its clock. */
-export function showActionToast({ id, message, actionLabel, onAction, onClose }: ActionToast) {
+export function showActionToast(actionToast: ActionToast) {
+  const { id, message, actionLabel, onAction } = actionToast;
+
   toast(message, {
-    id,
-    duration: actionDuration(),
+    ...sharedToastOptions(actionToast),
     action: {
       label: actionLabel,
       onClick: () => {
@@ -16,7 +22,6 @@ export function showActionToast({ id, message, actionLabel, onAction, onClose }:
         onAction();
       },
     },
-    ...(onClose && { onDismiss: onClose, onAutoClose: onClose }),
   });
 }
 
