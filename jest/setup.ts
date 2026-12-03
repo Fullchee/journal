@@ -46,7 +46,7 @@ jest.mock("../modules/journal-android", () => ({
   },
 }));
 
-// Tests answer it through fakeApi (jest/fake-api.ts); api-fetch-test unmocks it to test the real one.
+// Tests answer it through fakeApi (jest/fake-api.ts); api-fetch.test.ts unmocks it to test the real one.
 jest.mock("@/lib/api/api-fetch", () => ({ apiFetch: jest.fn() }));
 
 // Uniwind's stylesheet isn't compiled in Jest, so tokens are absent and components fall back to their defaults.

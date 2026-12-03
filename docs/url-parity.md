@@ -1,6 +1,6 @@
 # URL parity with `journal`
 
-Every page URL of the SvelteKit `journal` app (`src/routes`, plus `static/`) opens the same screen here, on web and through `dev.fullchee.journal://` deep links. No path changed, so there are no redirects. `src/__tests__/journal-url-parity-test.tsx` checks each row, both as a web path and as a `dev.fullchee.journal://` deep link.
+Every page URL of the SvelteKit `journal` app (`src/routes`, plus `static/`) opens the same screen here, on web and through `dev.fullchee.journal://` deep links. No path changed, so there are no redirects. `src/__tests__/journal-url-parity.test.tsx` checks each row, both as a web path and as a `dev.fullchee.journal://` deep link.
 
 | `journal` URL        | Expo Router file (`src/app`)           | Notes                                                                                       |
 | -------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------- |
