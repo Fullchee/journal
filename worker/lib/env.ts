@@ -62,6 +62,8 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_REFRESH_TOKEN?: string;
+  /** The settings password holder's ntfy topic URL (`https://ntfy.sh/<secret topic>`) for the phone's tamper alerts. */
+  NTFY_URL?: string;
 }
 
 /** `Param` names the route's dynamic segments, e.g. "path" for [[path]]. */
