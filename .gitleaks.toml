@@ -1,4 +1,4 @@
-# CI secrets scan (.github/workflows/secrets.yml). Pre-commit still runs detect-secrets.
+# Secrets scan for pre-commit (lefthook.yml) and CI (.github/workflows/secrets.yml).
 title = "journal-native"
 
 [extend]
@@ -19,15 +19,14 @@ regex = '''\b(1//0[A-Za-z0-9_-]{40,})'''
 secretGroup = 1
 keywords = ["1//0"]
 
-# One inline syntax for both scanners while pre-commit stays on detect-secrets.
 [[allowlists]]
-description = "Lines already audited for detect-secrets"
+description = "Lines audited as false positives"
 regexTarget = "line"
 regexes = ['''pragma: allowlist secret''']
 
-# Mirrors should_exclude_file in .secrets.baseline; the baseline itself holds hashes, not secrets.
+# Older commits hold detect-secrets' .secrets.baseline: hashes, not secrets.
 [[allowlists]]
-description = "Third-party exports and scanner state"
+description = "Vendored code, lockfiles and the old scanner baseline"
 paths = [
   '''^\.agents/''',
   '''^tools/oxlint/anti-slop/''',
