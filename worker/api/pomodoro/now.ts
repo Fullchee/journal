@@ -86,19 +86,20 @@ export async function onRequestGet({ request, env }: PagesContext) {
   return json({ now: nowOf(await readNow(env), new Date().toISOString()) });
 }
 
-// A device's next Section replaces its own row, since its clock may run ahead of the Worker's. Another device's claim
-// gives way once its Break is over, or to a claim that started earlier (two offline starts).
+// A device's next Section replaces its own row, since its clock may run ahead of the Worker's. A repeat claim for a
+// running Section carries its extended length. Another device's claim gives way once its Break is over, or to a claim
+// that started earlier (two offline starts).
 const CLAIM = `INSERT INTO pomodoro_now
   (id, client_id, device, label, planned_minutes, break_minutes, started_at, ended_at, break_ends_at)
   VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
   ON CONFLICT (id) DO UPDATE SET client_id = excluded.client_id, device = excluded.device, label = excluded.label,
     planned_minutes = excluded.planned_minutes, break_minutes = excluded.break_minutes,
     started_at = excluded.started_at, ended_at = excluded.ended_at, break_ends_at = excluded.break_ends_at
-  WHERE pomodoro_now.client_id <> excluded.client_id
-    AND (pomodoro_now.device = excluded.device OR pomodoro_now.break_ends_at <= ?
-      OR excluded.started_at < pomodoro_now.started_at)`;
+  WHERE (pomodoro_now.client_id = excluded.client_id AND pomodoro_now.ended_at IS NULL)
+    OR (pomodoro_now.client_id <> excluded.client_id
+      AND (pomodoro_now.device = excluded.device OR pomodoro_now.break_ends_at <= ?
+        OR excluded.started_at < pomodoro_now.started_at))`;
 
-// No path adds minutes to a Section, so a repeat claim only records its end, once.
 const END = `UPDATE pomodoro_now SET ended_at = ?, break_ends_at = ? WHERE client_id = ? AND ended_at IS NULL`;
 
 /**

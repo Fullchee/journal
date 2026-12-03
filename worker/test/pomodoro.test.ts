@@ -86,6 +86,20 @@ test("a replayed upload stores nothing twice and counts only new rows", async ()
   ]);
 });
 
+test("an extended Section is stored with its full length", async () => {
+  const env = makeEnv();
+  const extended = { ...SECTION, plannedMinutes: 135, endedAt: "2026-11-06T12:15:00-05:00" };
+
+  const res = call(onRequestPost, env, "POST /api/pomodoro", {
+    body: { device: "mac", sections: [extended] },
+  });
+
+  assert.deepEqual(await expectJson(res), { stored: { sections: 1, events: 0 } });
+  assert.deepEqual(await rows(env, "SELECT planned_minutes FROM pomodoro_sections"), [
+    { planned_minutes: 135 },
+  ]);
+});
+
 test("sections and events may each be left out, and task and detail default to empty", async () => {
   const env = makeEnv();
   const { task: _task, ...noTask } = SECTION;
@@ -109,7 +123,10 @@ test.each([
   ["no rows at all", { device: "mac" }],
   ["two empty lists", { device: "mac", sections: [], events: [] }],
   ["a device name with a space", { device: "Work Mac", sections: [SECTION] }],
-  ["46 planned minutes", { device: "mac", sections: [{ ...SECTION, plannedMinutes: 46 }] }],
+  [
+    "a Section longer than a day",
+    { device: "mac", sections: [{ ...SECTION, plannedMinutes: 24 * 60 + 1 }] },
+  ],
   ["9 planned minutes", { device: "mac", sections: [{ ...SECTION, plannedMinutes: 9 }] }],
   ["an unknown outcome", { device: "mac", sections: [{ ...SECTION, outcome: "extended" }] }],
   [

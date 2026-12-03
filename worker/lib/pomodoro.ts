@@ -3,9 +3,10 @@ import * as z from "zod/mini";
 const MAX_LABEL = 200;
 const MAX_INSTANT = 64;
 
-/** Section length is fixed by the lock's rules: no setting or password moves it. */
 const MIN_SECTION_MINUTES = 10;
-const MAX_SECTION_MINUTES = 45;
+
+/** An extension adds 30 minutes and a call hold runs past the planned end, so only a day bounds a Section. */
+const MAX_SECTION_MINUTES = 24 * 60;
 
 export const Label = z.string().check(z.minLength(1), z.maxLength(MAX_LABEL));
 
