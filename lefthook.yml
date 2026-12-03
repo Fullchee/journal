@@ -23,7 +23,7 @@ pre-commit:
       run: shellcheck {staged_files}
     # Same scanner and .gitleaks.toml as CI. `--no-verify` skips this, so .github/workflows/secrets.yml scans every push too.
     betterleaks:
-      run: betterleaks git --pre-commit --staged --redact --no-banner -c .gitleaks.toml .
+      run: betterleaks git --pre-commit --staged --redact --no-banner --verbose -c .gitleaks.toml .
     # Reads .github/workflows/actions.lock, so a `uses:` missing from the lock fails too.
     zizmor:
       glob: ".github/workflows/*.{yml,yaml,lock}"
