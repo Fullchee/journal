@@ -121,11 +121,12 @@ The app's vocabulary. Use these terms word for word in code, UI copy and docs.
 
 The **Pomodoro lock** (the `pomodoro` repo) runs on the Macs; the Journal stores what it did and shares its timeline with the phone.
 
-- **Section** — one unit of focused work: a label, planned minutes (10 to 45, fixed by the lock) and an outcome, **done** (finished early or on time) or **missed** (the lock came down first). No Section is ever extended. One Section at a time runs on the **shared timeline** that the phone and the Macs follow; when two devices start one offline, the earlier start wins and the other stays a plain log entry.
+- **Section** — one unit of focused work: a label, planned minutes (10 to 45 when planned, up to a day once extended) and an outcome, **done** (finished early or on time) or **missed** (the lock came down first). One Section at a time runs on the **shared timeline** that the phone and the Macs follow; when two devices start one offline, the earlier start wins and the other stays a plain log entry.
   _Avoid_: pomodoro (for one Section), session (a Duration entry is not a Section), sprint
+- **Extension** — 30 more minutes for the running Section, asked for on the lock; at most 3 a work day. One asked for during a Break ends the Break and starts a new 30-minute Section.
 - **Focus plan** — an ordered list of Sections for one task, which an agent splits and sizes around the calendar. A manual or automatic start is a Focus plan of one Section. Not a **Plan** (the Work track's next-day list) and not **Plan the day**.
   _Avoid_: plan (alone), pomodoro plan, schedule
-- **Break** — the locked time after a Section: 5 minutes after one of 30 minutes or less, 10 after a longer one, plus any tamper penalty. Nothing ends a Break early; sleep and idle time count toward it.
+- **Break** — the locked time after a Section: 5 minutes after one of 30 minutes or less, 10 after a longer one, plus any tamper penalty. Only an Extension ends a Break early; sleep and idle time count toward it.
   _Avoid_: rest (Rest mode is the Streak pause), pause
 - **Focus time** — the minutes Sections ran, done or missed, each on the Day it started. The Focus page shows it per Day and per week. A Target can measure it as the period's total.
   _Avoid_: work time, productive time
