@@ -64,6 +64,7 @@ post-rewrite:
 
 post-checkout:
   commands:
-    install:
+    # Orca and plain `git worktree add` skip wt's pre-start hook, so every new worktree gets its setup here.
+    setup:
       # Skip with `LEFTHOOK=0 git worktree add …` for a docs or CI-only worktree: no install, and removing it is instant.
-      run: scripts/install-if-lock-changed.sh
+      run: scripts/setup-worktree.sh

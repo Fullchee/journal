@@ -31,7 +31,7 @@ Betterleaks scans each commit and CI scans each push. Mark a false positive with
 
 `mise.toml` pins every tool for Macs and CI. After changing a version, run `mise lock --platform linux-x64,macos-arm64`: CI installs with `--locked`. Secrets and local paths stay in the untracked `mise.local.toml`.
 
-Create worktrees with `wt switch --create <branch>`; its setup script copies the untracked `mise.local.toml`, `CLAUDE.local.md` and `.dev.vars`.
+Create worktrees with `wt switch --create <branch>`. Every new worktree (wt, Orca or `git worktree add`) runs `scripts/setup-worktree.sh` from the `post-checkout` hook, which copies the untracked `mise.local.toml`, `CLAUDE.local.md` and `.dev.vars`.
 
 This repo is the source for the setup files rex-mobile shares (listed in `scripts/sync-shared-setup.sh`): edit them here, then run `scripts/sync-shared-setup.sh "$REX_MOBILE_DIR"` (set in `mise.local.toml`). `docs/rex-mobile-parity.md` lists every other setup difference and which ones stay; `/compare-rex-mobile` updates it.
 

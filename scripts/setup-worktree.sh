@@ -20,5 +20,5 @@ if [ "$main_checkout" != "$PWD" ]; then
 	fi
 fi
 
-# Lefthook's post-checkout hook has usually installed already; this skips in that case.
+# Skips when bun.lock matches the last install.
 scripts/install-if-lock-changed.sh
