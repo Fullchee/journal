@@ -49,6 +49,7 @@ example
 
 # Per-machine mise config, e.g. a personal EXPO_TOKEN
 mise.local.toml
+mise.local.lock
 
 # Jest coverage, merged for fallow
 coverage/

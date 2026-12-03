@@ -45,7 +45,7 @@ Check the token with `bunx eas-cli whoami` from the repo root. It reads `EXPO_TO
 - **`appVersionSource: local`**: local APK builds read `versionCode` from `app.json`. A remote counter would let an EAS-built APK outrank them, and Android refuses to install the lower one.
 - **No build in CI**: the EAS free tier allows 15 Android builds a month, and a local build is faster. Only the owner starts `eas build --profile production --platform android`.
 - **GitHub Actions, not EAS Workflows**: the update must run after the deploy, so the phone never calls an API the Worker lacks. Both run in one `release` job, so a push installs packages once.
-- **APKs on GitHub Releases**: the repo is public and the app holds no secrets, so anyone may download it; Cloudflare Access still guards the data. The phone installs from `https://github.com/Fullchee/journal/releases/latest/download/journal.apk`.
+- **APKs on GitHub Releases**: the repo is public and the app holds no secrets, so anyone may download it; Cloudflare Access still guards the data. The phone installs from `https://github.com/Fullchee/journal/releases/latest/download/journal.apk`; the update toast downloads it in-app and opens Android's installer.
 - **Owner's release key, not the template's**: the template signs release builds with a public debug key, so anyone could publish an APK that installs over this one. An `eas build` signs with EAS's key instead; upload this keystore with `eas credentials` before using one, or Android refuses the update.
 - **No Expo Go branch**: the app has custom native modules, so Expo Go can't run it.
 - **No iOS**: the app targets Android and web only.

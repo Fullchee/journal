@@ -4,7 +4,6 @@ auto_close_passing_reviews = true
 exclude_patterns = [
   "bun.lock",
   "skills-lock.json",
-  ".secrets.baseline",
   ".github/workflows/actions.lock",
   ".agents/**",
   "tools/oxlint/anti-slop/**",

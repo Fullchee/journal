@@ -60,9 +60,56 @@ const INSERT_SECTION = `INSERT INTO pomodoro_sections
 const INSERT_EVENT = `INSERT INTO pomodoro_events (client_id, device, at, type, detail)
   VALUES (?, ?, ?, ?, ?) ON CONFLICT (client_id) DO NOTHING`;
 
+const STORED_EVENT_IDS =
+  "SELECT client_id FROM pomodoro_events WHERE client_id IN (SELECT value FROM json_each(?))";
+
+// Under the phone's 10s read timeout, so the phone doesn't give up on a request whose push is still running.
+const PUSH_TIMEOUT_MS = 5000;
+
+type UploadEvent = z.infer<typeof Event>;
+
+async function pushed(ntfyUrl: string, device: string, alerts: UploadEvent[]) {
+  try {
+    const res = await fetch(ntfyUrl, {
+      method: "POST",
+      body: alerts.map((e) => (e.detail === "" ? e.type : `${e.type}: ${e.detail}`)).join("\n"),
+      headers: { Title: `Pomodoro tamper on ${device}`, Priority: "high", Tags: "warning" },
+      signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
+    });
+
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Sends the upload's new tamper events to the settings password holder's ntfy topic as one message, before they are
+ * stored: a stored tamper event has always gone out, so a cut-off request repeats an alert but never loses one.
+ */
+async function alertHolder(context: PagesContext, device: string, events: UploadEvent[]) {
+  const { DB, NTFY_URL } = context.env;
+
+  // The Macs' daemon pushes its own tamper alerts; the phone's reach the holder only through here.
+  if (NTFY_URL === undefined || new URL(context.request.url).pathname.endsWith("/mac")) return;
+  const tamper = events.filter((e) => e.type.startsWith("tamper-"));
+
+  const { results } = await DB.prepare(STORED_EVENT_IDS)
+    .bind(JSON.stringify(tamper.map((e) => e.clientId)))
+    .all<{ client_id: string }>();
+
+  const stored = new Set(results.map((row) => row.client_id));
+  const alerts = tamper.filter((e) => !stored.has(e.clientId));
+
+  if (alerts.length === 0 || (await pushed(NTFY_URL, device, alerts))) return;
+
+  return json({ error: "tamper alert not sent" }, 502);
+}
+
 /**
  * Stores a device's finished Sections and its events; a row already stored under its `clientId` is skipped, so the
- * reply counts only new rows. The Macs post to `/api/pomodoro/mac` with an Access service token.
+ * reply counts only new rows. The Macs post to `/api/pomodoro/mac` with an Access service token; the phone posts to
+ * `/api/pomodoro`, and its new tamper events go to the holder's ntfy topic.
  */
 export async function onRequestPost(context: PagesContext) {
   const body = await authorizedBody(context, Upload, "invalid pomodoro upload", authorizeWriter);
@@ -70,6 +117,9 @@ export async function onRequestPost(context: PagesContext) {
   if (body instanceof Response) return body;
   const { DB } = context.env;
   const { device, sections, events } = body;
+  const unsent = await alertHolder(context, device, events);
+
+  if (unsent !== undefined) return unsent;
 
   const results = await DB.batch([
     ...sections.map((s) =>

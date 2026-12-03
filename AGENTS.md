@@ -25,9 +25,11 @@ Write property tests with fast-check in `<name>.property.test.ts`.
 
 In app tests, press and type with `userEvent` (`press`, `paste`); keep `fireEvent` for layout, scroll, blur and other events with a payload. Jest fakes timers in every test, so move the clock with `jest.advanceTimersByTime` when code waits on a delay.
 
-To accept a detect-secrets false positive, run `bun run secrets:scan` and mark the hit `is_secret: false`.
+Betterleaks scans each commit and CI scans each push. Mark a false positive with a `pragma: allowlist secret` comment, or exclude a path in `.gitleaks.toml`. The hook runs the Betterleaks that `mise.toml` pins.
 
 `.github/workflows/actions.lock` pins every action to a commit. After changing a `uses:` line, run `GH_TOKEN=$(gh auth token --user Fullchee) gh actions-lock` and commit the lock with it. `bun run lint:actions` runs zizmor, which reads the lock and fails on a `uses:` missing from it.
+
+`mise.toml` pins every tool for Macs and CI. After changing a version, run `mise lock --platform linux-x64,macos-arm64`: CI installs with `--locked`. Secrets and local paths stay in the untracked `mise.local.toml`.
 
 Create worktrees with `wt switch --create <branch>`. Every new worktree (wt, Orca or `git worktree add`) runs `scripts/setup-worktree.sh` from the `post-checkout` hook, which copies the untracked `mise.local.toml`, `CLAUDE.local.md` and `.dev.vars`.
 
@@ -92,6 +94,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 
 - `git worktree add` runs `bun install --frozen-lockfile` through the `post-checkout` hook; its postinstall writes the gitignored `expo-env.d.ts`. If Jest says `Preset jest-expo not found` or typecheck fails on `global.css` imports, run that install.
 - For a docs or CI-only change, create the worktree with `LEFTHOOK=0 git worktree add …`: the install takes about 20s and makes `git worktree remove` take minutes. Before pushing it with `--no-verify`, run the main checkout's `node_modules/.bin/oxfmt` on the changed files: CI's `oxfmt --check` fails on unformatted Markdown and skips the deploy and its migrations (2026-11-16).
+- In an Orca automation worktree, run `scripts/setup-worktree.sh` first: Orca skips `wt`'s setup, so the worktree lacks `mise.local.toml`, `CLAUDE.local.md` and `.dev.vars` (2026-12-01).
 - When a push is rejected after a green pre-push hook, another session pushed meanwhile: fetch, rebase your own commits, and push with `--no-verify` only if upstream's new commits touch none of your files.
 - Before pushing to a PR that is not a draft, run `gh pr ready --undo <n>`, so the AI review runs again.
 - The pre-push hook's `oxlint {push_files}` reports bogus `no-unsafe-*` errors on `scripts/*.ts`; when full `bunx oxlint` passes, push with `--no-verify` (2026-11-14).
@@ -120,6 +123,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - Import each lucide icon from `lucide-react-native/icons/<name>`, never the package entry (Oxlint enforces it): the entry loads all ~4,600 icon files, which bloats the bundle and slows Jest under on-access antivirus scanning.
 - In a suite that calls `renderRouter(APP_DIR)`, add `beforeAll(() => preloadRoutes(APP_DIR))`: loading every route in the first test outlasts the 30s timeout, and later tests fail on overlapping `act()` calls.
 - Route tests that render `src/app` must mock `DataProvider` with a real `QueryClientProvider`: the root layout calls `useQueryClient()`.
+- Pin the clock with `jest.setSystemTime` in a test whose fixture has a time of day: the log-box test drafts an 8 AM start and the form refuses a future start, so `main` CI failed whenever it ran before 8 AM Toronto (#94, 2026-11-30).
 - To cover a screen's offline, error and loading branches, give the test a fresh `QueryClient` with `retry: false`, hold loading with `pendingApi()` or `Promise.withResolvers`, and drop the connection with `act(() => setOnline(false))`.
 - Mock a data hook with a `mock`-prefixed state object read inside `jest.mock`, not `jest.mocked(…).mockReturnValue(… as unknown as …)`: anti-slop rejects chained casts.
 - Mock `expo-crypto` in tests that queue a Check-in: jest-expo's `randomUUID` returns `undefined`, which hides the queued row.

@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 const Versions = z.optional(z.record(z.string(), z.string()));
 
 const PackageJson = z.looseObject({
+  packageManager: z.string(),
   scripts: Versions,
   dependencies: Versions,
   devDependencies: Versions,
@@ -55,6 +56,16 @@ test("web output stays single-page", () => {
     readJson("app.json", AppJson).expo.web.output,
     "single",
     "with server output, hydration keeps the server's default theme colours and phone layout",
+  );
+});
+
+// Renovate bumps both in one group; CI and Macs install mise's, while `bun` tooling reads packageManager.
+test("mise.toml and package.json pin the same Bun", () => {
+  const mise = /^bun = "(?<version>[^"]+)"$/mu.exec(readFileSync("mise.toml", "utf8"));
+  assert.equal(
+    `bun@${mise?.groups?.["version"]}`,
+    readJson("package.json", PackageJson).packageManager,
+    "set the same Bun version in mise.toml and package.json packageManager",
   );
 });
 

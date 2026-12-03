@@ -4,6 +4,7 @@ import worker from "@worker/index";
 import { call } from "@worker/test/helpers/api";
 import { rows } from "@worker/test/helpers/d1";
 import { apiRequest, makeEnv, serviceTokenHeaders, STRANGER } from "@worker/test/helpers/env";
+import { sentText, urlOf } from "@worker/test/helpers/fetch";
 import { id } from "@worker/test/helpers/ids";
 import { expectJson } from "@worker/test/helpers/json";
 
@@ -144,4 +145,115 @@ test("POST refuses a stranger", async () => {
   });
 
   assert.equal(res.status, 403);
+});
+
+const NTFY_URL = "https://ntfy.sh/holder-secret-topic";
+
+const PHONE_TAMPER = {
+  clientId: id(4),
+  at: "2026-11-06T10:30:00-05:00",
+  type: "tamper-blocker-disabled",
+  detail: "The Orca blocker was turned off in Accessibility settings",
+};
+
+const { detail: _detail, ...NO_DETAIL_TAMPER } = { ...PHONE_TAMPER, clientId: id(6) };
+
+const PHONE_BREAK = { ...EVENT, clientId: id(5), type: "break" };
+
+const phoneUpload = { device: "phone", events: [PHONE_TAMPER, PHONE_BREAK] };
+
+const PHONE_ALERT = {
+  title: "Pomodoro tamper on phone",
+  body: "tamper-blocker-disabled: The Orca blocker was turned off in Accessibility settings",
+};
+
+const ntfyOk = () => Promise.resolve(new Response("ok"));
+const withNtfy = () => ({ ...makeEnv(), NTFY_URL });
+
+describe("tamper alerts", () => {
+  const accessFetch = fetch;
+  let pushes: { title: string | null; body: string }[] = [];
+  let ntfyAnswer: () => Promise<Response> = ntfyOk;
+
+  beforeEach(() => {
+    pushes = [];
+    ntfyAnswer = ntfyOk;
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+        const url = urlOf(input);
+
+        if (url !== NTFY_URL) return accessFetch(url, init);
+        pushes.push({ title: new Headers(init.headers).get("Title"), body: sentText(init) });
+
+        return ntfyAnswer();
+      });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test("the phone's new tamper events reach the holder's ntfy topic as one message, once", async () => {
+    const env = withNtfy();
+    const both = { ...phoneUpload, events: [...phoneUpload.events, NO_DETAIL_TAMPER] };
+
+    const first = await expectJson(call(onRequestPost, env, "POST /api/pomodoro", { body: both }));
+    const replay = call(onRequestPost, env, "POST /api/pomodoro", { body: both });
+
+    assert.deepEqual(first, { stored: { sections: 0, events: 3 } });
+    assert.deepEqual(await expectJson(replay), { stored: { sections: 0, events: 0 } });
+    assert.deepEqual(pushes, [
+      { ...PHONE_ALERT, body: `${PHONE_ALERT.body}\ntamper-blocker-disabled` },
+    ]);
+  });
+
+  test("an upload with no tamper events pushes nothing", async () => {
+    const res = call(onRequestPost, withNtfy(), "POST /api/pomodoro", {
+      body: { device: "phone", events: [PHONE_BREAK] },
+    });
+
+    assert.deepEqual(await expectJson(res), { stored: { sections: 0, events: 1 } });
+    assert.deepEqual(pushes, []);
+  });
+
+  test("a Mac's tamper events through /mac push nothing: its daemon alerts the holder itself", async () => {
+    const res = await worker.fetch(
+      apiRequest("POST", "https://x/api/pomodoro/mac", {
+        headers: serviceTokenHeaders(),
+        body: upload,
+      }),
+      withNtfy(),
+    );
+
+    assert.equal(res.status, 200);
+    assert.deepEqual(pushes, []);
+  });
+
+  test("with no ntfy topic set, the phone's tamper events are still stored", async () => {
+    const res = call(onRequestPost, makeEnv(), "POST /api/pomodoro", { body: phoneUpload });
+
+    assert.deepEqual(await expectJson(res), { stored: { sections: 0, events: 2 } });
+    assert.deepEqual(pushes, []);
+  });
+
+  test.each([
+    ["an error reply", () => Promise.resolve(new Response("down", { status: 500 }))],
+    ["a network error", () => Promise.reject(new TypeError("offline"))],
+  ])(
+    "after %s from ntfy, nothing is stored and the phone's retry pushes again",
+    async (_case, failure) => {
+      const env = withNtfy();
+      ntfyAnswer = failure;
+
+      const failed = await call(onRequestPost, env, "POST /api/pomodoro", { body: phoneUpload });
+
+      assert.equal(failed.status, 502);
+      assert.deepEqual(await rows(env, "SELECT type FROM pomodoro_events"), []);
+
+      ntfyAnswer = () => Promise.resolve(new Response("ok"));
+      const retry = call(onRequestPost, env, "POST /api/pomodoro", { body: phoneUpload });
+
+      assert.deepEqual(await expectJson(retry), { stored: { sections: 0, events: 2 } });
+      assert.deepEqual(pushes, [PHONE_ALERT, PHONE_ALERT]);
+    },
+  );
 });
