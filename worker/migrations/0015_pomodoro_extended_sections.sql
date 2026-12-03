@@ -1,5 +1,6 @@
--- The lock's extensions run a Section past 45 minutes. SQLite can't change a CHECK, so both tables that hold
--- planned_minutes are rebuilt as in 0014; nothing references them.
+-- Extensions and call holds run a Section past 45 minutes, so only a day (1440 minutes, MAX_SECTION_MINUTES) bounds
+-- it. SQLite can't change a CHECK, so both tables that hold planned_minutes are rebuilt as in 0014; nothing references
+-- them.
 CREATE TABLE pomodoro_sections_new (
   id INTEGER PRIMARY KEY,
   client_id TEXT NOT NULL UNIQUE,

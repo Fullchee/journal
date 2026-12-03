@@ -100,7 +100,6 @@ const CLAIM = `INSERT INTO pomodoro_now
       AND (pomodoro_now.device = excluded.device OR pomodoro_now.break_ends_at <= ?
         OR excluded.started_at < pomodoro_now.started_at))`;
 
-// A Section ends once, so a repeat end changes nothing.
 const END = `UPDATE pomodoro_now SET ended_at = ?, break_ends_at = ? WHERE client_id = ? AND ended_at IS NULL`;
 
 /**

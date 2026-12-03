@@ -90,7 +90,7 @@ test("finishing early starts the Break early, and a second end changes nothing",
   freezeDate(Date.parse(at("15:10")));
   const early = claim({ endedAt: at("15:10") });
   const ended = await expectJson(post(env, early));
-  await post(env, claim({ endedAt: at("15:09") }));
+  await post(env, claim({ plannedMinutes: 55, endedAt: at("15:09") }));
 
   const expected = section({ state: "break", endedAt: at("15:10"), endsAt: at("15:15") });
 
@@ -109,19 +109,6 @@ test("an extension's repeat claim moves the running Section's end and Break", as
 
   assert.deepEqual(extended, { now: expected });
   assert.deepEqual(await now(env), { now: expected });
-});
-
-test("a repeat claim after the Section ended changes nothing", async () => {
-  const env = makeEnv();
-
-  await post(env, claim());
-  freezeDate(Date.parse(at("15:10")));
-  await post(env, claim({ endedAt: at("15:10") }));
-  await post(env, claim({ plannedMinutes: 55 }));
-
-  assert.deepEqual(await now(env), {
-    now: section({ state: "break", endedAt: at("15:10"), endsAt: at("15:15") }),
-  });
 });
 
 test("another device's claim during a Section loses, and gets the Section that won", async () => {
