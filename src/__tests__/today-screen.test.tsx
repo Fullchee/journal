@@ -560,7 +560,7 @@ describe("Today", () => {
     ).toBeOnTheScreen();
 
     expect(screen.getByLabelText("Connections for today")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Plan the day" })).toBeOnTheScreen();
+    expect(screen.getAllByRole("button", { name: "Plan the day" })).toHaveLength(2);
   });
 
   it("shows the next blocks of a saved plan", async () => {
@@ -714,7 +714,8 @@ describe("Today", () => {
   it("opens the plan from Plan the day", async () => {
     await renderToday();
 
-    await userEvent.press(screen.getByRole("button", { name: "Plan the day" }));
+    // The first match is the tab; the last is the Today row.
+    await userEvent.press(screen.getAllByRole("button", { name: "Plan the day" }).at(-1)!);
 
     await waitFor(() => expect(screen).toHavePathname("/plan"));
   });

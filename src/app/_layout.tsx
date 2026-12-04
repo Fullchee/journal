@@ -171,10 +171,8 @@ function RootStack() {
       <Stack>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="plan" options={{ title: "Plan the day" }} />
           <Stack.Screen name="session-brief" options={{ title: "Session brief" }} />
           <Stack.Screen name="weekly-review" options={{ title: "Weekly retro" }} />
-          <Stack.Screen name="evening-review" options={{ title: "Evening review" }} />
           <Stack.Screen name="close-period" options={{ title: "Close a period" }} />
           <Stack.Screen name="focus" options={{ title: "Focus" }} />
           <Stack.Screen

@@ -37,7 +37,7 @@ const JOURNAL_URLS: [string, string[]][] = [
   ["/notes/health-records/4", ["(tabs)", "(notes)", "notes", "[type]", "[id]"]],
   ["/connections", ["(tabs)", "connections"]],
   ["/connections/3", ["(tabs)", "connections", "[id]"]],
-  ["/plan", ["plan"]],
+  ["/plan", ["(tabs)", "plan"]],
   ["/session-brief", ["session-brief"]],
   ["/health-plan", ["(tabs)", "(notes)", "health-plan"]],
 ];
