@@ -130,7 +130,7 @@ function FailedCaptures() {
   if (failed.length === 0) return null;
 
   return (
-    <View testID="failed-captures" className="border-border bg-card gap-3 rounded-md border p-4">
+    <View testID="failed-captures" className="gap-3 rounded-sm border border-border bg-card p-4">
       {failed.map(({ id, message }) => (
         <View key={id} className="gap-2">
           <Text>{message}</Text>
@@ -166,7 +166,7 @@ export default function CheckInScreen() {
   const { refreshing, refresh } = useRefresh();
 
   return (
-    <View className="bg-background flex-1">
+    <View className="flex-1 bg-background">
       {/* Edge-to-edge Android no longer resizes for the keyboard, so padding keeps the composer above it.
           The view measures itself from below the header, so the offset adds the header back. */}
       <KeyboardAvoidingView

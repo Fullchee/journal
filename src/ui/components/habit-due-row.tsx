@@ -118,7 +118,7 @@ export function HabitDurationBar({
       >
         {`${durationSummary(timed)} ${when} (${durationBarLabel(habit)})`}
       </Text>
-      <View className="bg-muted h-1 w-full max-w-48 overflow-hidden rounded-full">
+      <View className="h-1 w-full max-w-48 overflow-hidden rounded-full bg-muted">
         <View
           testID="duration-bar-fill"
           className={cn("h-full", timed.over ? "bg-destructive" : kindFill)}
@@ -461,13 +461,13 @@ export function HabitDueRow({
   const a11y = accessibilityActionsOf(props);
 
   return (
-    <View className="border-border flex-row flex-wrap items-center gap-3 border-b py-2">
+    <View className="flex-row flex-wrap items-center gap-3 border-b border-border py-2">
       <TimeLabel time={time} overdue={overdue} />
       <View className="min-w-32 flex-1 gap-1">
         <Pressable
           role="link"
           aria-label={`Open ${habit.name}`}
-          className="active:bg-accent min-h-12 justify-center rounded-md"
+          className="min-h-12 justify-center rounded-button active:bg-accent"
           onPress={onOpen}
           {...a11y}
         >

@@ -18,14 +18,14 @@ export function DayTimeline({ pools, busy }: { pools: PoolPlan[]; busy: Span[] }
   return (
     <View
       accessibilityLabel="Day timeline"
-      className="border-border relative ml-20 border-l"
+      className="relative ml-20 border-l border-border"
       // oxlint-disable-next-line shadcn/no-inline-styles -- the timeline height scales with the day's minutes
       style={{ height: (DAY_END - DAY_START) * PX_PER_MINUTE }}
     >
       {HOURS.map((hour) => (
         <View
           key={hour}
-          className="border-border/50 absolute right-0 -left-20 flex-row items-start border-t"
+          className="absolute right-0 -left-20 flex-row items-start border-t border-border/50"
           // oxlint-disable-next-line shadcn/no-inline-styles -- each hour line sits at its time of day
           style={{ top: top(hour) }}
         >
@@ -39,7 +39,7 @@ export function DayTimeline({ pools, busy }: { pools: PoolPlan[]; busy: Span[] }
         .map((span) => (
           <View
             key={`busy-${span.start}`}
-            className="bg-muted absolute right-0 left-0"
+            className="absolute right-0 left-0 bg-muted"
             // oxlint-disable-next-line shadcn/no-inline-styles -- each busy span sits at its time of day
             style={{ top: top(span.start), height: height(span) }}
           />
@@ -49,7 +49,7 @@ export function DayTimeline({ pools, busy }: { pools: PoolPlan[]; busy: Span[] }
           <View
             key={`${pool}-${span.start}`}
             className={cn(
-              "absolute left-1 right-1 overflow-hidden rounded-md border px-2 py-1",
+              "absolute left-1 right-1 overflow-hidden rounded-sm border px-2 py-1",
               pool === "job" ? "border-primary bg-card" : "border-primary bg-primary",
             )}
             // oxlint-disable-next-line shadcn/no-inline-styles -- each block sits at its time of day

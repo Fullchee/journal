@@ -149,7 +149,7 @@ function CheckInCard({
   };
 
   return (
-    <View className="gap-4 rounded-md border border-border bg-card p-4">
+    <View className="gap-4 rounded-sm border border-border bg-card p-4">
       <Text aria-level={2} variant="headline">
         How&apos;s the weather?
       </Text>

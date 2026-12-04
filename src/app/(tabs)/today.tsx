@@ -1,7 +1,6 @@
 import { TIME_ZONE } from "@/core";
-import { PlanNext } from "@/ui";
+import { PlanNext, Text } from "@/ui";
 import { useRouter } from "expo-router";
-import { Tabs } from "expo-router/js-tabs";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 
@@ -15,7 +14,7 @@ import { useRefresh } from "@/hooks/use-refresh";
 import { useIsOnline } from "@/lib/data/data-provider";
 import { usePlanNext } from "@/lib/data/plan";
 
-const todayTitle = () =>
+const todayDate = () =>
   new Date().toLocaleDateString(undefined, {
     weekday: "long",
     day: "numeric",
@@ -56,8 +55,7 @@ export default function TodayScreen() {
   const right = [<ConnectionsTodaySection key="connections" />, <PlanSection key="plan" />];
 
   return (
-    <View className="bg-background flex-1">
-      <Tabs.Screen options={{ headerTitle: todayTitle() }} />
+    <View className="flex-1 bg-background">
       <ScrollView
         testID="today-scroll"
         className="flex-1"
@@ -65,6 +63,9 @@ export default function TodayScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         keyboardShouldPersistTaps="handled"
       >
+        <Text aria-level={1} variant="display">
+          {todayDate()}
+        </Text>
         {isWide ? (
           <View className="flex-row items-start gap-8">
             <Column testID="today-left">{left}</Column>

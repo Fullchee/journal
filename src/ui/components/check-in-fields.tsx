@@ -1,7 +1,6 @@
 import {
   AMOUNTS,
   ENERGY,
-  LEVELS,
   PLEASANTNESS,
   SELF,
   feelingsFor,
@@ -19,6 +18,7 @@ import { DateField } from "./date-field";
 import { Input } from "./input";
 import { Text } from "./text";
 import { TimeField } from "./time-field";
+import { ZonePlates } from "./zone-plates";
 import { cn } from "@/ui/lib/utils";
 
 const LEGENDS: Record<EditField, string> = {
@@ -154,7 +154,7 @@ function Axis<O extends string>({
       <Text variant="label" className="text-muted-foreground">
         {label}
       </Text>
-      <View className="border-border flex-row self-start rounded-full border p-0.5">
+      <View className="flex-row self-start rounded-full border border-border p-0.5">
         {options.map((option) => (
           <Button
             key={option}
@@ -207,7 +207,7 @@ function Feelings({
           onPick={(next) => onQuadrant({ feelingEnergy: next })}
         />
       </View>
-      <View className="border-border gap-2 border-t pt-3">
+      <View className="gap-2 border-t border-border pt-3">
         {quadrant.length === 0 && (
           <Text variant="muted">
             Pick pleasant or unpleasant, and high or low, to see feelings.
@@ -288,18 +288,7 @@ function TimeEditor({ draft, set }: EditorProps) {
 }
 
 function ZoneEditor({ draft, set }: EditorProps) {
-  return (
-    <View className="flex-row flex-wrap gap-2">
-      {LEVELS.map((l) => (
-        <Chip
-          key={l.score}
-          label={`${l.zone}, ${l.half} half`}
-          on={draft.score === l.score}
-          onPress={() => set({ score: l.score })}
-        />
-      ))}
-    </View>
-  );
+  return <ZonePlates picked={draft.score} marked={undefined} onPick={(score) => set({ score })} />;
 }
 
 // A place with one fitting activity, such as the Gym, fills an empty "What were you doing?" with it.

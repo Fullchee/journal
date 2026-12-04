@@ -30,7 +30,7 @@ export interface HabitWeekProps {
   onOpenDay: (date: string) => void;
 }
 
-const CELL = "h-11 w-full items-center justify-center rounded-md border";
+const CELL = "h-12 w-full items-center justify-center rounded-button border";
 
 // Done fills leaf green and lightens when pressed; any other tappable cell is an outline that takes the pressed tint.
 const cellFill = (done: boolean) =>

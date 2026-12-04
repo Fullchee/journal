@@ -70,7 +70,7 @@ export function BottomSheet({
         >
           <View
             testID="sheet-panel"
-            className="border-input bg-card rounded-t-lg border pb-safe sm:rounded-lg"
+            className="rounded-t-sm border border-input bg-card pb-safe sm:rounded-sm"
           >
             <View
               testID="sheet-handle"
@@ -78,7 +78,7 @@ export function BottomSheet({
               className="items-center pt-3 pb-1 sm:hidden"
               {...drag.panHandlers}
             >
-              <View className="bg-input h-1 w-8 rounded-full" />
+              <View className="h-1 w-8 rounded-full bg-input" />
             </View>
             <View className="gap-3 p-4 pt-2 sm:pt-4">{children}</View>
           </View>

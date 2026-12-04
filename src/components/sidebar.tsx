@@ -49,7 +49,7 @@ function PageLinks({ onNavigate }: { onNavigate: () => void }) {
   return (
     <ScrollView
       testID="sidebar"
-      className="bg-background flex-1"
+      className="flex-1 bg-background"
       contentContainerClassName="pt-safe pb-safe gap-1 p-2"
     >
       <Pressable
@@ -77,7 +77,7 @@ function PageLinks({ onNavigate }: { onNavigate: () => void }) {
               router.navigate(href);
             }}
             className={cn(
-              "min-h-12 flex-row items-center gap-3 rounded-md px-3 active:bg-accent web:hover:bg-accent",
+              "min-h-12 flex-row items-center gap-3 rounded-button px-3 active:bg-accent web:hover:bg-accent",
               selected && "bg-accent",
             )}
           >
@@ -104,7 +104,7 @@ export function SidebarButton() {
       role="button"
       aria-label="Open sidebar"
       onPress={() => setOpen(true)}
-      className="active:bg-accent web:hover:bg-accent size-12 items-center justify-center rounded-md"
+      className="size-12 items-center justify-center rounded-button active:bg-accent web:hover:bg-accent"
     >
       <Icon as={Menu} />
     </Pressable>
@@ -123,7 +123,7 @@ export function SidebarLayout({ children }: { children: ReactNode }) {
   if (isWide)
     return (
       <View className="flex-1 flex-row">
-        <View className="border-border w-56 border-r">
+        <View className="w-56 border-r border-border">
           <PageLinks onNavigate={noop} />
         </View>
         <View className="flex-1">{children}</View>

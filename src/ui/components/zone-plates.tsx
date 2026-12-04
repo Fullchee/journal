@@ -140,45 +140,48 @@ export function ZonePlates({ picked, marked, onPick }: ZonePlatesProps) {
         >
           {pair.map((plate) => (
             <View key={plate.zone} className="flex-1 items-center gap-2">
-              <View
-                className={cn(
-                  "border-border w-full overflow-hidden rounded-t-full border",
-                  marked === plate.zone && "border-primary border-2",
-                )}
-              >
-                {plate.halves.map((l) => {
-                  const on = picked === l.score;
+              {/* The offset frame: a hairline 3px outside the plate's own engraved edge. */}
+              <View className="w-full rounded-t-full border border-border p-0.5">
+                <View
+                  className={cn(
+                    "border-input w-full overflow-hidden rounded-t-full border",
+                    marked === plate.zone && "border-primary border-2",
+                  )}
+                >
+                  {plate.halves.map((l) => {
+                    const on = picked === l.score;
 
-                  return (
-                    <Pressable
-                      key={l.score}
-                      role="button"
-                      aria-label={`${l.zone}, ${l.half} half`}
-                      aria-pressed={on}
-                      onPress={() => onPick(l.score)}
-                      className={cn(
-                        "items-center justify-end gap-0.5 px-1 py-2",
-                        l.half === "upper" ? "min-h-28 pt-4" : "border-border min-h-12 border-t",
-                        on ? "bg-primary" : "bg-card active:bg-accent",
-                      )}
-                    >
-                      {l.half === "upper" && (
-                        <ZoneEngraving zone={l.zone} color={String(on ? onPrimary : ink)} />
-                      )}
-                      <Text
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        maxFontSizeMultiplier={GRID_FONT_SCALE}
+                    return (
+                      <Pressable
+                        key={l.score}
+                        role="button"
+                        aria-label={`${l.zone}, ${l.half} half`}
+                        aria-pressed={on}
+                        onPress={() => onPick(l.score)}
                         className={cn(
-                          "font-label text-zone",
-                          on ? "text-primary-foreground" : "text-muted-foreground",
+                          "items-center justify-end gap-0.5 px-1 py-2",
+                          l.half === "upper" ? "min-h-28 pt-4" : "border-border min-h-12 border-t",
+                          on ? "bg-primary" : "bg-card active:bg-accent",
                         )}
                       >
-                        {l.half}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+                        {l.half === "upper" && (
+                          <ZoneEngraving zone={l.zone} color={String(on ? onPrimary : ink)} />
+                        )}
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          maxFontSizeMultiplier={GRID_FONT_SCALE}
+                          className={cn(
+                            "font-label text-zone",
+                            on ? "text-primary-foreground" : "text-muted-foreground",
+                          )}
+                        >
+                          {l.half}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
               <Text className="font-label-bold">{plate.zone}</Text>
             </View>

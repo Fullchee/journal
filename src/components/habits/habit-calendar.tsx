@@ -52,12 +52,12 @@ const CELL_CLASS: Record<CalendarState, string> = {
   empty: "border-border",
 };
 
-const DOT = <View className="bg-border size-1.5 rounded-full" />;
+const DOT = <View className="size-1.5 rounded-full bg-border" />;
 
 const MARKS: Partial<Record<CalendarState, ReactNode>> = {
-  done: <Icon as={Check} className="text-primary-foreground size-4" />,
-  missed: <Icon as={X} className="text-muted-foreground size-4" />,
-  skipped: <View className="bg-muted-foreground h-0.5 w-3 rounded-full" />,
+  done: <Icon as={Check} className="size-4 text-primary-foreground" />,
+  missed: <Icon as={X} className="size-4 text-muted-foreground" />,
+  skipped: <View className="h-0.5 w-3 rounded-full bg-muted-foreground" />,
   rest: DOT,
   "off-season": DOT,
   "not-due": <Text className="text-muted-foreground">–</Text>,
@@ -101,7 +101,7 @@ function DayCell({ habit, day, onPress, onShowSkip }: CellProps) {
   const label = `${longLabel(date)}: ${STATE_LABELS[state]}`;
 
   const className = cn(
-    "h-11 flex-1 items-center justify-center rounded-md border",
+    "h-12 flex-1 items-center justify-center rounded-button border",
     CELL_CLASS[state],
   );
 
@@ -188,7 +188,7 @@ export function HabitCalendar({ habit, records, today, onPressDay }: HabitCalend
       </View>
       <View className="flex-row gap-1" aria-hidden>
         {WEEKDAYS.map((weekday) => (
-          <Text key={weekday} className="text-muted-foreground flex-1 text-center text-xs">
+          <Text key={weekday} className="flex-1 text-center text-xs text-muted-foreground">
             {weekday}
           </Text>
         ))}

@@ -142,7 +142,7 @@ export default function CheckInsScreen() {
         }}
         onEnd={setEnd}
       />
-      <View className="border-border bg-card rounded-md border p-4">
+      <View className="rounded-sm border border-border bg-card p-4">
         <CheckInChart data={chart} empty={noCheckIns("No Check-ins or sleep")} onSelect={select} />
       </View>
       <SignalSummaries range={range} end={end} chart={chart} inRange={inRange} />
@@ -172,13 +172,13 @@ export default function CheckInsScreen() {
     <>
       <Tabs.Screen options={{ headerRight: SessionBriefLink }} />
       {isWide ? (
-        <View className="bg-background flex-1 flex-row">
+        <View className="flex-1 flex-row bg-background">
           <ScrollView className="flex-1" contentContainerClassName="gap-6 p-4">
             {overview}
           </ScrollView>
           <ScrollView
             ref={scrollRef}
-            className="border-border flex-1 border-l"
+            className="flex-1 border-l border-border"
             contentContainerClassName="p-4"
           >
             {list}
@@ -187,7 +187,7 @@ export default function CheckInsScreen() {
       ) : (
         <ScrollView
           ref={scrollRef}
-          className="bg-background flex-1"
+          className="flex-1 bg-background"
           contentContainerClassName="w-full max-w-2xl gap-6 self-center p-4"
         >
           {overview}

@@ -11,7 +11,7 @@ import { useIsOnline } from "@/lib/data/data-provider";
 import { OFFLINE_EDIT, saveErrorMessage } from "@/lib/notes";
 
 export const INPUT_CLASS =
-  "rounded-md border border-input bg-background px-3 py-2 font-sans text-base text-foreground";
+  "rounded-button border border-input bg-background px-3 py-2 font-sans text-base text-foreground";
 
 // Notes link to each other by path (a Health plan line to its Health record); those stay in the app.
 const openLink = (url: string) =>

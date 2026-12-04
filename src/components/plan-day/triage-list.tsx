@@ -41,7 +41,7 @@ export function TriageList({ tasks, proposals, choices, onChoose }: TriageListPr
             <View
               role="radiogroup"
               aria-label={`Disposition for ${plainTaskName(task.content)}`}
-              className="border-border mt-1 flex-row self-start overflow-hidden rounded-md border"
+              className="mt-1 flex-row self-start overflow-hidden rounded-button border border-border"
             >
               {OPTIONS.map(({ value, label }) => {
                 const selected = choices[task.id] === value;

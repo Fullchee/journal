@@ -342,7 +342,7 @@ function Tooltip({ checkIn, left, top }: { checkIn: CheckIn; left: number; top: 
     <View
       testID="check-in-chart-tooltip"
       pointerEvents="none"
-      className="bg-popover border-border absolute gap-0.5 rounded-md border p-2"
+      className="absolute gap-0.5 rounded-sm border border-border bg-popover p-2"
       // oxlint-disable-next-line shadcn/no-inline-styles -- the tooltip follows the pressed point
       style={{ left, top, width: TOOLTIP_WIDTH }}
     >

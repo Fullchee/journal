@@ -21,7 +21,7 @@ import {
   type Reschedule,
   causeLine,
 } from "@/core";
-import { Button, Icon, Text } from "@/ui";
+import { Button, DoubleRule, Icon, Text } from "@/ui";
 import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import Archive from "lucide-react-native/icons/archive";
 import ArchiveRestore from "lucide-react-native/icons/archive-restore";
@@ -74,7 +74,8 @@ function RescheduleRow({ from, to, cause, note }: Reschedule) {
 
 function RescheduleHistory({ reschedules }: { reschedules: Reschedule[] }) {
   return (
-    <View className="border-border gap-2 border-t pt-4">
+    <View className="gap-2">
+      <DoubleRule className="mb-3" />
       <Text aria-level={2} variant="headline">
         Reschedules
       </Text>
@@ -289,7 +290,7 @@ function EditorFooter({
   onSave: () => void;
 }) {
   return (
-    <View className="border-border gap-2 border-t p-4">
+    <View className="gap-2 border-t border-border p-4">
       {problem !== null && <Text variant="muted">{DRAFT_PROBLEMS[problem]}</Text>}
       {saveFailure && <Text className="text-destructive">{saveError(saveFailure)}</Text>}
       {isDeleteFailed && <Text className="text-destructive">{"Couldn't delete. Try again."}</Text>}
@@ -324,7 +325,7 @@ function SavedHabitActions({
   return (
     <>
       {oneOff && <RescheduleHistory reschedules={reschedules} />}
-      <View className="border-border mt-4 flex-row flex-wrap gap-2 border-t pt-4">
+      <View className="mt-4 flex-row flex-wrap gap-2 border-t border-border pt-4">
         {!oneOff && (
           <Button variant="outline" className="flex-1" onPress={onToggleActive}>
             <Icon as={draft.active ? Archive : ArchiveRestore} />
@@ -366,7 +367,7 @@ function HistorySummaryLink({ habit }: { habit: Habit }) {
       <Pressable
         role="link"
         aria-label={`History of ${habit.name}`}
-        className="border-border rounded-md border p-3"
+        className="rounded-sm border border-border p-3"
         onPress={openHistory}
       >
         <HistorySummary history={history} />

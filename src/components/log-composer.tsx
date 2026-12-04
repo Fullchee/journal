@@ -110,7 +110,7 @@ export function LogComposer({ autoFocus, replace = false }: LogComposerProps) {
           }}
           placeholderTextColorClassName="accent-muted-foreground/70"
           // field-sizing lets the web textarea grow when large text wraps the placeholder.
-          className="border-input bg-card text-foreground placeholder:text-muted-foreground/70 max-h-32 min-h-12 flex-1 rounded-md border px-3 py-3 font-sans text-base web:field-sizing-content"
+          className="max-h-32 min-h-12 flex-1 rounded-button border border-input bg-card px-3 py-3 font-sans text-base text-foreground placeholder:text-muted-foreground/70 web:field-sizing-content"
         />
         {/* Matches the input's one-line height so the button stays centred beside it. */}
         <Button
@@ -124,7 +124,7 @@ export function LogComposer({ autoFocus, replace = false }: LogComposerProps) {
         </Button>
       </View>
       {unclear !== "" && (
-        <Text aria-live="polite" className="text-destructive self-center text-sm">
+        <Text aria-live="polite" className="self-center text-sm text-destructive">
           {unclear}
         </Text>
       )}

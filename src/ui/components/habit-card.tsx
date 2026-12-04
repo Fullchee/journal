@@ -79,7 +79,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   if (value === "") return null;
 
   return (
-    <View className="border-border flex-row gap-3 border-b py-2">
+    <View className="flex-row gap-3 border-b border-border py-2">
       <Text variant="muted" className="w-24">
         {label}
       </Text>
@@ -93,8 +93,8 @@ function StreakLine({ name, streak }: { name: string; streak: Streak }) {
 
   return (
     <View>
-      <Text className="text-muted-foreground text-sm">{`${streakLabel(streak)} · ${freezesLabel(streak)}`}</Text>
-      {note !== null && <Text className="text-muted-foreground text-sm">{note}</Text>}
+      <Text className="text-sm text-muted-foreground">{`${streakLabel(streak)} · ${freezesLabel(streak)}`}</Text>
+      {note !== null && <Text className="text-sm text-muted-foreground">{note}</Text>}
     </View>
   );
 }
@@ -105,10 +105,10 @@ function StrengthBar({ strength }: { strength: number }) {
 
   return (
     <View className="gap-1">
-      <Text className="text-muted-foreground text-sm">{label}</Text>
-      <View aria-label={label} className="bg-muted h-1 overflow-hidden rounded-full">
+      <Text className="text-sm text-muted-foreground">{label}</Text>
+      <View aria-label={label} className="h-1 overflow-hidden rounded-full bg-muted">
         {/* oxlint-disable-next-line shadcn/no-inline-styles -- the fill width is the Habit's strength */}
-        <View className="bg-foreground h-1" style={{ width: `${strength * 100}%` }} />
+        <View className="h-1 bg-foreground" style={{ width: `${strength * 100}%` }} />
       </View>
     </View>
   );
@@ -184,7 +184,7 @@ function ManageRow({
           </Button>
         )}
       </View>
-      {saveFailed && <Text className="text-destructive text-sm">Couldn't save. Try again.</Text>}
+      {saveFailed && <Text className="text-sm text-destructive">Couldn't save. Try again.</Text>}
     </View>
   );
 }
@@ -219,7 +219,7 @@ function HabitRow({ habit, stage, row, expanded, streak, onToggle, onOpen }: Hab
       <Pressable
         role="button"
         aria-label={habitRowLabel(habit.name, stage, row, streak)}
-        className="active:bg-accent flex-1 rounded-md"
+        className="flex-1 rounded-button active:bg-accent"
         onPress={onOpen}
       >
         <Text className="font-sans-medium text-lg">{row.name}</Text>
@@ -244,7 +244,7 @@ function HabitRow({ habit, stage, row, expanded, streak, onToggle, onOpen }: Hab
         role="button"
         aria-label={`Details of ${habit.name}`}
         aria-expanded={expanded}
-        className="active:bg-accent size-12 items-center justify-center rounded-md"
+        className="size-12 items-center justify-center rounded-button active:bg-accent"
         onPress={onToggle}
       >
         <Icon as={expanded ? ChevronUp : ChevronDown} className="text-muted-foreground" />
@@ -349,7 +349,7 @@ export function HabitCard({
   const day = days.on(today);
 
   return (
-    <View className="bg-card border-border gap-3 rounded-lg border p-4">
+    <View className="gap-3 rounded-sm border border-border bg-card p-4">
       <HabitRow
         habit={habit}
         stage={stage}
