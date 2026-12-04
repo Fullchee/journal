@@ -1,3 +1,5 @@
+Playbook: `~/personal-projects/home/docs/playbooks/expo-react-native.md`. Add lessons that apply to every project of this type there, not here.
+
 A journal app: one Expo app with its Cloudflare Worker, in a single package.
 
 Targets Android and web only. iOS is out of scope: skip iOS config, builds, testing and docs.
@@ -66,8 +68,6 @@ For a sideload APK, `bun run android:apk` beats EAS. It needs `ccache` and runs 
 ## Agent workflow
 
 Land every change through a draft PR: a GitHub ruleset rejects direct pushes to `main`, for the owner too. Push the branch, then run `gh pr create --draft` with a conventional-commit title (the squash commit takes it) and `Closes #N` in the body. Never enable auto-merge or merge your own PR. An AI review (`/review-pr`) runs `gh pr ready` when no `High` finding is left; the owner squash-merges ready PRs. The flow and its review automation: `docs/agents/pr-workflow.md`.
-
-Run every `gh` write in this repo as `GH_TOKEN=$(gh auth token --user Fullchee) gh …`: the active `gh` account is the work one.
 
 After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking; each opens one draft PR. Merge shared setup's PR first and name one owner per shared file in each brief.
 
