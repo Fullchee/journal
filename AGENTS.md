@@ -13,7 +13,7 @@ One `package.json` at the root; run every command from there. `PRODUCT.md` and `
 - **`src/core`**: pure logic the app and the Worker share, imported as `@/core`. Oxlint blocks React, Expo and app imports there; fallow's zones block imports from `src/ui` and the app.
 - **`worker`**: the Cloudflare Worker (API and web host). **`modules/journal-android`**: Android-only native module and widgets.
 
-`bun run check` runs lint, typecheck, test and fallow in CI's order and prints only a failed step's output.
+`bun run check` runs lint and typecheck beside test, then fallow, and prints only a failed step's output. `scripts/check.config.ts` lists the steps.
 
 The repo is public; personal details live only in D1. Write docs, tests and seed rows with invented examples. The private `journal-native-archive` repo keeps the old history, issues and D1 backups.
 
