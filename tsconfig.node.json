@@ -8,6 +8,7 @@
     "moduleResolution": "NodeNext",
     "erasableSyntaxOnly": true,
     "noEmit": true,
+    "tsBuildInfoFile": ".cache/tsc/node.tsbuildinfo",
     "skipLibCheck": true,
     "types": ["node"]
   },

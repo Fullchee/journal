@@ -9,6 +9,7 @@ const config: Config = {
   // forceNodeFilesystemAPI skips Jest's `find` crawl of node_modules, slow under Sophos.
   haste: { forceNodeFilesystemAPI: true },
   maxWorkers: "50%",
+  cacheDirectory: "<rootDir>/../.cache/jest/worker",
   coverageReporters: ["json"],
   coverageDirectory: "<rootDir>/../coverage/worker",
   collectCoverageFrom: ["<rootDir>/**/*.ts", "!<rootDir>/test/**", "!<rootDir>/**/*.d.ts"],
