@@ -135,6 +135,8 @@ describe("phone layout", () => {
     const sidebar = within(screen.getByTestId("sidebar"));
 
     expect(sidebar.getByRole("link", { name: "Check-in" })).toBeSelected();
+    expect(sidebar.getByRole("link", { name: "Check-in" })).toHaveProp("aria-current", "page");
+    expect(sidebar.getByRole("link", { name: "Habits" })).not.toHaveProp("aria-current");
     expect(sidebar.getAllByRole("link")).toHaveLength(10);
 
     await userEvent.press(sidebar.getByRole("link", { name: "Habits" }));

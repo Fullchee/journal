@@ -11,6 +11,8 @@ interface ChoiceChipsProps<T> {
   options: readonly Choice<T>[];
   isSelected: (id: T) => boolean;
   onPick: (id: T) => void;
+  /** Lets the owner pick several options instead of one. */
+  multiple?: boolean;
 }
 
 export function ChoiceChips<T extends string | number>({
@@ -18,6 +20,7 @@ export function ChoiceChips<T extends string | number>({
   options,
   isSelected,
   onPick,
+  multiple = false,
 }: ChoiceChipsProps<T>) {
   const chips = options.map((option) => {
     const selected = isSelected(option.id);
@@ -25,8 +28,8 @@ export function ChoiceChips<T extends string | number>({
     return (
       <Pressable
         key={option.id}
-        role="button"
-        aria-selected={selected}
+        role={multiple ? "checkbox" : "radio"}
+        aria-checked={selected}
         className={cn(
           "min-h-12 justify-center rounded-button border px-3.5",
           selected ? "border-primary bg-primary" : "border-input bg-background active:bg-accent",
@@ -39,7 +42,7 @@ export function ChoiceChips<T extends string | number>({
   });
 
   return (
-    <View className="gap-1" role="group" aria-label={label}>
+    <View className="gap-1" role={multiple ? "group" : "radiogroup"} aria-label={label}>
       <Text variant="muted">{label}</Text>
       <View className="flex-row flex-wrap gap-2">{chips}</View>
     </View>

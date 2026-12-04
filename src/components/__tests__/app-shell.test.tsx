@@ -167,7 +167,9 @@ describe("TwoPane", () => {
     await render(notes(null));
 
     expect(row("Parts")).toBeSelected();
+    expect(row("Parts")).toHaveProp("aria-current", "page");
     expect(row("Health plan")).not.toBeSelected();
+    expect(row("Health plan")).not.toHaveProp("aria-current");
   });
 
   it("marks the default detail's row while it stands in for an empty pane", async () => {

@@ -50,7 +50,7 @@ describe("HabitFilterBar", () => {
     const onChange = jest.fn();
 
     await render(<HabitFilterBar filters={filters} onChange={onChange} isWide={isWide} />);
-    await userEvent.press(screen.getByRole("button", { name: "Good" }));
+    await userEvent.press(screen.getByRole("radio", { name: "Good" }));
 
     expect(onChange).toHaveBeenCalledWith({ kind: "good" });
   });

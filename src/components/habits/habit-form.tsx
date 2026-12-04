@@ -247,6 +247,7 @@ function Places({ draft, update }: SectionProps) {
     <>
       <ChoiceChips
         label="Places"
+        multiple
         options={options}
         isSelected={(id) => (id === OTHER_PLACE ? isTyping : isOn(id))}
         onPick={(id) => (id === OTHER_PLACE ? setIsTyping(!isTyping) : toggle(id))}
@@ -528,6 +529,7 @@ function Target({ draft, update }: SectionProps) {
       {target.type === "days" && (
         <ChoiceChips
           label="Weekdays"
+          multiple
           options={DAY_CHOICES}
           isSelected={(day) => target.days.includes(day)}
           onPick={(day) => update({ target: { ...target, days: toggleDay(target.days, day) } })}
@@ -564,6 +566,7 @@ function Goals({ draft, update, goals }: SectionProps & { goals: Goal[] }) {
   return (
     <ChoiceChips
       label="Goals this habit serves"
+      multiple
       options={goals.map((goal) => ({
         id: goal.id,
         label: goal.state === "retired" ? `${goal.title} (retired)` : goal.title,
