@@ -59,8 +59,9 @@ jobs:
       # Reads the coverage the test step writes for real CRAP scores.
       - run: bun run fallow
         if: ${{ !cancelled() }}
+      # A key is saved once, so a failed run must not save a half-filled cache for that bun.lock.
       - name: Save tool caches
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.tool-cache.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.tool-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0
         with:
           path: .cache

@@ -43,6 +43,8 @@ example
 
 # tsc, Jest and Stylelint caches; CI caches this folder
 /.cache/
+# Left in older checkouts by tsc before it wrote to .cache/
+*.tsbuildinfo
 
 # Per-machine mise config, e.g. a personal EXPO_TOKEN
 mise.local.toml
