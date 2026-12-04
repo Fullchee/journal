@@ -61,7 +61,7 @@ Steps only the owner can do (Cloudflare Access, tokens, secrets, Google Calendar
 | `bun run coverage:gaps` | List each coverage gap after `bun run test`                              | When coverage fails    |
 | `bun run format`        | Format everything with oxfmt                                             | Before committing      |
 
-The pre-push hook runs Oxlint and Stylelint on the pushed files.
+The pre-commit hook runs Oxlint on the staged files; the pre-push hook runs Stylelint on the pushed files.
 
 ## Deploy
 

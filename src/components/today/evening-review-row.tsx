@@ -6,7 +6,7 @@ import { NavRow } from "@/components/nav-row";
 const EVENING_MINUTE = 17 * 60;
 
 /** Today's way into the Evening review, shown only in the evening. */
-// eslint-disable-next-line eslint-react/purity -- whether it is evening yet reads the clock on each render
+// eslint-disable-next-line eslint-react/purity, react/no-object-type-as-default-prop -- whether it is evening yet reads the clock on each render
 export function EveningReviewRow({ now = new Date() }: { now?: Date }) {
   if (minuteOfDay(now) < EVENING_MINUTE) return null;
 

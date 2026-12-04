@@ -157,6 +157,15 @@ test("every new worktree runs setup-worktree.sh from post-checkout", () => {
   );
 });
 
+// .oxlintrc.json's suspicious and perf categories warn, and only --deny-warnings makes a warning fail.
+test("every Oxlint run denies warnings", () => {
+  const preCommit = readFileSync("lefthook.yml", "utf8").split(/^pre-push:$/m, 1)[0] ?? "";
+  const lint = readJson("package.json", PackageJson).scripts?.["lint"] ?? "";
+
+  assert.match(preCommit, /run: bunx oxlint --deny-warnings /, "lefthook pre-commit");
+  assert.match(lint, /&& oxlint --deny-warnings &&/, "package.json lint");
+});
+
 // CI caches only `.cache/`, so a tool cache written elsewhere is lost on every run.
 test("every tool cache lives under .cache/", async () => {
   const cacheRoot = path.resolve(".cache");
