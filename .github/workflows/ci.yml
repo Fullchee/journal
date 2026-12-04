@@ -37,15 +37,13 @@ jobs:
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('mise.lock', 'bun.lock') }}
-      # Each run saves a fresh copy; the prefix restores the newest one.
-      - uses: actions/cache@v6.1.0
+      # Jest never prunes its cache, so only main saves it, once per bun.lock; branches only restore.
+      - name: Restore tool caches
+        id: tool-cache
+        uses: actions/cache/restore@v6.1.0
         with:
-          path: |
-            *.tsbuildinfo
-            worker/tsconfig.tsbuildinfo
-            /tmp/jest_*
-          key: checks-${{ runner.os }}-${{ github.sha }}
-          restore-keys: checks-${{ runner.os }}-
+          path: .cache
+          key: tool-cache-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - if: steps.node-modules.outputs.cache-hit != 'true'
         run: bun install --frozen-lockfile
       # The postinstall writes the gitignored typed routes; a cache hit skips the install that runs it.
@@ -61,6 +59,13 @@ jobs:
       # Reads the coverage the test step writes for real CRAP scores.
       - run: bun run fallow
         if: ${{ !cancelled() }}
+      # A key is saved once, so a failed run must not save a half-filled cache for that bun.lock.
+      - name: Save tool caches
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.tool-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: .cache
+          key: ${{ steps.tool-cache.outputs.cache-primary-key }}
 
   # Ships the web app and the Worker, then publishes the JS bundle over the air.
   # One job pays for checkout, Node, bun and the install once per push.

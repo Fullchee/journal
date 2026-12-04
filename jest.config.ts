@@ -46,6 +46,7 @@ const config: Config = {
   haste: { ...expoPreset.haste, forceNodeFilesystemAPI: true },
   // Faster than Jest's default (cores − 1) on a busy laptop; CI's 2-vCPU runner gets 1 worker either way.
   maxWorkers: "50%",
+  cacheDirectory: "<rootDir>/.cache/jest/app",
   testTimeout: 30_000,
   moduleNameMapper: {
     "\\.css$": "<rootDir>/jest/css-stub.ts",

@@ -1,7 +1,9 @@
 // Guards config values a routine command rewrites, so the failure names the reason instead of a far-off symptom.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import * as z from "zod/mini";
 
 const Versions = z.optional(z.record(z.string(), z.string()));
@@ -23,6 +25,13 @@ const AppJson = z.object({ expo: z.object({ web: Web }) });
 
 const readJson = <T>(path: string, schema: z.ZodMiniType<T>): T =>
   schema.parse(JSON.parse(readFileSync(path, "utf8")));
+
+const JestConfig = z.looseObject({
+  rootDir: z.optional(z.string()),
+  cacheDirectory: z.optional(z.string()),
+});
+
+const JestConfigModule = z.object({ default: JestConfig });
 
 const PACKAGES = ["package.json"];
 
@@ -60,6 +69,28 @@ test("web output stays single-page", () => {
     readJson("app.json", AppJson).expo.web.output,
     "single",
     "with server output, hydration keeps the server's default theme colours and phone layout",
+  );
+});
+
+// The owner's global ~/.bunfig.toml and rex-mobile hold packages back 5 days; Renovate must not propose what bun refuses.
+test("bunfig.toml and renovate.json5 share the 5-day package age gate", () => {
+  const bunSeconds = /^minimumReleaseAge = (?<seconds>\d+)$/mu.exec(
+    readFileSync("bunfig.toml", "utf8"),
+  );
+
+  const renovateDays = /minimumReleaseAge: "(?<days>\d+) days"/u.exec(
+    readFileSync("renovate.json5", "utf8"),
+  );
+
+  assert.equal(
+    Number(bunSeconds?.groups?.["seconds"]),
+    5 * 86_400,
+    "set bunfig.toml minimumReleaseAge to 432000",
+  );
+  assert.equal(
+    Number(renovateDays?.groups?.["days"]),
+    5,
+    'set renovate.json5 minimumReleaseAge to "5 days"',
   );
 });
 
@@ -124,4 +155,43 @@ test("every new worktree runs setup-worktree.sh from post-checkout", () => {
     /run: scripts\/setup-worktree\.sh/,
     "Orca and plain git worktree add skip wt's pre-start hook, so a worktree would miss mise.local.toml",
   );
+});
+
+// CI caches only `.cache/`, so a tool cache written elsewhere is lost on every run.
+test("every tool cache lives under .cache/", async () => {
+  const cacheRoot = path.resolve(".cache");
+
+  const assertInCache = (where: string, location: string) => {
+    assert.ok(
+      path.resolve(location).startsWith(`${cacheRoot}${path.sep}`),
+      `${where}: write the cache under .cache/, not ${location}`,
+    );
+  };
+
+  for (const tsconfig of ["tsconfig.json", "worker/tsconfig.json", "tsconfig.node.json"]) {
+    const file = /"tsBuildInfoFile": "(?<file>[^"]+)"/u.exec(readFileSync(tsconfig, "utf8"))
+      ?.groups?.["file"];
+
+    assert.ok(file !== undefined, `${tsconfig}: set compilerOptions.tsBuildInfoFile`);
+    assertInCache(tsconfig, path.join(path.dirname(tsconfig), file));
+  }
+
+  for (const jestConfig of ["jest.config.ts", "jest.core.config.ts", "worker/jest.config.ts"]) {
+    const { default: config } = JestConfigModule.parse(
+      await import(pathToFileURL(path.resolve(jestConfig)).href),
+    );
+
+    const rootDir = path.resolve(path.dirname(jestConfig), config.rootDir ?? ".");
+
+    assert.ok(config.cacheDirectory !== undefined, `${jestConfig}: set cacheDirectory`);
+    assertInCache(
+      jestConfig,
+      config.cacheDirectory.replace("<rootDir>", () => rootDir),
+    );
+  }
+
+  const lintCss = readJson("package.json", PackageJson).scripts?.["lint:css"] ?? "";
+  const stylelintCache = /--cache-location (?<dir>\S+)/u.exec(lintCss)?.groups?.["dir"];
+  assert.ok(stylelintCache !== undefined, "lint:css: pass --cache-location");
+  assertInCache("lint:css", stylelintCache);
 });
