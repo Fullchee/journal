@@ -86,6 +86,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 
 - Design features for zero routine input: a default plus one optional tap, never a weekly entry. The owner rejected a weekly attendance entry (#126, 2026-11-11).
 - Before deciding how a Habit, Check-in or reminder behaves, read `docs/research/habit-tracker-best-practices.md` and cite the finding you follow. If it doesn't cover the question, run `/research` and add the finding there first (#33, 2026-11-22).
+- Write `Refs #N`, not `Closes #N`, when the PR leaves a question in the issue open: the merge would close it, and the question is never asked again (#99, 2026-12-03).
 - On the wayfinder map, decide grilling and prototype tickets yourself and record the reasons; the owner gives feedback by installing the app, not per ticket.
 - Put `Closes #N` in the PR body so the merge closes the issue; the owner opens a new ticket for changes, so skip `ready-for-human` for verification (2026-11-10).
 - The owner is the only user, so telemetry keeps every debugging detail (breadcrumbs, console logs, PII) (#129, 2026-11-11).
