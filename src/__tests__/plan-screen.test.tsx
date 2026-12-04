@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { act, screen, userEvent, within } from "@testing-library/react-native";
 import { planActionTask, type PlanTask } from "@/core";
 
-import PlanScreen from "@/app/plan";
+import PlanScreen from "@/app/(tabs)/plan";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import { BlocksResult, type BusyBody, type PlanBody } from "@/lib/data/plan";
