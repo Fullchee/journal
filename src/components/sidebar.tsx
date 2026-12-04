@@ -69,7 +69,9 @@ function PageLinks({ onNavigate }: { onNavigate: () => void }) {
           <Pressable
             key={href}
             role="link"
-            aria-selected={selected}
+            aria-current={selected ? "page" : undefined}
+            // Android has no aria-current, so TalkBack reads the open page as selected.
+            accessibilityState={{ selected }}
             onPress={() => {
               onNavigate();
               router.navigate(href);

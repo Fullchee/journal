@@ -26,7 +26,9 @@ export function NavRow({ href, label, detail = "", className }: NavRowProps) {
     <Link href={href} replace={inList} asChild>
       <Pressable
         role="link"
-        aria-selected={selected}
+        aria-current={selected ? "page" : undefined}
+        // Android has no aria-current, so TalkBack reads the open page as selected.
+        accessibilityState={{ selected }}
         className={cn(
           "min-h-12 flex-row items-center gap-3 border-b border-border py-3 active:bg-accent",
           Platform.select({ web: "hover:bg-accent" }),
