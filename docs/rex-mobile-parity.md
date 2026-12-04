@@ -71,7 +71,7 @@ Each row has a reason. Move a row here from "To align" when you decide it stays.
 
 ## To align
 
-Pick a direction for each row, then port it or move it to "Differences that stay". **→ rex** means rex-mobile should copy journal-native; **→ journal** means journal-native should copy rex-mobile.
+Pick a direction for each row, then port it or move it to "Differences that stay". **→ rex** means rex-mobile should copy journal-native; **→ journal** means journal-native should copy rex-mobile; **Both** means each repo changes to a new shared setup.
 
 ### Hooks
 
