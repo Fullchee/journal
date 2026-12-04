@@ -295,7 +295,7 @@ describe("log box", () => {
     await openLogForm([{ habit: "walk", start_time: "00:00", minutes: 20 }], "walked 20 min at 7");
 
     expect(await screen.findByLabelText("Started at: 12:00 AM")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Walk" })).toBeSelected();
+    expect(screen.getByRole("radio", { name: "Walk" })).toBeChecked();
 
     await userEvent.paste(screen.getByLabelText("Minutes"), "25");
     await userEvent.press(screen.getByRole("button", { name: "Save" }));
@@ -347,7 +347,7 @@ describe("log box", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Old habit" })).not.toBeOnTheScreen();
 
-    await userEvent.press(screen.getByRole("button", { name: "Water" }));
+    await userEvent.press(screen.getByRole("radio", { name: "Water" }));
     expect(screen.getByLabelText("How many times")).toHaveDisplayValue("3");
     await userEvent.press(screen.getByRole("button", { name: "Save" }));
 
@@ -526,7 +526,7 @@ describe("log box", () => {
     expect(await screen.findByLabelText("Minutes")).toHaveDisplayValue("20");
     expect(screen).toHavePathname("/log-entry");
     expect(posts.map(({ path }) => path)).toContain("/api/habits");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Stretch" })).toBeSelected());
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Stretch" })).toBeChecked());
 
     await userEvent.press(screen.getByRole("button", { name: "Save" }));
 
@@ -544,7 +544,7 @@ describe("log box", () => {
     await openMore();
 
     expect(await screen.findByDisplayValue("Hold each stretch for 30 seconds")).toBeOnTheScreen();
-    expect(screen.getByRole("button", { name: "Something I did" })).toBeSelected();
+    expect(screen.getByRole("radio", { name: "Something I did" })).toBeChecked();
     expect(screen.queryByText("Filling in details…")).not.toBeOnTheScreen();
     expect(posts.find(({ path }) => path === "/api/habits/draft")?.body).toEqual({
       name: "Stretch",
@@ -573,7 +573,7 @@ describe("log box", () => {
     gate.resolve(undefined);
 
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Something I did" })).toBeSelected(),
+      expect(screen.getByRole("radio", { name: "Something I did" })).toBeChecked(),
     );
     expect(screen.getByLabelText("Description")).toHaveDisplayValue("Ten minutes on the mat");
   });
@@ -657,7 +657,7 @@ describe("log entry form", () => {
 
     await userEvent.press(screen.getAllByLabelText(`Day: ${TODAY}`)[0]!);
     await userEvent.press(screen.getByLabelText("Started at: 12:00 AM"));
-    await userEvent.press(screen.getAllByRole("button", { name: "Water" })[1]!);
+    await userEvent.press(screen.getAllByRole("radio", { name: "Water" })[1]!);
     await userEvent.paste(screen.getByLabelText("How many times"), "4");
     await userEvent.press(screen.getByRole("button", { name: "Save" }));
 

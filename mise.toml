@@ -1,6 +1,6 @@
 # The one place tool versions live: Macs and CI both install from here.
 # After changing a version, run `mise lock --platform linux-x64,macos-arm64`; CI installs with --locked.
-# Bun's version is also in package.json `packageManager`; scripts/repo-config.test.ts keeps them equal.
+# package.json has no `engines` or `packageManager`: Node and Bun live only here (scripts/repo-config.test.ts).
 # Secrets and per-machine paths stay in the untracked mise.local.toml.
 # Older mise skips mise.lock's checksums under --locked.
 min_version = "2026.11.0"

@@ -35,7 +35,7 @@ An **update** is one dashboard checkbox line, a single package or a Renovate gro
 
 3. For each update, one at a time from a clean tree:
    1. Apply it. Write the new version in `package.json` in the form the old one used (keep `^`, `~` or an exact pin), then `bun install`. For an Expo or React Native package (the Expo SDK list in `renovate.json5`), run `bunx expo install <pkg>` instead, so the SDK picks the version.
-      For a tool in `mise.toml`, write the new version there, then run `mise lock --platform linux-x64,macos-arm64` and `mise install`. The `bun` group also sets `packageManager` in `package.json`.
+      For a tool in `mise.toml`, write the new version there, then run `mise lock --platform linux-x64,macos-arm64` and `mise install`.
    2. `bun install` refuses a version younger than `minimumReleaseAge` (`bunfig.toml`): that update is red, reason "too new". Never lower the setting.
    3. Run `bun run check`. Read the whole output of a failed step.
    4. **Green**: commit only the files the update changed (`package.json`, `bun.lock`, `mise.toml`, `mise.lock`), with Renovate's line as the subject: `git commit -m "chore(deps): update oxc tooling (oxfmt, oxlint)" -- package.json bun.lock`.

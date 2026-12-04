@@ -95,7 +95,7 @@ describe("HabitForm under More", () => {
       "A feeling",
       "Being with people",
     ])
-      expect(cues.getByRole("button", { name: label })).toBeOnTheScreen();
+      expect(cues.getByRole("radio", { name: label })).toBeOnTheScreen();
     expect(screen.queryByLabelText("Comes after habit")).not.toBeOnTheScreen();
     expect(screen.getByText("Pick what it comes after to see it as a sentence.")).toBeOnTheScreen();
   });
@@ -103,7 +103,7 @@ describe("HabitForm under More", () => {
   it("picks Another habit without touching the Habit it comes after", async () => {
     const update = await show(habit());
 
-    await userEvent.press(screen.getByRole("button", { name: "Another habit" }));
+    await userEvent.press(screen.getByRole("radio", { name: "Another habit" }));
 
     expect(update).toHaveBeenCalledWith({ cueType: "stacked" });
   });
@@ -113,7 +113,7 @@ describe("HabitForm under More", () => {
       habits: [habit({ id: "teeth", name: "Brush teeth" })],
     });
 
-    await userEvent.press(screen.getByRole("button", { name: "A feeling" }));
+    await userEvent.press(screen.getByRole("radio", { name: "A feeling" }));
 
     expect(update).toHaveBeenCalledWith({ cueType: "emotion", stackedAfter: null });
   });
@@ -124,7 +124,7 @@ describe("HabitForm under More", () => {
     });
 
     await userEvent.press(
-      within(screen.getByLabelText("Comes after habit")).getByRole("button", {
+      within(screen.getByLabelText("Comes after habit")).getByRole("radio", {
         name: "Brush teeth",
       }),
     );
@@ -138,7 +138,7 @@ describe("HabitForm under More", () => {
     });
 
     await userEvent.press(
-      within(screen.getByLabelText("Comes after habit")).getByRole("button", { name: "None" }),
+      within(screen.getByLabelText("Comes after habit")).getByRole("radio", { name: "None" }),
     );
 
     expect(update).toHaveBeenCalledWith({ stackedAfter: null });
@@ -191,7 +191,7 @@ describe("HabitForm under More", () => {
     const update = await show(habit({ target: { type: "monthly", count: 20, days: [] } }));
 
     await userEvent.press(
-      within(screen.getByLabelText("Frequency")).getByRole("button", { name: "N× a week" }),
+      within(screen.getByLabelText("Frequency")).getByRole("radio", { name: "N× a week" }),
     );
 
     expect(update).toHaveBeenCalledWith({ target: { type: "weekly", count: 7, days: [] } });
@@ -200,7 +200,7 @@ describe("HabitForm under More", () => {
   it("marks a retired Goal", async () => {
     await show(habit(), { goals: [{ id: 1, title: "Rest", state: "retired" }] });
 
-    expect(screen.getByRole("button", { name: "Rest (retired)" })).toBeOnTheScreen();
+    expect(screen.getByRole("checkbox", { name: "Rest (retired)" })).toBeOnTheScreen();
   });
 
   it("tells a plant's owner it notifies only after a missed day", async () => {

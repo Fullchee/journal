@@ -144,7 +144,7 @@ const renderAt = async (url: string) => {
 
 const chip = (group: string, name: string) =>
   // The Habits tab stays mounted under the editor, so the last group with that name is the newest screen's.
-  within(screen.getAllByLabelText(group).at(-1)!).getByRole("button", { name });
+  within(screen.getAllByLabelText(group).at(-1)!).getByRole(/^(radio|checkbox)$/, { name });
 
 const MOVE_HINT = "To move it, use Reschedule on Today.";
 
@@ -352,7 +352,9 @@ describe("Habits tab", () => {
     await userEvent.press(screen.getByRole("button", { name: "New habit" }));
 
     expect(screen).toHavePathname("/habit/new");
-    expect(chip("Kind", "Bad")).toBeSelected();
+    expect(chip("Kind", "Bad")).toBeChecked();
+    expect(chip("Kind", "Bad")).toHaveProp("role", "radio");
+    expect(screen.getAllByLabelText("Kind").at(-1)).toHaveProp("role", "radiogroup");
   });
 
   it("shows a check made offline at once and saves it after reconnecting", async () => {
@@ -635,6 +637,10 @@ describe("Habit editor", () => {
     await userEvent.press(chip("Frequency", "Fixed weekdays"));
     await userEvent.press(chip("Weekdays", "Mon"));
     await userEvent.press(chip("Weekdays", "Wed"));
+    expect(screen.getAllByLabelText("Weekdays").at(-1)).toHaveProp("role", "group");
+    expect(chip("Weekdays", "Mon")).toHaveProp("role", "checkbox");
+    expect(chip("Weekdays", "Mon")).toBeChecked();
+    expect(chip("Weekdays", "Wed")).toBeChecked();
     await userEvent.press(chip("Weekdays", "Mon"));
     await openMore();
     await userEvent.press(chip("Goals this habit serves", "Steady energy"));
@@ -883,7 +889,7 @@ describe("Habit editor", () => {
     await screen.findByLabelText("Name");
     await openMore();
 
-    expect(chip("After what?", "A set time")).toBeSelected();
+    expect(chip("After what?", "A set time")).toBeChecked();
     expect(screen.queryByLabelText("Comes after habit")).not.toBeOnTheScreen();
     expect(screen.getAllByLabelText("Time: 7:45 AM")).toHaveLength(1);
     expect(screen.getByText("At 7:45 AM, I will do “Walk”.")).toBeOnTheScreen();
@@ -904,7 +910,7 @@ describe("Habit editor", () => {
     await openMore();
 
     expect(chip("Limit", "Every day")).toBeOnTheScreen();
-    expect(chip("After what?", "A time of day")).toBeSelected();
+    expect(chip("After what?", "A time of day")).toBeChecked();
     expect(screen.queryByRole("group", { name: "Frequency" })).not.toBeOnTheScreen();
   });
 
