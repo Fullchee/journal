@@ -165,16 +165,16 @@ run_wizard() {
 	fi
 
 	stage "Dependencies"
-	say "bun install fetches every workspace, generates Expo's route types and installs the pre-push hook."
+	say "bun install fetches every workspace, generates Expo's route types and installs the git hooks."
 	scripts/install-if-lock-changed.sh
 	ok "dependencies installed"
 	HOOK=$(git rev-parse --git-path hooks/pre-push)
 	if [[ -f "$HOOK" ]]; then
-		ok "pre-push hook installed (oxlint, stylelint, fallow)"
+		ok "git hooks installed (oxlint on commit; stylelint, fallow on push)"
 	elif bunx lefthook install; then
-		ok "pre-push hook installed (oxlint, stylelint, fallow)"
+		ok "git hooks installed (oxlint on commit; stylelint, fallow on push)"
 	else
-		warn "No pre-push hook."
+		warn "No git hooks."
 		SKIPPED+=("bunx lefthook install")
 	fi
 
