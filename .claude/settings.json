@@ -13,6 +13,19 @@
       }
     }
   },
+  "permissions": {
+    "deny": [
+      "mcp__plugin_expo_expo__build_run",
+      "mcp__plugin_expo_expo__build_submit",
+      "mcp__plugin_expo_expo__workflow_run",
+      "mcp__plugin_expo_expo__sandbox_create",
+      "mcp__plugin_expo_expo__simulator_start",
+      "Bash(eas build:*)",
+      "Bash(bunx eas build:*)",
+      "Bash(bunx eas-cli build:*)",
+      "Bash(npx eas-cli build:*)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {
