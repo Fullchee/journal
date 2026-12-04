@@ -61,11 +61,14 @@ const bunRun = (step: string): Promise<StepResult> =>
     const child = spawn("bun", ["run", step]);
     let output = "";
 
-    child.stdout.on("data", (chunk: Buffer) => {
-      output += chunk.toString();
+    // A chunk can end inside a multi-byte character, so let the stream decode across chunks.
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      output += chunk;
     });
-    child.stderr.on("data", (chunk: Buffer) => {
-      output += chunk.toString();
+    child.stderr.on("data", (chunk: string) => {
+      output += chunk;
     });
     child.on("close", (code) => {
       resolve({ ok: code === 0, output });
