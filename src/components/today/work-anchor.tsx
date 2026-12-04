@@ -83,7 +83,7 @@ function AnchorSection({ day }: { day: string }) {
 }
 
 /** The Work day's Anchor, shown only in job hours so it stays out of the evening and weekend. */
-// eslint-disable-next-line eslint-react/purity -- whether it is job hours reads the clock on each render
+// eslint-disable-next-line eslint-react/purity, react/no-object-type-as-default-prop -- whether it is job hours reads the clock on each render
 export function WorkAnchor({ now = new Date() }: { now?: Date }) {
   return isJobHours(now) ? <AnchorSection day={torontoDay(now)} /> : null;
 }

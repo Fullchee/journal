@@ -1,11 +1,8 @@
 /** @type {import('stylelint').Config} */
 export default {
   extends: ["stylelint-config-standard"],
+  // lint:css skips gitignored build output through --ignore-path.
   ignoreFiles: [
-    "**/dist/**",
-    "**/web-build/**",
-    "android/**",
-    "modules/*/android/build/**",
     // Vendored Expo skills; upstream owns their code.
     ".agents/**",
     ".claude/**",

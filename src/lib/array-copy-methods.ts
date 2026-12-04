@@ -1,6 +1,7 @@
 // The app's Hermes (260318099.0.5) has ES2023's toReversed, toSpliced and with, but not toSorted, which src/core uses.
 
 if (!Reflect.has(Array.prototype, "toSorted")) {
+  // oxlint-disable-next-line no-extend-native -- a polyfill adds the method Hermes lacks
   Object.defineProperty(Array.prototype, "toSorted", {
     configurable: true,
     writable: true,

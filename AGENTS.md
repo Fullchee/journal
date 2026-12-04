@@ -98,14 +98,13 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - In an Orca automation worktree, run `scripts/setup-worktree.sh` first: Orca skips `wt`'s setup, so the worktree lacks `mise.local.toml`, `CLAUDE.local.md` and `.dev.vars` (2026-12-01).
 - When a push is rejected after a green pre-push hook, another session pushed meanwhile: fetch, rebase your own commits, and push with `--no-verify` only if upstream's new commits touch none of your files.
 - Before pushing to a PR that is not a draft, run `gh pr ready --undo <n>`, so the AI review runs again.
-- The pre-push hook's `oxlint {push_files}` reports bogus `no-unsafe-*` errors on `scripts/*.ts`; when full `bunx oxlint` passes, push with `--no-verify` (2026-11-14).
 - After a rebase through the `weave` merge driver, scan `git diff origin/main` for repeated lines: its auto-merges copy unchanged `interface` declarations and comments (#120). For a conflicted file both sides rewrote, take `origin/main`'s copy and re-apply your edits.
 - After several PRs merge in a row, check the `main` CI run: each PR's check ran against an older `main` (2026-11-12). Read it with `gh run list --branch main --workflow ci.yml`: without `--workflow`, the green secrets scan hid a failing `check` (2026-11-30).
 - Read the whole CI log, not the last error: `fallow` runs after a failed `test` step, so "Missing coverage/…json" means a Jest suite failed on the line above (2026-11-11).
 
 ### Tooling and config
 
-- Oxlint is the only linter: unicorn, sonarjs, regexp, jest, slop, `@eslint-react` and expo, plus typescript-eslint's type-aware rules through `oxlint-tsgolint`. Name ESLint-plugin copies `unicorn-js/*` and `jest-js/*`, since Oxlint reserves those names. Leave out JS-plugin rules that need type information: they throw ("Error running JS plugin", hiding every other finding in that file) or misfire. The recommended sets are copied, so a plugin update adds no rules (2026-11-14).
+- Oxlint is the only linter: unicorn, sonarjs, regexp, jest, slop, `@eslint-react` and expo, plus typescript-eslint's type-aware rules through `oxlint-tsgolint`. Name ESLint-plugin copies `unicorn-js/*` and `jest-js/*`, since Oxlint reserves those names. Leave out JS-plugin rules that need type information: they throw ("Error running JS plugin", hiding every other finding in that file) or misfire (2026-11-14).
 - When `oxfmt --check` passes on the Mac but fails in CI on a `className`, put the theme color classes (`bg-background`, `border-input`) first: CI's Tailwind sort treats them as unknown (2026-11-22).
 - `tsc` is TypeScript 7 from `@typescript/native`; the `typescript` package stays the TS 6 alias typescript-eslint needs (`scripts/repo-config.test.ts` guards it).
 - Expo's typed-route types (`.expo/types`, `expo-env.d.ts`) come from the `postinstall`; never write `expo-env.d.ts` by hand, or `Href` is `string` on one machine and a route union on another.

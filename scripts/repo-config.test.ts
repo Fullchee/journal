@@ -101,3 +101,12 @@ test("every new worktree runs setup-worktree.sh from post-checkout", () => {
     "Orca and plain git worktree add skip wt's pre-start hook, so a worktree would miss mise.local.toml",
   );
 });
+
+// .oxlintrc.json's suspicious and perf categories warn, and only --deny-warnings makes a warning fail.
+test("every Oxlint run denies warnings", () => {
+  const preCommit = readFileSync("lefthook.yml", "utf8").split(/^pre-push:$/m, 1)[0] ?? "";
+  const lint = readJson("package.json", PackageJson).scripts?.["lint"] ?? "";
+
+  assert.match(preCommit, /run: bunx oxlint --deny-warnings /, "lefthook pre-commit");
+  assert.match(lint, /&& oxlint --deny-warnings &&/, "package.json lint");
+});

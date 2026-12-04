@@ -11,6 +11,7 @@ describe("array copy methods", () => {
   });
 
   afterAll(() => {
+    // oxlint-disable-next-line no-extend-native -- restores the method the test removed
     Object.defineProperty(Array.prototype, "toSorted", original);
   });
 

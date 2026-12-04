@@ -28,6 +28,11 @@ pre-commit:
     zizmor:
       glob: ".github/workflows/*.{yml,yaml,lock}"
       run: zizmor --offline .github
+    # Staged files take about 2 s, so a lint error never reaches a commit. CI lints the whole repo.
+    # jest.config.ts makes tsgolint load tsconfig.node.json; without it, scripts/*.ts get no Node types.
+    oxlint:
+      glob: "*.{js,cjs,mjs,jsx,ts,tsx}"
+      run: bunx oxlint --deny-warnings jest.config.ts {staged_files}
     typecheck:
       glob: "*.{ts,tsx}"
       run: bunx tsc --noEmit && bunx tsc --noEmit -p worker && bunx tsc --noEmit -p tsconfig.node.json
@@ -40,9 +45,6 @@ pre-push:
       use_stdin: true
       runner: bash
   commands:
-    oxlint:
-      glob: "*.{js,cjs,mjs,jsx,ts,tsx}"
-      run: bunx oxlint {push_files}
     stylelint:
       glob: "*.css"
       run: bunx stylelint --allow-empty-input {push_files}
