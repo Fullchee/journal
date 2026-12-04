@@ -2,6 +2,7 @@
   "extends": ["expo/tsconfig.base", "./tsconfig.strict.json"],
   "compilerOptions": {
     "types": ["jest", "node"],
+    "tsBuildInfoFile": ".cache/tsc/app.tsbuildinfo",
     "paths": {
       "@/*": ["./src/*"],
       "@/assets/*": ["./assets/*"],

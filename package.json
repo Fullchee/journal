@@ -11,7 +11,7 @@
     "format": "oxfmt",
     "lint:actions": "zizmor --offline .github",
     "lint:conventions": "node scripts/check-conventions.ts",
-    "lint:css": "stylelint \"**/*.css\" --max-warnings=0 --cache --cache-location node_modules/.cache/stylelint/",
+    "lint:css": "stylelint \"**/*.css\" --max-warnings=0 --cache --cache-location .cache/stylelint/",
     "lint:sh": "node scripts/lint-sh.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker && tsc --noEmit -p tsconfig.node.json",
     "test": "jest --coverage && bun run test:core --coverage && bun run test:api --coverage && node --test 'tools/oxlint/**/*.test.ts' '.claude/skills/**/*.test.ts' 'scripts/*.test.ts'",
@@ -143,11 +143,13 @@
     "enableCodeHighlight": false,
     "enableMath": false
   },
-  "engines": {
-    "bun": ">=1.4 <2",
-    "node": ">=26 <27"
+  "expo": {
+    "install": {
+      "exclude": [
+        "typescript"
+      ]
+    }
   },
-  "packageManager": "bun@1.4.4",
   "trustedDependencies": [
     "esbuild",
     "lefthook",

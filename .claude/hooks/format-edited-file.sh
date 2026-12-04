@@ -13,6 +13,8 @@ case "$f" in
 	node_modules/.bin/oxlint --fix "$f" >/dev/null 2>&1
 	;;
 *.sh)
+	# Hooks don't get load-toolchain.sh's PATH, so take mise.toml's shfmt and shellcheck from mise here.
+	if command -v mise >/dev/null 2>&1 && mise_env=$(mise env --shell bash); then eval "$mise_env"; fi
 	# lint:sh fails on unformatted scripts.
 	shfmt --write "$f" >/dev/null 2>&1
 	# Exit 2 hands shellcheck's findings back to Claude.
