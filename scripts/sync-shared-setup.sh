@@ -9,6 +9,8 @@ cd "$(dirname "$0")/.."
 files=(
 	scripts/install-if-lock-changed.sh
 	scripts/prune-worktrees.sh
+	scripts/check.ts
+	scripts/check.test.ts
 	.claude/hooks/format-edited-file.sh
 )
 
