@@ -35,17 +35,14 @@ yarn-error.*
 .dev.vars
 .env*.local
 
-# typescript
-*.tsbuildinfo
-
 example
 
 # generated native folders
 /ios
 /android
 
-# TypeScript incremental cache
-*.tsbuildinfo
+# tsc, Jest and Stylelint caches; CI caches this folder
+/.cache/
 
 # Per-machine mise config, e.g. a personal EXPO_TOKEN
 mise.local.toml

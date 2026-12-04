@@ -9,6 +9,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "tsBuildInfoFile": "../.cache/tsc/worker.tsbuildinfo",
     "types": ["jest", "node"],
     "paths": {
       "@worker/*": ["./*"],
