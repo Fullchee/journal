@@ -25,10 +25,7 @@
       enabled: false,
     },
 
-    // mise.toml and package.json `packageManager` both pin Bun; scripts/repo-config.test.ts keeps them equal.
-    { matchDepNames: ["bun"], groupName: "bun" },
-
-    // package.json `engines` holds Node to 26.
+    // Hold Node to 26, the major the Expo SDK supports.
     {
       matchManagers: ["mise"],
       matchDepNames: ["node"],
