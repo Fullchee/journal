@@ -6,11 +6,15 @@ import * as z from "zod/mini";
 
 const Versions = z.optional(z.record(z.string(), z.string()));
 
+const ExpoInstall = z.object({ exclude: z.array(z.string()) });
+
+const ExpoConfig = z.object({ install: ExpoInstall });
+
 const PackageJson = z.looseObject({
-  packageManager: z.string(),
   scripts: Versions,
   dependencies: Versions,
   devDependencies: Versions,
+  expo: z.optional(ExpoConfig),
 });
 
 const Web = z.object({ output: z.string() });
@@ -59,14 +63,34 @@ test("web output stays single-page", () => {
   );
 });
 
-// Renovate bumps both in one group; CI and Macs install mise's, while `bun` tooling reads packageManager.
-test("mise.toml and package.json pin the same Bun", () => {
-  const mise = /^bun = "(?<version>[^"]+)"$/mu.exec(readFileSync("mise.toml", "utf8"));
-  assert.equal(
-    `bun@${mise?.groups?.["version"]}`,
-    readJson("package.json", PackageJson).packageManager,
-    "set the same Bun version in mise.toml and package.json packageManager",
+test("expo install --fix leaves the TS 6 alias alone", () => {
+  const exclude = readJson("package.json", PackageJson).expo?.install.exclude ?? [];
+
+  assert.ok(
+    exclude.includes("typescript"),
+    "list typescript in package.json expo.install.exclude, or expo install --fix rewrites the TS 6 alias to TS 7",
   );
+});
+
+test("mise.toml alone pins Node and Bun", () => {
+  const mise = readFileSync("mise.toml", "utf8");
+
+  for (const tool of ["node", "bun"]) {
+    assert.match(
+      mise,
+      new RegExp(`^${tool} = "\\d+\\.\\d+\\.\\d+"$`, "mu"),
+      `pin ${tool} in mise.toml`,
+    );
+  }
+
+  const keys = Object.keys(readJson("package.json", PackageJson));
+
+  for (const key of ["engines", "packageManager"]) {
+    assert.ok(
+      !keys.includes(key),
+      `drop package.json ${key}: mise.toml pins Node and Bun, and a second copy drifts`,
+    );
+  }
 });
 
 const ClaudeSettings = z.object({ enabledPlugins: z.record(z.string(), z.boolean()) });
