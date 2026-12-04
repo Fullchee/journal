@@ -69,6 +69,28 @@ test("mise.toml and package.json pin the same Bun", () => {
   );
 });
 
+// The owner's global ~/.bunfig.toml and rex-mobile hold packages back 5 days; Renovate must not propose what bun refuses.
+test("bunfig.toml and renovate.json5 share the 5-day package age gate", () => {
+  const bunSeconds = /^minimumReleaseAge = (?<seconds>\d+)$/mu.exec(
+    readFileSync("bunfig.toml", "utf8"),
+  );
+
+  const renovateDays = /minimumReleaseAge: "(?<days>\d+) days"/u.exec(
+    readFileSync("renovate.json5", "utf8"),
+  );
+
+  assert.equal(
+    Number(bunSeconds?.groups?.["seconds"]),
+    5 * 86_400,
+    "set bunfig.toml minimumReleaseAge to 432000",
+  );
+  assert.equal(
+    Number(renovateDays?.groups?.["days"]),
+    5,
+    'set renovate.json5 minimumReleaseAge to "5 days"',
+  );
+});
+
 const ClaudeSettings = z.object({ enabledPlugins: z.record(z.string(), z.boolean()) });
 
 const McpServers = z.object({ servers: z.record(z.string(), z.unknown()) });
