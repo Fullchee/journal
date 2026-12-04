@@ -38,7 +38,7 @@ This repo is the source. `scripts/sync-shared-setup.sh "$REX_MOBILE_DIR"` copies
 - `scripts/prune-worktrees.sh`
 - `.claude/hooks/format-edited-file.sh` (rex-mobile is ahead until the `mise env` port under "Agent setup")
 
-Identical today without syncing: shellcheck on commit, Betterleaks on commit, a committed `mise.toml` and `mise.lock` installed with `--locked`, `.config/wt.toml` (comment aside), the bun `preinstall` guard, the TS 7 / TS 6 alias pair, the Bun, shellcheck, shfmt and Betterleaks versions, the Jest crawl and worker settings, the jest-expo preset guard, the vendored anti-slop plugin.
+Identical today without syncing: shellcheck on commit, Betterleaks on commit, a committed `mise.toml` and `mise.lock` installed with `--locked`, `.config/wt.toml` (comment aside), the bun `preinstall` guard, the TS 7 / TS 6 alias pair, the Bun, shellcheck, shfmt and Betterleaks versions, the Jest crawl and worker settings, the jest-expo preset guard, the vendored anti-slop plugin, the `jsx-a11y` rules.
 
 ## Differences that stay
 
@@ -89,7 +89,6 @@ Pick a direction for each row, then port it or move it to "Differences that stay
 | Oxlint JS plugins               | adds `jest-js` and a repo plugin (`journal`)                     | adds `react-hooks-js`, `react-js`                                 | `jest-js` → rex.                                                                                                                                                                                                      |
 | `reportUnusedDisableDirectives` | `error`                                                          | unset                                                             | → rex.                                                                                                                                                                                                                |
 | oxfmt scope                     | Formats `.claude` and `.github`                                  | Skips `.claude`, `.github` and `cicd/*.yaml`; formats `cicd/*.ts` | Both (decided): format `.claude` and `.github`; ignore vendored skills: `.agents/`, plus `expo-*` and `eas-*` under `.claude/skills`. The edit hook passes their symlinked paths, which the `.agents/` ignore misses. |
-| `jsx-a11y`                      | Plugin off                                                       | Plugin on (minus `no-autofocus`, `prefer-tag-over-role`)          | → journal (decided): web ships from this app; rex-mobile keeps it on.                                                                                                                                                 |
 | `lint:css` flags                | No `--ignore-path`; `ignoreFiles` lists gitignored build folders | `--ignore-path .gitignore`                                        | → journal (decided): gitignored build output such as `dist/` drops out, so `ignoreFiles` drops its build entries.                                                                                                     |
 
 ### CI
