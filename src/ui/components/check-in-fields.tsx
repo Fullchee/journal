@@ -154,7 +154,7 @@ function Axis<O extends string>({
       <Text variant="label" className="text-muted-foreground">
         {label}
       </Text>
-      <View className="border-border flex-row self-start rounded-full border p-0.5">
+      <View className="border-border rounded-button flex-row self-start border p-0.5">
         {options.map((option) => (
           <Button
             key={option}
@@ -163,7 +163,7 @@ function Axis<O extends string>({
             aria-checked={value === option}
             accessibilityLabel={option}
             variant={value === option ? "default" : "ghost"}
-            className="min-h-12 rounded-full"
+            className="min-h-12"
             onPress={() => onPick(value === option ? null : option)}
           >
             <Text>{option}</Text>
