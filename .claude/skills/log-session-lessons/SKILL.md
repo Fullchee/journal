@@ -1,23 +1,23 @@
 ---
 name: log-session-lessons
-description: Review today's Claude sessions in this repo, add each new lesson to the right AGENTS.md failure log, and list cleanup candidates. Run every evening by an Orca automation.
+description: Review the past week's Claude sessions in this repo, add each new lesson to the right AGENTS.md failure log, and list cleanup candidates. Run every Friday evening by an Orca automation.
 disable-model-invocation: true
 ---
 
 # Log session lessons
 
-A **lesson** is a mistake an agent made in this repo, or a correction the owner gave, that a written rule would have prevented. This skill finds today's lessons and writes each as one failure-log line. It deletes nothing and edits only `AGENTS.md` files.
+A **lesson** is a mistake an agent made in this repo, or a correction the owner gave, that a written rule would have prevented. This skill finds the past week's lessons and writes each as one failure-log line. It deletes nothing and edits only `AGENTS.md` files.
 
 ## Steps
 
-1. List today's session transcripts for this repo. Older journal repos (`journal-native`) and other repos are out of scope; skip this run's own transcript.
+1. List the past 7 days' session transcripts for this repo. Older journal repos (`journal-native`) and other repos are out of scope; skip this run's own transcript.
 
    ```bash
    find ~/.claude/projects -maxdepth 1 -type d \( -name '*-personal-projects-journal*' -o -name '*-orca-workspaces-journal-*' \) ! -name '*journal-native*' \
-     -exec find {} -maxdepth 1 -name '*.jsonl' -newermt "$(date +%F)" \;
+     -exec find {} -maxdepth 1 -name '*.jsonl' -mtime -7 \;
    ```
 
-   None: reply "No sessions today" and stop.
+   None: reply "No sessions this week" and stop.
 
 2. Read each transcript's turns, not its tool output. The owner's messages carry the corrections:
 
@@ -26,7 +26,7 @@ A **lesson** is a mistake an agent made in this repo, or a correction the owner 
    jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text' <file>
    ```
 
-   For a candidate, read the tool calls around it in the transcript to learn what went wrong. `orca search "<words>" --since <today>` finds the same mistake in other sessions.
+   For a candidate, read the tool calls around it in the transcript to learn what went wrong. `orca search "<words>" --since <7 days ago>` finds the same mistake in other sessions.
 
    Signals: the owner says "no", "wrong", "still broken", "I told you"; a step redone after a failed hook, CI run or push; an agent writing "I should have". Done when every transcript is read and each lesson is listed with its session id and a short quote.
 
@@ -49,7 +49,7 @@ A **lesson** is a mistake an agent made in this repo, or a correction the owner 
 7. Commit the log lines in one commit. The body cites each line's source:
 
    ```text
-   docs(agents): log lessons from <YYYY-MM-DD> sessions
+   docs(agents): log lessons from the week of <YYYY-MM-DD>
 
    - <line, shortened>: session <id>, "<owner's quote or the error>"
    ```
@@ -64,7 +64,7 @@ A **lesson** is a mistake an agent made in this repo, or a correction the owner 
    GH_TOKEN=$(gh auth token --user Fullchee) gh pr create --draft --fill
    ```
 
-8. Post the summary on the open issue titled `Daily session review` (create it with `--label documentation` if none is open). Run `gh` as `GH_TOKEN=$(gh auth token --user Fullchee) gh … -R Fullchee/journal`. The comment holds:
+8. Post the summary on the open issue titled `Weekly session review` (create it with `--label documentation` if none is open). Run `gh` as `GH_TOKEN=$(gh auth token --user Fullchee) gh … -R Fullchee/journal`. The comment holds:
    - The PR link and its lines.
    - Lessons for the global log or over the 500-line cap.
    - Cleanup candidates, at most 5 per group.
