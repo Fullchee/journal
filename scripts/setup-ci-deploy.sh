@@ -229,11 +229,15 @@ run_wizard() {
 	GH_TOKEN=$(gh auth token --user Fullchee)
 
 	stage "Cloudflare: create the token"
-	say "CI's release job applies D1 migrations and deploys the Worker; it needs its own API token."
+	say "CI's release job runs 'alchemy deploy', which manages every resource in alchemy.run.ts; it needs its own API token."
 	open_url "https://dash.cloudflare.com/profile/api-tokens"
 	step "Click 'Create Token', then 'Create Custom Token' → 'Get started'."
 	step "Token name: journal CI"
-	step "Permissions: Account → D1 → Edit, then '+ Add more': Account → Workers Scripts → Edit."
+	step "Permissions, each one Account-level, adding a row with '+ Add more':"
+	note "  Workers Scripts → Edit;  D1 → Edit;  Workers R2 Storage → Edit"
+	note "  Access: Apps and Policies → Edit;  Access: Service Tokens → Edit"
+	note "  Access: Organizations, Identity Providers, and Groups → Read"
+	note "  Secrets Store → Edit (Alchemy's state store keeps its keys there);  Account Settings → Read"
 	step "Account Resources: Include → the account that holds the journal Worker."
 	step "Leave the rest as is. Click 'Continue to summary', then 'Create Token'."
 	step "Copy the token: Cloudflare shows it only once."
@@ -243,6 +247,7 @@ run_wizard() {
 			curl -fsS -H @- https://api.cloudflare.com/client/v4/user/tokens/verify 2>/dev/null |
 			grep -q '"status":"active"'; then
 			say "✓ Cloudflare says the token is active."
+			note "Delete the old journal CI token once a deploy passes with this one."
 			break
 		fi
 		warn "Cloudflare didn't accept that token. Copy it again and paste it."

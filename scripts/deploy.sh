@@ -18,5 +18,5 @@ fi
 
 bun run check
 EXPO_NO_TELEMETRY=1 bunx expo export -p web
-WRANGLER_SEND_METRICS=false bunx wrangler@4 d1 migrations apply fullchee-dashboard --remote
-WRANGLER_SEND_METRICS=false bunx wrangler@4 deploy
+# Alchemy applies new D1 migrations before it uploads the Worker that reads them.
+bunx alchemy deploy --stage prod --adopt --yes

@@ -70,8 +70,7 @@ test("checks, builds, migrates and deploys origin/main in order", (t) => {
   assert.deepEqual(calls(), [
     "bun run check",
     "bunx expo export -p web",
-    "bunx wrangler@4 d1 migrations apply fullchee-dashboard --remote",
-    "bunx wrangler@4 deploy",
+    "bunx alchemy deploy --stage prod --adopt --yes",
   ]);
 });
 
