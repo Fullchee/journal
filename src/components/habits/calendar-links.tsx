@@ -1,5 +1,5 @@
 import type { CalendarLink, CalendarSeries } from "@/core";
-import { Button, Text } from "@/ui";
+import { Button, DoubleRule, Text } from "@/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { View } from "react-native";
@@ -128,7 +128,8 @@ export function CalendarLinks({ habit }: { habit: string }) {
   const canChange = isOnline && !change.isPending;
 
   return (
-    <View className="border-border gap-3 border-t pt-4">
+    <View className="gap-3">
+      <DoubleRule className="mb-2" />
       <Text aria-level={2} variant="headline">
         Calendar
       </Text>

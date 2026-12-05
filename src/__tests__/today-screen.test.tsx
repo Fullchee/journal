@@ -549,18 +549,18 @@ describe("Today", () => {
     expect(screen.getByText("All habits")).toBeOnTheScreen();
   });
 
-  it("titles the screen with the date and shows the Connections for today and the plan entry", async () => {
+  it("heads the page with the date and shows the Connections for today and the plan entry", async () => {
     await renderToday();
 
     expect(
-      screen.getByText(
-        new Date().toLocaleDateString(undefined, {
+      screen.getByRole("heading", {
+        name: new Date().toLocaleDateString(undefined, {
           weekday: "long",
           day: "numeric",
           month: "long",
           timeZone: TIME_ZONE,
         }),
-      ),
+      }),
     ).toBeOnTheScreen();
 
     expect(screen.getByLabelText("Connections for today")).toBeOnTheScreen();

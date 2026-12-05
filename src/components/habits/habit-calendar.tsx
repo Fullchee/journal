@@ -101,7 +101,7 @@ function DayCell({ habit, day, onPress, onShowSkip }: CellProps) {
   const label = `${longLabel(date)}: ${STATE_LABELS[state]}`;
 
   const className = cn(
-    "h-11 flex-1 items-center justify-center rounded-md border",
+    "h-12 flex-1 items-center justify-center rounded-button border",
     CELL_CLASS[state],
   );
 

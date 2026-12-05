@@ -39,7 +39,7 @@ export function BlocksView({ tasks, minutes, onMinutes, calendar }: BlocksViewPr
               inputMode="numeric"
               value={minutes[task.id] ?? ""}
               onChangeText={(value) => onMinutes(task.id, value)}
-              className="border-input text-foreground h-11 w-20 rounded-md border px-3 font-sans text-base"
+              className="border-input text-foreground h-12 w-20 rounded-button border px-3 font-sans text-base"
             />
           </View>
         ))}

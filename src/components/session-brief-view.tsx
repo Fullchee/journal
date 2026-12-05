@@ -149,7 +149,7 @@ function DayByDay({ rows }: { rows: BriefRow[] }) {
     <View className="gap-2">
       {rows.map((row, i) => (
         // eslint-disable-next-line eslint-react/no-array-index-key -- the brief is a read-only snapshot that never reorders, and rows have no id
-        <View key={i} className="border-border bg-card gap-1 rounded-md border p-3">
+        <View key={i} className="border-border bg-card gap-1 rounded-sm border p-3">
           <Text className="font-sans-bold">
             {row.day} {row.time} · {row.zone} ({row.score})
           </Text>

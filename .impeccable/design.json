@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-09T00:00:00Z",
+  "generatedAt": "2026-12-04T00:00:00Z",
   "title": "Design System: Journal",
   "extensions": {
     "colorMeta": {
@@ -274,29 +274,24 @@
       {
         "name": "offset-frame",
         "value": "outline: 1px solid var(--color-border); outline-offset: 3px",
-        "purpose": "Second frame line around zone plates and the details form."
+        "purpose": "Second frame line 3px outside zone plates and sheets."
       },
       {
         "name": "rule-double",
-        "value": "border-bottom: 3px double var(--color-input)",
-        "purpose": "Engraved double hairline under the nav and day header; border-top variant opens sections."
+        "value": "border-top: 1px solid var(--color-input); border-bottom: 1px solid var(--color-input); height: 3px",
+        "purpose": "The engraved double hairline that opens each section above its heading (`DoubleRule`); drawn as two 1px lines, since React Native has no double border."
       }
     ],
     "motion": [
       {
-        "name": "plate-fill",
-        "value": "background-color 300ms ease-out",
-        "purpose": "A zone-plate half lighting up when tapped."
+        "name": "draw-then-fade",
+        "value": "stroke draws over drawMs with ease-out cubic, then the drawing fades over fadeMs",
+        "purpose": "Engraved line drawings after a log: tick 300/250ms, leaf 700/400ms, sprout 1000/400ms. Reduced motion shows the finished drawing for holdMs instead."
       },
       {
-        "name": "press",
-        "value": "translateY(1px)",
-        "purpose": "Buttons nudge down while pressed."
-      },
-      {
-        "name": "skeleton-pulse",
-        "value": "opacity 1 to 0.5, 1.4s ease-in-out infinite",
-        "purpose": "Loading placeholders; only without reduced motion."
+        "name": "sheet-slide",
+        "value": "translateY 600px to 0 over 250ms, cubic-bezier(0.05, 0.7, 0.1, 1)",
+        "purpose": "A bottom sheet rising into place; reduced motion starts it in place."
       }
     ],
     "breakpoints": [
@@ -315,41 +310,65 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Leaf green with an engraved inner hairline. Save actions and selected state.",
+      "description": "Leaf-green fill with a paper inner hairline 2px inside the edge; the one chosen action on a screen.",
       "html": "<button class=\"ds-btn-primary\">Save details</button>",
-      "css": ".ds-btn-primary { background: var(--color-primary, #2f5e34); color: var(--color-primary-foreground, #faf7ef); font-family: 'Alegreya Sans SC', sans-serif; font-size: 0.95rem; font-weight: 500; letter-spacing: 0.02em; height: 2.75rem; padding: 0 1rem; border: 1px solid transparent; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--color-primary, #2f5e34), inset 0 0 0 3px color-mix(in oklch, var(--color-primary-foreground, #faf7ef) 45%, transparent); cursor: pointer; transition: background 150ms; } .ds-btn-primary:hover { background: color-mix(in oklch, var(--color-primary, #2f5e34) 85%, transparent); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; }"
+      "css": ".ds-btn-primary { background: var(--color-primary, #2f5e34); color: var(--color-primary-foreground, #faf7ef); font-family: 'Alegreya Sans SC', sans-serif; font-size: 0.95rem; font-weight: 500; letter-spacing: 0.025em; height: 3rem; padding: 0 1rem; border: 0; border-radius: 3px; box-shadow: inset 0 0 0 2px var(--color-primary, #2f5e34), inset 0 0 0 3px color-mix(in oklch, var(--color-primary-foreground, #faf7ef) 45%, transparent); cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover, .ds-btn-primary:active { background: color-mix(in oklch, var(--color-primary, #2f5e34) 85%, transparent); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; pointer-events: none; }"
     },
     {
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Paper fill, sepia stroke, inner hairline. Secondary actions such as Skip.",
+      "description": "Paper fill, sepia-edge stroke and a sepia inner hairline; secondary actions such as Skip and Set Anchor.",
       "html": "<button class=\"ds-btn-outline\">Skip</button>",
-      "css": ".ds-btn-outline { background: var(--color-card, #faf7ef); color: var(--color-foreground, #1d1c19); font-family: 'Alegreya Sans SC', sans-serif; font-size: 0.95rem; font-weight: 500; letter-spacing: 0.02em; height: 2.75rem; padding: 0 1rem; border: 1px solid var(--color-input, #8c8268); border-radius: 3px; box-shadow: inset 0 0 0 2px var(--color-card, #faf7ef), inset 0 0 0 3px var(--color-border, #d3c8ae); cursor: pointer; } .ds-btn-outline:hover { background: var(--color-muted, #e7dfcc); box-shadow: inset 0 0 0 2px var(--color-muted, #e7dfcc), inset 0 0 0 3px var(--color-border, #d3c8ae); } .ds-btn-outline:active { transform: translateY(1px); } .ds-btn-outline:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; }"
+      "css": ".ds-btn-outline { background: var(--color-card, #faf7ef); color: var(--color-foreground, #1d1c19); font-family: 'Alegreya Sans SC', sans-serif; font-size: 0.95rem; font-weight: 500; letter-spacing: 0.025em; height: 3rem; padding: 0 1rem; border: 1px solid var(--color-input, #8c8268); border-radius: 3px; box-shadow: inset 0 0 0 2px var(--color-card, #faf7ef), inset 0 0 0 3px var(--color-border, #d3c8ae); cursor: pointer; transition: background-color 150ms; } .ds-btn-outline:hover, .ds-btn-outline:active { background: var(--color-muted, #e7dfcc); box-shadow: inset 0 0 0 2px var(--color-muted, #e7dfcc), inset 0 0 0 3px var(--color-border, #d3c8ae); } .ds-btn-outline:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Scarlet text on a 10% scarlet wash, for deleting a Habit or Part; scarlet's only use outside a weed over its ceiling.",
+      "html": "<button class=\"ds-btn-destructive\">Delete habit</button>",
+      "css": ".ds-btn-destructive { background: color-mix(in oklch, var(--color-destructive, #a8261c) 10%, transparent); color: var(--color-destructive, #a8261c); font-family: 'Alegreya Sans SC', sans-serif; font-size: 0.95rem; font-weight: 500; letter-spacing: 0.025em; height: 3rem; padding: 0 1rem; border: 0; border-radius: 3px; cursor: pointer; transition: background-color 150ms; } .ds-btn-destructive:hover, .ds-btn-destructive:active { background: color-mix(in oklch, var(--color-destructive, #a8261c) 20%, transparent); } .ds-btn-destructive:focus-visible { outline: 2px solid var(--color-destructive, #a8261c); outline-offset: 2px; }"
     },
     {
       "name": "Choice Chips",
       "kind": "chip",
       "refersTo": "choice-chip",
-      "description": "Single-choice chips with an Other field; selected turns leaf green.",
+      "description": "Body-size outline chips 3rem tall; the picked one takes the primary fill. Lists end with Other, which reveals a text field.",
       "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"false\">Home</button><button class=\"ds-chip\" aria-pressed=\"true\">Work</button><input class=\"ds-chip-input\" placeholder=\"Other…\"></div>",
-      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; } .ds-chip { height: 2.75rem; padding: 0 0.875rem; font-family: 'Alegreya Sans SC', sans-serif; font-size: 1rem; font-weight: 500; border-radius: 3px; border: 1px solid var(--color-input, #8c8268); background: var(--color-card, #faf7ef); color: var(--color-foreground, #1d1c19); box-shadow: inset 0 0 0 2px var(--color-card, #faf7ef), inset 0 0 0 3px var(--color-border, #d3c8ae); cursor: pointer; } .ds-chip:hover { background: var(--color-muted, #e7dfcc); } .ds-chip[aria-pressed=true] { background: var(--color-primary, #2f5e34); color: var(--color-primary-foreground, #faf7ef); border-color: transparent; box-shadow: inset 0 0 0 2px var(--color-primary, #2f5e34), inset 0 0 0 3px color-mix(in oklch, var(--color-primary-foreground, #faf7ef) 45%, transparent); } .ds-chip:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; } .ds-chip-input { height: 2.75rem; width: 9rem; padding: 0 0.625rem; font: inherit; border: 1px solid var(--color-input, #8c8268); border-radius: 0.3rem; background: transparent; color: var(--color-foreground, #1d1c19); caret-color: var(--color-ring, #2f5e34); } .ds-chip-input:focus-visible { outline: none; border-color: var(--color-ring, #2f5e34); box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-ring, #2f5e34) 50%, transparent); }"
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; } .ds-chip { position: relative; height: 3rem; padding: 0 0.875rem; font-family: 'Alegreya Sans', sans-serif; font-size: 17px; border-radius: 3px; border: 1px solid var(--color-input, #8c8268); background: var(--color-card, #faf7ef); color: var(--color-foreground, #1d1c19); box-shadow: inset 0 0 0 2px var(--color-card, #faf7ef), inset 0 0 0 3px var(--color-border, #d3c8ae); cursor: pointer; } .ds-chip:hover, .ds-chip:active { background: var(--color-muted, #e7dfcc); } .ds-chip[aria-pressed=true] { background: var(--color-primary, #2f5e34); color: var(--color-primary-foreground, #faf7ef); border-color: var(--color-primary, #2f5e34); box-shadow: inset 0 0 0 2px var(--color-primary, #2f5e34), inset 0 0 0 3px color-mix(in oklch, var(--color-primary-foreground, #faf7ef) 45%, transparent); } .ds-chip:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; } .ds-chip-input { height: 3rem; width: 9rem; padding: 0 0.75rem; font-family: 'Alegreya Sans', sans-serif; font-size: 17px; border: 1px solid var(--color-input, #8c8268); border-radius: 3px; background: var(--color-background, #f3eee2); color: var(--color-foreground, #1d1c19); caret-color: var(--color-ring, #2f5e34); } .ds-chip-input:focus-visible { outline: none; border-color: var(--color-ring, #2f5e34); box-shadow: 0 0 0 2px var(--color-ring, #2f5e34); }"
     },
     {
-      "name": "Navigation",
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Free text on the cream ground with a sepia-edge stroke; focus turns the border and a solid 2px ring leaf green.",
+      "html": "<input class=\"ds-input\" placeholder=\"Log something…\">",
+      "css": ".ds-input { min-height: 3rem; width: 18rem; padding: 0.5rem 0.75rem; font-family: 'Alegreya Sans', sans-serif; font-size: 17px; border: 1px solid var(--color-input, #8c8268); border-radius: 3px; background: var(--color-background, #f3eee2); color: var(--color-foreground, #1d1c19); caret-color: var(--color-ring, #2f5e34); } .ds-input::placeholder { color: var(--color-muted-foreground, #57544c); } .ds-input:focus-visible { outline: none; border-color: var(--color-ring, #2f5e34); box-shadow: 0 0 0 2px var(--color-ring, #2f5e34); } .ds-input:disabled { opacity: 0.5; }"
+    },
+    {
+      "name": "Section",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "A section opens with the engraved double rule, then its italic caption heading 1.25rem below.",
+      "html": "<section class=\"ds-section\"><div class=\"ds-rule\" aria-hidden=\"true\"></div><h2 class=\"ds-heading\">Habits due today</h2><p class=\"ds-hint\">Nothing logged today.</p></section>",
+      "css": ".ds-section { display: flex; flex-direction: column; gap: 0.5rem; max-width: 24rem; } .ds-rule { height: 3px; border-top: 1px solid var(--color-input, #8c8268); border-bottom: 1px solid var(--color-input, #8c8268); margin-bottom: 0.75rem; } .ds-heading { margin: 0; font-family: 'Alegreya', serif; font-style: italic; font-weight: 400; font-size: 1.5rem; line-height: 1.25; color: var(--color-foreground, #1d1c19); } .ds-hint { margin: 0; font-family: 'Alegreya Sans', sans-serif; font-size: 0.875rem; color: var(--color-muted-foreground, #57544c); }"
+    },
+    {
+      "name": "Sidebar",
       "kind": "nav",
-      "refersTo": "nav-link",
-      "description": "Five tabs (Today, Habits, Check-ins, Connections, Notes): bottom bar on phones, compact top bar from 768px. Active tab in leaf green.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-link\">Check-ins</a><a href=\"#\" class=\"ds-nav-link\" aria-current=\"page\">Habits</a><a href=\"#\" class=\"ds-nav-link\">Library</a><a href=\"#\" class=\"ds-nav-link\">Goals</a></nav>",
-      "css": ".ds-nav { display: flex; flex-wrap: wrap; gap: 0 0.25rem; padding-bottom: 0.25rem; border-bottom: 3px double var(--color-input, #8c8268); } .ds-nav-link { font-family: 'Alegreya Sans SC', sans-serif; font-size: 0.95rem; letter-spacing: 0.025em; color: var(--color-muted-foreground, #57544c); padding: 0.5rem 0.625rem; border-radius: 0.225rem; text-decoration: none; } .ds-nav-link:hover, .ds-nav-link:focus-visible { background: var(--color-muted, #e7dfcc); color: var(--color-foreground, #1d1c19); } .ds-nav-link[aria-current=page] { color: var(--color-primary, #2f5e34); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; }"
+      "refersTo": "tab",
+      "description": "Every page as a 3rem row of line icon and label; the open page sits on pressed tint in leaf green. Beside the page from 768px, over a scrim on phones.",
+      "html": "<nav class=\"ds-side\"><a href=\"#\" class=\"ds-side-link\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.95 12.65a4 4 0 0 0-5.93-4.61\"/><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z\"/></svg>Check-in</a><a href=\"#\" class=\"ds-side-link\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 2v4M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18M9 16l2 2 4-4\"/></svg>Today</a><a href=\"#\" class=\"ds-side-link\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 20h10M10 20c5.5-2.5.8-6.4 3-10\"/><path d=\"M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z\"/><path d=\"M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z\"/></svg>Habits</a><a href=\"#\" class=\"ds-side-link\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg>Notes</a></nav>",
+      "css": ".ds-side { display: flex; flex-direction: column; gap: 0.25rem; width: 13rem; padding: 0.5rem; background: var(--color-background, #f3eee2); border-right: 1px solid var(--color-border, #d3c8ae); } .ds-side-link { display: flex; align-items: center; gap: 0.75rem; min-height: 3rem; padding: 0 0.75rem; border-radius: 3px; font-family: 'Alegreya Sans', sans-serif; font-size: 17px; color: var(--color-foreground, #1d1c19); text-decoration: none; } .ds-side-link svg { color: var(--color-muted-foreground, #57544c); } .ds-side-link:hover, .ds-side-link:active { background: var(--color-muted, #e7dfcc); } .ds-side-link[aria-current=page] { background: var(--color-muted, #e7dfcc); color: var(--color-primary, #2f5e34); } .ds-side-link[aria-current=page] svg { color: var(--color-primary, #2f5e34); } .ds-side-link:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; }"
     },
     {
       "name": "Zone Plate",
       "kind": "custom",
       "refersTo": "zone-plate",
-      "description": "Arch-topped Storm to Sun plate split into upper and lower half buttons; a tapped half stays lit.",
+      "description": "An arch-topped paper column with an offset frame: an engraved upper half over a shorter lower half, both buttons. Used for the Check-in and for editing a saved Check-in's zone.",
       "html": "<div class=\"ds-plate-wrap\"><div class=\"ds-plate\"><button class=\"ds-half ds-upper\" aria-pressed=\"true\"><svg viewBox=\"0 0 60 48\" width=\"80\" height=\"64\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"30\" cy=\"24\" r=\"9\" stroke-width=\"1.2\"/><path d=\"M43 24h8M9 24h8M30 11V3M30 37v8M39 15l6-6M15 39l6-6M39 33l6 6M15 9l6 6\" stroke-width=\"1.1\"/></svg><span>upper</span></button><button class=\"ds-half ds-lower\" aria-pressed=\"false\"><span>lower</span></button></div><span class=\"ds-zone\">Sun</span></div>",
-      "css": ".ds-plate-wrap { display: inline-flex; flex-direction: column; align-items: center; width: 6.5rem; } .ds-plate { display: flex; flex-direction: column; width: 100%; overflow: hidden; border-radius: 9999px 9999px 0 0; border: 1px solid var(--color-input, #8c8268); background: var(--color-card, #faf7ef); outline: 1px solid var(--color-border, #d3c8ae); outline-offset: 3px; } .ds-half { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.125rem; padding: 0.5rem 0.25rem; background: transparent; border: 0; color: var(--color-foreground, #1d1c19); cursor: pointer; transition: background-color 300ms ease-out; outline-offset: -4px; } .ds-half span { font-family: 'Alegreya Sans SC', sans-serif; font-size: 0.9rem; color: var(--color-muted-foreground, #57544c); } .ds-upper { min-height: 7rem; padding-top: 1rem; } .ds-lower { min-height: 3.5rem; border-top: 1px solid var(--color-input, #8c8268); } .ds-half:hover { background: var(--color-muted, #e7dfcc); } .ds-half[aria-pressed=true] { background: var(--color-primary, #2f5e34); color: var(--color-primary-foreground, #faf7ef); } .ds-half[aria-pressed=true] span { color: inherit; } .ds-half:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); } .ds-zone { margin-top: 0.625rem; font-family: 'Alegreya Sans SC', sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 0.025em; color: var(--color-foreground, #1d1c19); }"
+      "css": ".ds-plate-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 0.5rem; width: 6.5rem; } .ds-plate { display: flex; flex-direction: column; width: 100%; overflow: hidden; border-radius: 9999px 9999px 0 0; border: 1px solid var(--color-input, #8c8268); background: var(--color-card, #faf7ef); outline: 1px solid var(--color-border, #d3c8ae); outline-offset: 2px; } .ds-half { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.125rem; padding: 0.5rem 0.25rem; background: var(--color-card, #faf7ef); border: 0; color: var(--color-foreground, #1d1c19); cursor: pointer; outline-offset: -4px; } .ds-half span { font-family: 'Alegreya Sans SC', sans-serif; font-size: 0.9rem; color: var(--color-muted-foreground, #57544c); } .ds-upper { min-height: 7rem; padding-top: 1rem; } .ds-lower { min-height: 3rem; border-top: 1px solid var(--color-border, #d3c8ae); } .ds-half:hover, .ds-half:active { background: var(--color-muted, #e7dfcc); } .ds-half[aria-pressed=true] { background: var(--color-primary, #2f5e34); color: var(--color-primary-foreground, #faf7ef); } .ds-half[aria-pressed=true] span { color: inherit; } .ds-half:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); } .ds-zone { font-family: 'Alegreya Sans SC', sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 0.025em; color: var(--color-foreground, #1d1c19); }"
     },
     {
       "name": "Habit Tracker Row",
@@ -357,12 +376,12 @@
       "refersTo": "tracker-cell",
       "description": "Habit name, italic stage, progress, and a fixed seven-day strip of tap cells.",
       "html": "<div class=\"ds-row\"><div class=\"ds-row-head\"><span><span class=\"ds-name\">Morning wind down</span><span class=\"ds-stage\">seed</span></span><span class=\"ds-progress\">2 of 7 this week</span></div><div class=\"ds-strip\"><button class=\"ds-cell\"></button><button class=\"ds-cell ds-done\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></button><button class=\"ds-cell ds-missed\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button><span class=\"ds-notdue\">–</span><button class=\"ds-cell\"></button><button class=\"ds-cell ds-done\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg></button><button class=\"ds-cell\"></button></div></div>",
-      "css": ".ds-row { padding: 0.75rem 0; border-bottom: 1px solid var(--color-border, #d3c8ae); max-width: 22rem; } .ds-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; margin-bottom: 0.5rem; } .ds-name { font-weight: 500; } .ds-stage { display: block; font-family: 'Alegreya Variable', serif; font-style: italic; font-size: 0.95rem; color: var(--color-stage-seed, #7a5a1e); } .ds-progress { font-size: 0.9rem; color: var(--color-muted-foreground, #57544c); white-space: nowrap; } .ds-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.375rem; } .ds-cell { height: 2.75rem; display: grid; place-items: center; border: 1px solid var(--color-input, #8c8268); border-radius: 3px; background: transparent; color: var(--color-foreground, #1d1c19); cursor: pointer; } .ds-cell:hover { background: var(--color-muted, #e7dfcc); } .ds-done { background: var(--color-primary, #2f5e34); color: var(--color-primary-foreground, #faf7ef); border-color: transparent; box-shadow: inset 0 0 0 2px var(--color-primary, #2f5e34), inset 0 0 0 3px color-mix(in oklch, var(--color-primary-foreground, #faf7ef) 45%, transparent); } .ds-missed { background: var(--color-muted, #e7dfcc); color: var(--color-muted-foreground, #57544c); } .ds-cell:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; } .ds-notdue { display: grid; place-items: center; height: 2.75rem; color: var(--color-muted-foreground, #57544c); }"
+      "css": ".ds-row { padding: 0.75rem 0; border-bottom: 1px solid var(--color-border, #d3c8ae); max-width: 22rem; } .ds-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; margin-bottom: 0.5rem; } .ds-name { font-weight: 500; } .ds-stage { display: block; font-family: 'Alegreya Variable', serif; font-style: italic; font-size: 0.95rem; color: var(--color-stage-seed, #7a5a1e); } .ds-progress { font-size: 0.9rem; color: var(--color-muted-foreground, #57544c); white-space: nowrap; } .ds-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.375rem; } .ds-cell { height: 3rem; display: grid; place-items: center; border: 1px solid var(--color-input, #8c8268); border-radius: 3px; background: transparent; color: var(--color-foreground, #1d1c19); cursor: pointer; } .ds-cell:hover { background: var(--color-muted, #e7dfcc); } .ds-done { background: var(--color-primary, #2f5e34); color: var(--color-primary-foreground, #faf7ef); border-color: transparent; box-shadow: inset 0 0 0 2px var(--color-primary, #2f5e34), inset 0 0 0 3px color-mix(in oklch, var(--color-primary-foreground, #faf7ef) 45%, transparent); } .ds-weed { background: var(--color-foreground, #1d1c19); color: var(--color-background, #f3eee2); border-color: transparent; } .ds-missed { background: var(--color-muted, #e7dfcc); color: var(--color-muted-foreground, #57544c); } .ds-cell:focus-visible { outline: 2px solid var(--color-ring, #2f5e34); outline-offset: 2px; } .ds-notdue { display: grid; place-items: center; height: 3rem; color: var(--color-muted-foreground, #57544c); }"
     }
   ],
   "narrative": {
     "northStar": "The Botanical Folio",
-    "overview": "Every screen is one engraved plate from a naturalist's folio. A cream ground carries sepia hairline rules and fruit-black ink. Leaf green is the only colour that says \"this is chosen\" or \"this is done\". Scarlet appears in one place only: a weed over its ceiling.\n\nThe plate is calm and quiet, built for a phone and for low capacity. Structure comes from rules and frames, not from cards or shadows. Headings are set in Alegreya italic, like a plate caption. Running text is Alegreya Sans. Small labels on controls are Alegreya Sans SC. Imagery is line engraving: hatching and cross-hatching stand in for tone.\n\nAt night the plate turns to pressed-leaf green-black with cream ink. Night follows the device setting only (`userInterfaceStyle: automatic`); there is no manual toggle.\n\nThe world rejects the wellness stack of rounded cards and emoji faces, and the wide spreadsheet tracker.",
+    "overview": "**Creative North Star: \"The Botanical Folio\"**\n\nEvery screen is one engraved plate from a naturalist's folio. A cream ground carries sepia hairline rules and fruit-black ink. Leaf green is the only colour that says \"this is chosen\" or \"this is done\". Scarlet appears in one place only: a weed over its ceiling.\n\nThe plate is calm and quiet, built for a phone and for low capacity. Structure comes from rules and frames, not from cards or shadows. Headings are set in Alegreya italic, like a plate caption. Running text is Alegreya Sans. Small labels on controls are Alegreya Sans SC. Imagery is line engraving: hatching and cross-hatching stand in for tone.\n\nAt night the plate turns to pressed-leaf green-black with cream ink. Night follows the device setting only (`userInterfaceStyle: automatic`); there is no manual toggle.\n\nThe world rejects the wellness stack of rounded cards and emoji faces, and the wide spreadsheet tracker.",
     "keyCharacteristics": [
       "Cream plate, sepia rules, fruit-black ink.",
       "Leaf green marks done and selected; scarlet marks only a weed over its ceiling.",
@@ -406,7 +425,7 @@
     "dos": [
       "Do open each section with the engraved double rule (3px double, sepia edge).",
       "Do set every heading in Alegreya italic and every control label in Alegreya Sans SC.",
-      "Do keep every tap target at least 2.75rem (44px) tall.",
+      "Do keep every tap target at least 3rem (48dp) tall.",
       "Do draw icons and illustration as thin line engravings in the current text colour, with hatching for tone.",
       "Do give every light colour token a night twin under `@variant dark` in `tokens.css`.",
       "Do use the shadcn token classes (`bg-primary`, `text-muted-foreground`), never raw hex in components."

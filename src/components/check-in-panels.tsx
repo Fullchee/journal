@@ -151,7 +151,7 @@ export function CheckInSearch({ onOpen }: { onOpen: (checkIn: CheckIn) => void }
     <View className="gap-2">
       <View className="flex-row gap-2">
         <TextInput
-          className="border-input bg-background text-foreground min-h-11 flex-1 rounded-md border px-3 font-sans text-base"
+          className="border-input bg-background text-foreground min-h-12 flex-1 rounded-button border px-3 font-sans text-base"
           accessibilityLabel="Search Check-ins"
           placeholder="Search Check-ins"
           placeholderTextColorClassName="accent-muted-foreground"

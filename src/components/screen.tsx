@@ -1,4 +1,4 @@
-import { Text } from "@/ui";
+import { DoubleRule, Text } from "@/ui";
 import { BottomTabBarHeightContext } from "expo-router/js-tabs";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { use, type ReactNode } from "react";
@@ -43,6 +43,7 @@ export function Screen({ children }: { children: ReactNode }) {
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="gap-2">
+      <DoubleRule className="mb-3" />
       <Text aria-level={2} variant="headline">
         {title}
       </Text>

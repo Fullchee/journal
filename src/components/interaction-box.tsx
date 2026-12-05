@@ -119,7 +119,7 @@ interface SlotProps {
 
 function SlotRow({ slot, everyone, update, remove }: SlotProps) {
   return (
-    <View className="border-border gap-2 rounded-lg border p-3">
+    <View className="border-border gap-2 rounded-sm border p-3">
       {slot.picked === null ? (
         <PersonPicker
           slot={slot}

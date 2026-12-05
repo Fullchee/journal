@@ -17,7 +17,7 @@ import {
   type Habit,
   type HabitFilters,
 } from "@/core";
-import { Button, HabitCard, Icon, Text, type HabitCardProps } from "@/ui";
+import { Button, DoubleRule, HabitCard, Icon, Text, type HabitCardProps } from "@/ui";
 import { router, useLocalSearchParams, useRouter } from "expo-router";
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -94,7 +94,7 @@ function OneOffRow({ habit, overdue }: { habit: Habit; overdue: boolean }) {
     <Pressable
       role="button"
       aria-label={overdue ? `${habit.name}, overdue since ${date}` : `${habit.name}, ${date}`}
-      className="border-border min-h-11 flex-row items-center gap-3 rounded-md border px-3 py-2"
+      className="border-border min-h-12 flex-row items-center gap-3 rounded-button border px-3 py-2"
       onPress={() => openEditor(habit.id)}
     >
       <Text className="flex-1">{habit.name}</Text>
@@ -356,7 +356,8 @@ export default function HabitsScreen() {
           )}
         </View>
       </View>
-      <View className="border-border border-t pt-4">
+      <View className="gap-5">
+        <DoubleRule />
         <RestMode />
       </View>
     </ScrollView>

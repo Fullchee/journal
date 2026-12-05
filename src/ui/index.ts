@@ -53,3 +53,5 @@ export * from "./components/streak-grid";
 export * from "./components/date-field";
 
 export * from "./components/time-field";
+
+export * from "./components/double-rule";

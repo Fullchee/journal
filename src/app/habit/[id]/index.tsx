@@ -21,7 +21,7 @@ import {
   type Reschedule,
   causeLine,
 } from "@/core";
-import { Button, Icon, Text } from "@/ui";
+import { Button, DoubleRule, Icon, Text } from "@/ui";
 import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import Archive from "lucide-react-native/icons/archive";
 import ArchiveRestore from "lucide-react-native/icons/archive-restore";
@@ -74,7 +74,8 @@ function RescheduleRow({ from, to, cause, note }: Reschedule) {
 
 function RescheduleHistory({ reschedules }: { reschedules: Reschedule[] }) {
   return (
-    <View className="border-border gap-2 border-t pt-4">
+    <View className="gap-2">
+      <DoubleRule className="mb-3" />
       <Text aria-level={2} variant="headline">
         Reschedules
       </Text>
@@ -366,7 +367,7 @@ function HistorySummaryLink({ habit }: { habit: Habit }) {
       <Pressable
         role="link"
         aria-label={`History of ${habit.name}`}
-        className="border-border rounded-md border p-3"
+        className="border-border rounded-sm border p-3"
         onPress={openHistory}
       >
         <HistorySummary history={history} />

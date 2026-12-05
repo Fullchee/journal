@@ -36,7 +36,7 @@ interface RowProps {
 
 function EntryRow({ row: { entry, habit, overlap }, habits, now, update, remove }: RowProps) {
   return (
-    <View className="border-border gap-3 rounded-lg border p-3">
+    <View className="border-border gap-3 rounded-sm border p-3">
       <ChoiceChips
         label="Habit"
         options={habits.map(({ id, name }) => ({ id, label: name }))}

@@ -40,7 +40,7 @@ export function PlanNext({ blocks, day, offline = false, onOpenPlan }: PlanNextP
       {blocks.map((block) => (
         <View
           key={block.start}
-          className="border-border bg-card flex-row gap-3 rounded-md border p-3"
+          className="border-border bg-card flex-row gap-3 rounded-sm border p-3"
         >
           <Text className="font-sans-bold">
             {clockLabel(formatMinutes(block.start))}–{clockLabel(formatMinutes(block.end))}

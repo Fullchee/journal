@@ -77,7 +77,7 @@ function PageLinks({ onNavigate }: { onNavigate: () => void }) {
               router.navigate(href);
             }}
             className={cn(
-              "min-h-12 flex-row items-center gap-3 rounded-md px-3 active:bg-accent web:hover:bg-accent",
+              "min-h-12 flex-row items-center gap-3 rounded-button px-3 active:bg-accent web:hover:bg-accent",
               selected && "bg-accent",
             )}
           >
@@ -104,7 +104,7 @@ export function SidebarButton() {
       role="button"
       aria-label="Open sidebar"
       onPress={() => setOpen(true)}
-      className="active:bg-accent web:hover:bg-accent size-12 items-center justify-center rounded-md"
+      className="active:bg-accent web:hover:bg-accent size-12 items-center justify-center rounded-button"
     >
       <Icon as={Menu} />
     </Pressable>

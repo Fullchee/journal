@@ -100,7 +100,7 @@ function CheckInEntry({ c, places, habitNames, partNames, selected, onEdit, card
       ref={cardRef}
       testID={`check-in-${c.id}`}
       className={cn(
-        "rounded-md border bg-card px-4",
+        "rounded-sm border bg-card px-4",
         selected ? "border-2 border-primary" : "border-border",
       )}
     >
