@@ -94,7 +94,7 @@ function OneOffRow({ habit, overdue }: { habit: Habit; overdue: boolean }) {
     <Pressable
       role="button"
       aria-label={overdue ? `${habit.name}, overdue since ${date}` : `${habit.name}, ${date}`}
-      className="rounded-button border-border min-h-12 flex-row items-center gap-3 border px-3 py-2"
+      className="border-border min-h-12 flex-row items-center gap-3 rounded-button border px-3 py-2"
       onPress={() => openEditor(habit.id)}
     >
       <Text className="flex-1">{habit.name}</Text>

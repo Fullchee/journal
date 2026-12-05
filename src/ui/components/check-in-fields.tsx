@@ -154,7 +154,7 @@ function Axis<O extends string>({
       <Text variant="label" className="text-muted-foreground">
         {label}
       </Text>
-      <View className="border-border rounded-button flex-row self-start border p-0.5">
+      <View className="border-border flex-row self-start rounded-button border p-0.5">
         {options.map((option) => (
           <Button
             key={option}

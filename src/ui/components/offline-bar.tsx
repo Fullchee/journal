@@ -9,7 +9,7 @@ export function OfflineBar() {
     <View className="border-border bg-foreground pt-safe items-center border-b">
       <Text
         aria-live="polite"
-        className="font-label text-background text-xs leading-4 tracking-wide"
+        className="text-background font-label text-xs leading-4 tracking-wide"
       >
         Offline
       </Text>

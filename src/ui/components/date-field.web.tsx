@@ -10,7 +10,7 @@ export function DateField({ label, value, min, max, onChange }: DateFieldProps) 
       min={min}
       max={max}
       onChange={(event) => onChange(event.target.value)}
-      className="rounded-button border-input bg-background text-foreground min-h-12 border px-3 scheme-light dark:scheme-dark"
+      className="border-input bg-background text-foreground min-h-12 rounded-button border px-3 scheme-light dark:scheme-dark"
     />
   );
 }

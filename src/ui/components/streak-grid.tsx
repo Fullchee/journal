@@ -56,7 +56,7 @@ export function StreakGrid({ habit, streak, now }: StreakGridProps) {
           {WEEKDAYS.map((weekday) => (
             <Text
               key={weekday}
-              className="font-label text-muted-foreground w-7 text-center text-xs"
+              className="text-muted-foreground w-7 text-center font-label text-xs"
             >
               {weekday.charAt(0)}
             </Text>

@@ -104,7 +104,7 @@ export function SidebarButton() {
       role="button"
       aria-label="Open sidebar"
       onPress={() => setOpen(true)}
-      className="rounded-button active:bg-accent web:hover:bg-accent size-12 items-center justify-center"
+      className="active:bg-accent web:hover:bg-accent size-12 items-center justify-center rounded-button"
     >
       <Icon as={Menu} />
     </Pressable>
