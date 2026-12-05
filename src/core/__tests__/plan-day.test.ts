@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   busySpans,
+  deviceBusy,
   fitBlocks,
   freeWindows,
   isJobHours,
@@ -8,6 +9,7 @@ import {
   planActionTask,
   poolOf,
   targetDay,
+  type DeviceEvent,
   type PlanActionRow,
   type SizedTask,
 } from "@/core/plan-day";
@@ -203,4 +205,20 @@ const actionName = (over: Partial<PlanActionRow>) =>
 test("planActionTask names a PR without a link, or a Ticket without a PR, as it has them", () => {
   assert.equal(actionName({ url: null, ticket: null, title: null }), "Fix web#12");
   assert.equal(actionName({ kind: "scenario", pr: null, url: null, title: "" }), "Scenario: APP-7");
+});
+
+describe("deviceBusy", () => {
+  test("reads a phone event's Date times as ISO instants", () => {
+    const event: DeviceEvent = {
+      startDate: new Date("2026-12-07T16:00:00.000Z"),
+      endDate: new Date("2026-12-07T16:30:00.000Z"),
+      allDay: false,
+      status: "confirmed",
+      availability: "busy",
+    };
+
+    assert.deepEqual(deviceBusy([event]), [
+      { start: "2026-12-07T16:00:00.000Z", end: "2026-12-07T16:30:00.000Z" },
+    ]);
+  });
 });
