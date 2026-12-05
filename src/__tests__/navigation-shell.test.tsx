@@ -111,13 +111,26 @@ describe("phone layout", () => {
     mockWindow.width = 390;
   });
 
-  it("opens on Check-in with two tabs and the log composer", async () => {
+  it("opens on Check-in with four tabs and the log composer", async () => {
     await renderRouter(APP_DIR);
 
     expect(screen).toHavePathname("/");
     expect(tab("Check-in")).toBeOnTheScreen();
     expect(tab("Today")).toBeOnTheScreen();
+    expect(tab("Plan the day")).toBeOnTheScreen();
+    expect(tab("Close the day")).toBeOnTheScreen();
     expect(screen.getByLabelText("Log something")).toBeOnTheScreen();
+  });
+
+  it("goes back to Today after opening the plan from it", async () => {
+    await renderRouter(APP_DIR, { initialUrl: "/today" });
+
+    await userEvent.press(
+      within(screen.getByTestId("today-scroll")).getByRole("button", { name: "Plan the day" }),
+    );
+    expect(screen).toHavePathname("/plan");
+
+    await testRouter.back("/today");
   });
 
   it("hides the other pages' tabs", async () => {

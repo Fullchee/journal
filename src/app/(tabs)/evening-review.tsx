@@ -20,6 +20,7 @@ import { View } from "react-native";
 import { ChoiceRow, type Choice } from "@/components/choice-row";
 import { Screen, Section } from "@/components/screen";
 import { StatusText } from "@/components/status-text";
+import { useFocusDay } from "@/hooks/use-focus-day";
 import { eveningReviewQuery, useConfirmReview, useDeleteEvent } from "@/lib/data/evening-review";
 
 type Pick = "done" | "no" | "outside" | "avoidance";
@@ -184,7 +185,7 @@ function LinkedEvents({
 }) {
   if (reviewed) return <StatusText>This day is confirmed.</StatusText>;
 
-  if (events.length > 0) return <Review day={day} events={events} />;
+  if (events.length > 0) return <Review key={day} day={day} events={events} />;
 
   return others.length === 0 ? <Text variant="muted">No events on this day.</Text> : null;
 }
@@ -196,7 +197,7 @@ const FAILURE_TEXT = {
 
 export default function EveningReview() {
   const { day: asked } = useLocalSearchParams<{ day?: string }>();
-  const [today] = useState(() => torontoDay(new Date()));
+  const today = useFocusDay(torontoDay);
   const day = asked ?? today;
   const review = useQuery(eveningReviewQuery(day));
 

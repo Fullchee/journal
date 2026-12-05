@@ -19,6 +19,7 @@ import { NoteMarkdown } from "@/components/note-body";
 import { BlocksView, ProposedDay } from "@/components/plan-day/blocks-view";
 import { TriageList } from "@/components/plan-day/triage-list";
 import { Screen, Section } from "@/components/screen";
+import { useFocusDay } from "@/hooks/use-focus-day";
 import { useIsOnline } from "@/lib/data/data-provider";
 import {
   busyQuery,
@@ -44,14 +45,14 @@ const STEP_NAMES: Record<StepName, string> = {
 
 export default function Planner() {
   const online = useIsOnline();
-  // Fixed for the visit, so crossing 17:00 mid-plan doesn't switch the day being planned.
-  const [day] = useState(() => targetDay(new Date()));
+  // Fixed while the tab has focus, so crossing 17:00 mid-plan doesn't switch the day being planned.
+  const day = useFocusDay(targetDay);
   const tasks = useQuery(planTasksQuery(day));
 
   if (tasks.data?.tasks.length === 0 && tasks.data.workPlan.length === 0)
     return <NothingToPlan body={tasks.data} day={day} />;
 
-  if (tasks.data) return <PlanFlow body={tasks.data} day={day} online={online} />;
+  if (tasks.data) return <PlanFlow key={day} body={tasks.data} day={day} online={online} />;
 
   return (
     <Screen>

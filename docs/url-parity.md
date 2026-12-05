@@ -13,7 +13,7 @@ Every page URL of the SvelteKit `journal` app (`src/routes`, plus `static/`) ope
 | `/notes/<type>/<id>` | `(tabs)/(notes)/notes/[type]/[id].tsx` |                                                                                             |
 | `/connections`       | `(tabs)/connections/index.tsx`         |                                                                                             |
 | `/connections/<id>`  | `(tabs)/connections/[id].tsx`          |                                                                                             |
-| `/plan`              | `plan.tsx`                             |                                                                                             |
+| `/plan`              | `(tabs)/plan.tsx`                      |                                                                                             |
 | `/session-brief`     | `session-brief.tsx`                    |                                                                                             |
 | `/health-plan`       | `(tabs)/(notes)/health-plan.tsx`       |                                                                                             |
 | `/privacy`, `/terms` | `public/{privacy,terms}.html`          | Web only: the static legal pages.                                                           |

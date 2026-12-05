@@ -1,5 +1,5 @@
 import type { OtherEvent, ReviewEvent, ReviewNote } from "@/core";
-import { renderRouter, screen, waitFor, within } from "expo-router/testing-library";
+import { renderRouter, screen, testRouter, waitFor, within } from "expo-router/testing-library";
 import { userEvent } from "@testing-library/react-native";
 
 import { ApiError } from "@/lib/api/errors";
@@ -185,6 +185,19 @@ it("reviews today when no day is given", async () => {
   await renderRouter(APP_DIR, { initialUrl: "/evening-review" });
 
   expect(await screen.findByText("This day is confirmed.")).toBeOnTheScreen();
+});
+
+it("reviews the new day when the tab opens again the next day", async () => {
+  jest.setSystemTime(new Date("2026-11-12T20:00:00-05:00"));
+  fakeApi({ "/api/evening-review": reply(ok([], true)) });
+  await renderRouter(APP_DIR, { initialUrl: "/evening-review" });
+  expect(await screen.findByText("Thu 12 Nov")).toBeOnTheScreen();
+
+  jest.setSystemTime(new Date("2026-11-13T20:00:00-05:00"));
+  await testRouter.navigate("/today");
+  await testRouter.navigate("/evening-review");
+
+  expect(await screen.findByText("Fri 13 Nov")).toBeOnTheScreen();
 });
 
 it("says a confirmed day is confirmed", async () => {

@@ -303,7 +303,7 @@ Pressed into the paper, not floating on it. `Button` in `src/ui`.
 ### Navigation
 
 - **Tabs:** Check-in (home) and Today, each a 1.5px line icon (lucide) with a small-caps label.
-- **Sidebar:** every page: Check-in, Today, Habits, Check-ins, Connections, Notes, Plan the day, Evening review, Weekly retro and Focus. On phones the header's menu button opens it over a scrim; Back or a tap on the scrim closes it.
+- **Sidebar:** every page: Check-in, Today, Plan the day, Close the day, Habits, Check-ins, Connections, Notes, Weekly retro and Focus. On phones the header's menu button opens it over a scrim; Back or a tap on the scrim closes it.
 - **Phones:** a bottom tab bar on the cream ground, under a double rule.
 - **Wide:** no tab bar; the sidebar sits beside the page inside the page frame.
 - **States:** inactive in graphite; active in leaf green.

@@ -1,6 +1,8 @@
 import { Tabs } from "expo-router/js-tabs";
 import CalendarCheck from "lucide-react-native/icons/calendar-check";
 import CloudSun from "lucide-react-native/icons/cloud-sun";
+import ListTodo from "lucide-react-native/icons/list-todo";
+import Moon from "lucide-react-native/icons/moon";
 import type { LucideIcon } from "lucide-react-native";
 import { Text, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -53,7 +55,7 @@ function TabLabel({ color, children }: TabLabelProps) {
 
 const IN_SIDEBAR = { tabBarItemStyle: { display: "none" } } as const;
 
-/** Two tabs, Check-in and Today; the sidebar holds every page. */
+/** Four tabs, Check-in, Today, Plan the day and Close the day; the sidebar holds every page. */
 export default function TabsLayout() {
   const isWide = useIsWide();
   const { bottom } = useSafeAreaInsets();
@@ -67,6 +69,8 @@ export default function TabsLayout() {
       <View className="lg:border-border w-full max-w-5xl flex-1 lg:border-x">
         <SidebarLayout>
           <Tabs
+            // Back returns to the tab you came from, such as Today after its Plan the day button.
+            backBehavior="history"
             screenOptions={{
               tabBarPosition: "bottom",
               tabBarLabelPosition: "below-icon",
@@ -84,6 +88,14 @@ export default function TabsLayout() {
             <Tabs.Screen
               name="today"
               options={{ title: "Today", tabBarIcon: tabIcon(CalendarCheck) }}
+            />
+            <Tabs.Screen
+              name="plan"
+              options={{ title: "Plan the day", tabBarIcon: tabIcon(ListTodo) }}
+            />
+            <Tabs.Screen
+              name="evening-review"
+              options={{ title: "Close the day", tabBarIcon: tabIcon(Moon) }}
             />
             {/* The sidebar reaches the rest. SDK 58's `href: null` redirects away from a tab, so only its button hides. */}
             <Tabs.Screen name="habits" options={{ title: "Habits", ...IN_SIDEBAR }} />

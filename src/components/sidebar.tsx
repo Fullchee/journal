@@ -25,16 +25,16 @@ interface Page {
   icon: LucideIcon;
 }
 
-// The tab bar holds the first two; every page is here, so the sidebar alone reaches all of them.
+// The tab bar holds the first four; every page is here, so the sidebar alone reaches all of them.
 const PAGES: Page[] = [
   { href: "/", label: "Check-in", icon: CloudSun },
   { href: "/today", label: "Today", icon: CalendarCheck },
+  { href: "/plan", label: "Plan the day", icon: ListTodo },
+  { href: "/evening-review", label: "Close the day", icon: Moon },
   { href: "/habits", label: "Habits", icon: Sprout },
   { href: "/check-ins", label: "Check-ins", icon: History },
   { href: "/connections", label: "Connections", icon: Users },
   { href: "/notes", label: "Notes", icon: BookOpen },
-  { href: "/plan", label: "Plan the day", icon: ListTodo },
-  { href: "/evening-review", label: "Evening review", icon: Moon },
   { href: "/weekly-review", label: "Weekly retro", icon: CalendarRange },
   { href: "/focus", label: "Focus", icon: Timer },
 ];
