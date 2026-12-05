@@ -151,7 +151,7 @@ export function CheckInSearch({ onOpen }: { onOpen: (checkIn: CheckIn) => void }
     <View className="gap-2">
       <View className="flex-row gap-2">
         <TextInput
-          className="min-h-12 flex-1 rounded-button border border-input bg-background px-3 font-sans text-base text-foreground"
+          className="rounded-button border-input bg-background text-foreground min-h-12 flex-1 border px-3 font-sans text-base"
           accessibilityLabel="Search Check-ins"
           placeholder="Search Check-ins"
           placeholderTextColorClassName="accent-muted-foreground"
@@ -180,7 +180,7 @@ export function CheckInSearch({ onOpen }: { onOpen: (checkIn: CheckIn) => void }
                 role="button"
                 aria-label={`Open Check-in, ${dateOf(c)}, ${c.zone}`}
                 onPress={() => onOpen(c)}
-                className="min-h-12 justify-center py-2 active:bg-accent"
+                className="active:bg-accent min-h-12 justify-center py-2"
               >
                 <Text className="text-sm">
                   {dateOf(c)} · {c.zone}

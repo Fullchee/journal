@@ -100,7 +100,7 @@ function Entry({ node }: { node: EntryNode }) {
   const status = <StatusLabel status={statusOf(node.entry)} />;
 
   return (
-    <View className="border-b border-border">
+    <View className="border-border border-b">
       {node.name === null ? (
         <View className="gap-1 py-3">
           {status}
@@ -156,7 +156,7 @@ export function WorkDaySection({ day }: { day: WorkWeekDay }) {
             Code reviews
           </Text>
           {day.reviews.map((review) => (
-            <View key={review.pr} className="border-b border-border">
+            <View key={review.pr} className="border-border border-b">
               <WorkRow
                 name={`${review.pr} · ${review.author}`}
                 detail={review.title}
@@ -181,7 +181,7 @@ const BAND = { low: 0.7, high: 0.85 };
 function Band({ at }: { at: number }) {
   return (
     <View
-      className="absolute inset-x-0 border-t border-dashed border-input"
+      className="border-input absolute inset-x-0 border-t border-dashed"
       // oxlint-disable-next-line shadcn/no-inline-styles -- the band sits at its hit-rate threshold
       style={{ bottom: `${at * 100}%` }}
     />
@@ -197,9 +197,9 @@ function HitRateColumn({ plan }: { plan: ScoredPlan }) {
       className="flex-1 items-center gap-1"
     >
       <Text className="text-sm">{percent(plan.hitRate)}</Text>
-      <View className="h-16 w-full justify-end rounded-sm border border-input">
+      <View className="border-input h-16 w-full justify-end rounded-sm border">
         {/* oxlint-disable-next-line shadcn/no-inline-styles -- the bar's height is the hit rate */}
-        <View className="w-full bg-primary" style={{ height: `${plan.hitRate * 100}%` }} />
+        <View className="bg-primary w-full" style={{ height: `${plan.hitRate * 100}%` }} />
         <Band at={BAND.low} />
         <Band at={BAND.high} />
       </View>

@@ -141,7 +141,7 @@ export function ZonePlates({ picked, marked, onPick }: ZonePlatesProps) {
           {pair.map((plate) => (
             <View key={plate.zone} className="flex-1 items-center gap-2">
               {/* The offset frame: a hairline 3px outside the plate's own engraved edge. */}
-              <View className="w-full rounded-t-full border border-border p-0.5">
+              <View className="border-border w-full rounded-t-full border p-0.5">
                 <View
                   className={cn(
                     "border-input w-full overflow-hidden rounded-t-full border",

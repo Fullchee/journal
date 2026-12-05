@@ -290,7 +290,7 @@ function EditorFooter({
   onSave: () => void;
 }) {
   return (
-    <View className="gap-2 border-t border-border p-4">
+    <View className="border-border gap-2 border-t p-4">
       {problem !== null && <Text variant="muted">{DRAFT_PROBLEMS[problem]}</Text>}
       {saveFailure && <Text className="text-destructive">{saveError(saveFailure)}</Text>}
       {isDeleteFailed && <Text className="text-destructive">{"Couldn't delete. Try again."}</Text>}
@@ -325,7 +325,7 @@ function SavedHabitActions({
   return (
     <>
       {oneOff && <RescheduleHistory reschedules={reschedules} />}
-      <View className="mt-4 flex-row flex-wrap gap-2 border-t border-border pt-4">
+      <View className="border-border mt-4 flex-row flex-wrap gap-2 border-t pt-4">
         {!oneOff && (
           <Button variant="outline" className="flex-1" onPress={onToggleActive}>
             <Icon as={draft.active ? Archive : ArchiveRestore} />
@@ -367,7 +367,7 @@ function HistorySummaryLink({ habit }: { habit: Habit }) {
       <Pressable
         role="link"
         aria-label={`History of ${habit.name}`}
-        className="rounded-sm border border-border p-3"
+        className="border-border rounded-sm border p-3"
         onPress={openHistory}
       >
         <HistorySummary history={history} />

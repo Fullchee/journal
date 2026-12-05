@@ -31,7 +31,7 @@ function LinkedRow({
   onChange: (change: LinkChange) => void;
 }) {
   return (
-    <View role="listitem" className="gap-2 border-b border-border pb-3">
+    <View role="listitem" className="border-border gap-2 border-b pb-3">
       <Text>{link.summary}</Text>
       <ChoiceRow
         legend="When I don't review the day"

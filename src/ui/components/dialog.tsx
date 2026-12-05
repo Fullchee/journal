@@ -94,7 +94,7 @@ function DialogContent({
           >
             <Icon
               as={X}
-              className="size-4 shrink-0 text-accent-foreground web:pointer-events-none"
+              className="text-accent-foreground size-4 shrink-0 web:pointer-events-none"
             />
             <Text className="sr-only">Close</Text>
           </DialogPrimitive.Close>

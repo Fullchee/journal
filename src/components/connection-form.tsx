@@ -55,7 +55,7 @@ function MeetupFields({
   onRemove: () => void;
 }) {
   return (
-    <View className="gap-2 border-b border-border pb-3">
+    <View className="border-border gap-2 border-b pb-3">
       <View className="flex-row gap-2">
         <Input
           aria-label="Where you see them"
@@ -131,7 +131,7 @@ function DateFields({
   const known = hasYear(date.date);
 
   return (
-    <View className="gap-2 border-b border-border pb-3">
+    <View className="border-border gap-2 border-b pb-3">
       <View className="flex-row gap-2">
         <Input
           aria-label="What's the date"

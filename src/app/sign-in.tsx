@@ -22,7 +22,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <View className="flex-1 items-center justify-center gap-4 bg-background p-6">
+    <View className="bg-background flex-1 items-center justify-center gap-4 p-6">
       {status === "not-owner" ? <NotOwner /> : <Welcome />}
       <Button onPress={start} disabled={!online || busy} className="w-full max-w-xs">
         <Text>{status === "not-owner" ? "Sign in with another account" : "Sign in"}</Text>

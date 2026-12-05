@@ -124,7 +124,7 @@ function DayByDay({ rows }: { rows: BriefRow[] }) {
   if (isWide) {
     return (
       <View role="table">
-        <View role="row" className="flex-row border-b border-border pb-1">
+        <View role="row" className="border-border flex-row border-b pb-1">
           {COLUMNS.map((name) => (
             <Text key={name} role="columnheader" variant="label" className="mr-2 flex-1">
               {name}
@@ -133,7 +133,7 @@ function DayByDay({ rows }: { rows: BriefRow[] }) {
         </View>
         {rows.map((row, i) => (
           // eslint-disable-next-line eslint-react/no-array-index-key -- the brief is a read-only snapshot that never reorders, and rows have no id
-          <View key={i} role="row" className="flex-row border-b border-border py-1">
+          <View key={i} role="row" className="border-border flex-row border-b py-1">
             {cellsOf(row).map(({ column, text }) => (
               <Text key={column} role="cell" className="mr-2 flex-1 text-sm">
                 {text}
@@ -149,7 +149,7 @@ function DayByDay({ rows }: { rows: BriefRow[] }) {
     <View className="gap-2">
       {rows.map((row, i) => (
         // eslint-disable-next-line eslint-react/no-array-index-key -- the brief is a read-only snapshot that never reorders, and rows have no id
-        <View key={i} className="gap-1 rounded-sm border border-border bg-card p-3">
+        <View key={i} className="border-border bg-card gap-1 rounded-sm border p-3">
           <Text className="font-sans-bold">
             {row.day} {row.time} · {row.zone} ({row.score})
           </Text>

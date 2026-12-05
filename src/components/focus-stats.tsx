@@ -26,7 +26,7 @@ const atLabel = (at: string) => `${dayLabel(torontoDay(at))}, ${clockLabel(toron
 
 function Row({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <View className="gap-0.5 border-b border-border py-2">
+    <View className="border-border gap-0.5 border-b py-2">
       <View className="flex-row justify-between gap-3">
         <Text>{label}</Text>
         <Text>{value}</Text>

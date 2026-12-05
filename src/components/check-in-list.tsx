@@ -48,7 +48,7 @@ function Row({
       onPress={onEdit}
       role="button"
       aria-label={editLabel}
-      className="min-h-12 flex-row items-baseline gap-3 py-2.5 active:bg-accent"
+      className="active:bg-accent min-h-12 flex-row items-baseline gap-3 py-2.5"
     >
       <View className="w-24">{label}</View>
       <View className="flex-1">{children}</View>
@@ -62,7 +62,7 @@ function DetailValue({ c, row }: { c: ShownCheckIn; row: DetailRow }) {
   return (
     <View className="flex-row flex-wrap gap-1.5" aria-label="Feelings">
       {listOf(c.thought).map((feeling) => (
-        <View key={feeling} className="rounded-sm border border-border px-2 py-0.5">
+        <View key={feeling} className="border-border rounded-sm border px-2 py-0.5">
           <Text className="text-sm">{feeling}</Text>
         </View>
       ))}

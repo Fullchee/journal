@@ -154,7 +154,7 @@ function Axis<O extends string>({
       <Text variant="label" className="text-muted-foreground">
         {label}
       </Text>
-      <View className="flex-row self-start rounded-full border border-border p-0.5">
+      <View className="border-border flex-row self-start rounded-full border p-0.5">
         {options.map((option) => (
           <Button
             key={option}
@@ -207,7 +207,7 @@ function Feelings({
           onPick={(next) => onQuadrant({ feelingEnergy: next })}
         />
       </View>
-      <View className="gap-2 border-t border-border pt-3">
+      <View className="border-border gap-2 border-t pt-3">
         {quadrant.length === 0 && (
           <Text variant="muted">
             Pick pleasant or unpleasant, and high or low, to see feelings.

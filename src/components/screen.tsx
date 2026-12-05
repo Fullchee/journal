@@ -23,7 +23,7 @@ export function Screen({ children }: { children: ReactNode }) {
     <KeyboardAvoidingView
       behavior="padding"
       keyboardVerticalOffset={headerHeight}
-      className="flex-1 bg-background"
+      className="bg-background flex-1"
       testID="screen-keyboard-avoider"
     >
       {useIsBesideList() && <FirstDetailWithoutUp />}
@@ -55,7 +55,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 /** Fills the detail pane on wide screens until a list item is picked. */
 export function EmptyPane({ children }: { children: string }) {
   return (
-    <View className="flex-1 items-center justify-center bg-background p-4">
+    <View className="bg-background flex-1 items-center justify-center p-4">
       <Text variant="muted">{children}</Text>
     </View>
   );

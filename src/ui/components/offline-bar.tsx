@@ -6,10 +6,10 @@ import { Text } from "./text";
 export function OfflineBar() {
   return (
     // pt-safe fills the area behind the status bar, so the label sits just below it.
-    <View className="items-center border-b border-border bg-foreground pt-safe">
+    <View className="border-border bg-foreground pt-safe items-center border-b">
       <Text
         aria-live="polite"
-        className="font-label text-xs leading-4 tracking-wide text-background"
+        className="font-label text-background text-xs leading-4 tracking-wide"
       >
         Offline
       </Text>

@@ -622,7 +622,7 @@ function More({ filled, children }: { filled: number; children: ReactNode }) {
       <Pressable
         role="button"
         aria-expanded={open}
-        className="min-h-11 flex-row items-center gap-2 border-t border-border pt-2"
+        className="border-border min-h-11 flex-row items-center gap-2 border-t pt-2"
         onPress={() => setOpen((was) => !was)}
       >
         <Icon as={open ? ChevronDown : ChevronRight} className="text-muted-foreground" />

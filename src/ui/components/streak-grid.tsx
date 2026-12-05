@@ -56,7 +56,7 @@ export function StreakGrid({ habit, streak, now }: StreakGridProps) {
           {WEEKDAYS.map((weekday) => (
             <Text
               key={weekday}
-              className="w-7 text-center font-label text-xs text-muted-foreground"
+              className="font-label text-muted-foreground w-7 text-center text-xs"
             >
               {weekday.charAt(0)}
             </Text>
@@ -81,7 +81,7 @@ export function StreakGrid({ habit, streak, now }: StreakGridProps) {
         {LEGEND.map(({ mark, label }) => (
           <View key={mark} className="flex-row items-center gap-1">
             <Mark mark={mark} />
-            <Text className="text-xs text-muted-foreground">{label}</Text>
+            <Text className="text-muted-foreground text-xs">{label}</Text>
           </View>
         ))}
       </View>

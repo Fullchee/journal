@@ -20,9 +20,9 @@ export function TwoPane({ list, children }: { list: ReactNode; children: ReactNo
   const [defaultPath, setDefaultPath] = useState<string | null>(null);
 
   return (
-    <View className="flex-1 flex-row bg-background">
+    <View className="bg-background flex-1 flex-row">
       {isWide && (
-        <View testID="list-pane" className="w-80 border-r border-border">
+        <View testID="list-pane" className="border-border w-80 border-r">
           <ListPaneContext value={defaultPath ?? pathname}>{list}</ListPaneContext>
         </View>
       )}

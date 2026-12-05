@@ -119,7 +119,7 @@ interface SlotProps {
 
 function SlotRow({ slot, everyone, update, remove }: SlotProps) {
   return (
-    <View className="gap-2 rounded-sm border border-border p-3">
+    <View className="border-border gap-2 rounded-sm border p-3">
       {slot.picked === null ? (
         <PersonPicker
           slot={slot}
@@ -296,7 +296,7 @@ export function InteractionBox({ everyone }: { everyone: ConnectionRef[] }) {
         </Button>
       </View>
       {state.status === "failed" && (
-        <Text aria-live="polite" className="text-sm text-destructive">
+        <Text aria-live="polite" className="text-destructive text-sm">
           {state.problem}
         </Text>
       )}

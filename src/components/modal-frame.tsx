@@ -18,7 +18,7 @@ export function ModalFrame({ title, children }: ModalFrameProps) {
 
   return (
     <View
-      className="flex-1 bg-background"
+      className="bg-background flex-1"
       // oxlint-disable-next-line shadcn/no-inline-styles -- OfflineFrame zeroes the top inset in context, which pt-safe ignores
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
     >

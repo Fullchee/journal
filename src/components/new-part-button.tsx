@@ -25,7 +25,7 @@ export function NewPartButton({ onCreated }: { onCreated: (part: PartRef) => voi
       </Button>
       <Modal visible={open} animationType="slide" onRequestClose={close}>
         <ScrollView
-          className="flex-1 bg-background"
+          className="bg-background flex-1"
           contentContainerClassName="w-full max-w-2xl gap-4 self-center p-4"
           contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}
           keyboardShouldPersistTaps="handled"

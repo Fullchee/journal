@@ -8,7 +8,7 @@ export function TimeField({ label, value, onChange }: TimeFieldProps) {
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="min-h-12 rounded-button border border-input bg-background px-3 text-foreground"
+      className="rounded-button border-input bg-background text-foreground min-h-12 border px-3"
     />
   );
 }

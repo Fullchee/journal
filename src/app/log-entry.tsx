@@ -36,7 +36,7 @@ interface RowProps {
 
 function EntryRow({ row: { entry, habit, overlap }, habits, now, update, remove }: RowProps) {
   return (
-    <View className="gap-3 rounded-sm border border-border p-3">
+    <View className="border-border gap-3 rounded-sm border p-3">
       <ChoiceChips
         label="Habit"
         options={habits.map(({ id, name }) => ({ id, label: name }))}
@@ -87,7 +87,7 @@ function EntryRow({ row: { entry, habit, overlap }, habits, now, update, remove 
         value={entry.note}
         onChangeText={(note) => update({ note })}
       />
-      {overlap !== null && <Text className="text-sm text-destructive">{overlap}</Text>}
+      {overlap !== null && <Text className="text-destructive text-sm">{overlap}</Text>}
       {remove && (
         <Button variant="ghost" size="sm" className="self-start" onPress={remove}>
           <Icon as={Trash2} />

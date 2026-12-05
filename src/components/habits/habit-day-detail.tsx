@@ -78,7 +78,7 @@ export function HabitDayDetail({
       {entries.map((entry) => (
         <View
           key={entry.id}
-          className="flex-row items-center justify-between border-b border-border"
+          className="border-border flex-row items-center justify-between border-b"
         >
           <Text>
             {clockLabel(entry.startTime)} · {minutesLabel(entry.minutes)}

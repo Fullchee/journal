@@ -94,7 +94,7 @@ function OneOffRow({ habit, overdue }: { habit: Habit; overdue: boolean }) {
     <Pressable
       role="button"
       aria-label={overdue ? `${habit.name}, overdue since ${date}` : `${habit.name}, ${date}`}
-      className="min-h-12 flex-row items-center gap-3 rounded-button border border-border px-3 py-2"
+      className="rounded-button border-border min-h-12 flex-row items-center gap-3 border px-3 py-2"
       onPress={() => openEditor(habit.id)}
     >
       <Text className="flex-1">{habit.name}</Text>
@@ -339,7 +339,7 @@ export default function HabitsScreen() {
 
   return (
     <ScrollView
-      className="flex-1 bg-background"
+      className="bg-background flex-1"
       contentContainerClassName="w-full max-w-5xl gap-4 self-center p-4"
     >
       <NewHabit kind={filters.kind} />

@@ -90,7 +90,7 @@ function InteractionRow({
     );
 
   return (
-    <View role="listitem" className="gap-1 border-b border-border pb-3">
+    <View role="listitem" className="border-border gap-1 border-b pb-3">
       <Text>{interactionLabel(interaction, today)}</Text>
       {interaction.note === "" ? null : <Text variant="muted">{interaction.note}</Text>}
       {withWhom === null ? null : <Text variant="muted">{withWhom}</Text>}

@@ -15,7 +15,7 @@ interface LogSaveFooterProps {
 
 export function LogSaveFooter({ error, reason, disabled, onSave }: LogSaveFooterProps) {
   return (
-    <View className="gap-2 border-t border-border p-4">
+    <View className="border-border gap-2 border-t p-4">
       {error && (
         <StatusText tone="error" className="text-destructive">
           {logError(error)}
