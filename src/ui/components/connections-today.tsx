@@ -12,6 +12,7 @@ import { useState, type ReactNode } from "react";
 import { View } from "react-native";
 
 import { Button } from "./button";
+import { DoubleRule } from "./double-rule";
 import { ReachedOut, type InteractionInput } from "./reached-out";
 import { Text } from "./text";
 
@@ -72,6 +73,7 @@ export function ConnectionsToday({
 
   return (
     <View role="region" aria-label="Connections for today" className="gap-3">
+      <DoubleRule className="mb-2" />
       <Text aria-level={2} variant="headline">
         Connections
       </Text>

@@ -202,6 +202,7 @@ it("edits the time and zone together", async () => {
   await openCheckIns();
 
   await userEvent.press(screen.getByText("Storm (2/8)"));
+  expect(screen.getByTestId("zone-plates")).toBeOnTheScreen();
   await userEvent.press(screen.getByRole("button", { name: "Rain, upper half" }));
   await userEvent.press(screen.getByRole("button", { name: "Save" }));
 

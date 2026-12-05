@@ -219,7 +219,7 @@ function HabitRow({ habit, stage, row, expanded, streak, onToggle, onOpen }: Hab
       <Pressable
         role="button"
         aria-label={habitRowLabel(habit.name, stage, row, streak)}
-        className="active:bg-accent flex-1 rounded-md"
+        className="rounded-button active:bg-accent flex-1"
         onPress={onOpen}
       >
         <Text className="font-sans-medium text-lg">{row.name}</Text>
@@ -244,7 +244,7 @@ function HabitRow({ habit, stage, row, expanded, streak, onToggle, onOpen }: Hab
         role="button"
         aria-label={`Details of ${habit.name}`}
         aria-expanded={expanded}
-        className="active:bg-accent size-12 items-center justify-center rounded-md"
+        className="rounded-button active:bg-accent size-12 items-center justify-center"
         onPress={onToggle}
       >
         <Icon as={expanded ? ChevronUp : ChevronDown} className="text-muted-foreground" />
@@ -349,7 +349,7 @@ export function HabitCard({
   const day = days.on(today);
 
   return (
-    <View className="bg-card border-border gap-3 rounded-lg border p-4">
+    <View className="border-border bg-card gap-3 rounded-sm border p-4">
       <HabitRow
         habit={habit}
         stage={stage}

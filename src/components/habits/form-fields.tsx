@@ -1,4 +1,4 @@
-import { Text, cn } from "@/ui";
+import { InnerHairline, Text, cn } from "@/ui";
 import { Platform, Pressable, TextInput, View, type TextInputProps } from "react-native";
 
 export interface Choice<T> {
@@ -32,11 +32,12 @@ export function ChoiceChips<T extends string | number>({
         aria-checked={selected}
         className={cn(
           "min-h-12 justify-center rounded-button border px-3.5",
-          selected ? "border-primary bg-primary" : "border-input bg-background active:bg-accent",
+          selected ? "border-primary bg-primary" : "border-input bg-card active:bg-accent",
         )}
         onPress={() => onPick(option.id)}
       >
-        <Text className={cn("text-sm", selected && "text-primary-foreground")}>{option.label}</Text>
+        <InnerHairline tone={selected ? "filled" : "outline"} />
+        <Text className={cn(selected && "text-primary-foreground")}>{option.label}</Text>
       </Pressable>
     );
   });
@@ -61,7 +62,7 @@ export function TextField({
       <TextInput
         aria-label={label}
         className={cn(
-          "min-h-12 rounded-md border border-input bg-background px-3 py-2 font-sans text-base text-foreground",
+          "min-h-12 rounded-button border border-input bg-background px-3 py-2 font-sans text-base text-foreground",
           className,
         )}
         placeholderTextColorClassName="accent-muted-foreground"

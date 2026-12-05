@@ -18,7 +18,7 @@ One command serves the app on a seeded local API and shoots each route. Nothing 
    Pass several routes to shoot each one; no route shoots `/`. It takes about 30 seconds and prints one PNG path per shot. Done when every path printed and no `console error`, `request failed` or `HTTP 4xx/5xx` line appears.
 
 2. Read each PNG to view it.
-3. For the final check of a layout change, shoot every width once: add `--all-widths` (1440, 1024 and 390px). Add `--full-page` to capture below the fold.
+3. For the final check of a layout change, shoot every width once: add `--all-widths` (1440, 1024 and 390px). Add `--full-page` to capture below the fold. Add `--dark` to shoot the night theme.
 
 ## Iterating
 

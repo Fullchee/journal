@@ -49,7 +49,7 @@ export function DayTimeline({ pools, busy }: { pools: PoolPlan[]; busy: Span[] }
           <View
             key={`${pool}-${span.start}`}
             className={cn(
-              "absolute left-1 right-1 overflow-hidden rounded-md border px-2 py-1",
+              "absolute left-1 right-1 overflow-hidden rounded-sm border px-2 py-1",
               pool === "job" ? "border-primary bg-card" : "border-primary bg-primary",
             )}
             // oxlint-disable-next-line shadcn/no-inline-styles -- each block sits at its time of day

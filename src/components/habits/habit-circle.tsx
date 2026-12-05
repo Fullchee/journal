@@ -7,7 +7,7 @@ import {
   type Draft,
   type Habit,
 } from "@/core";
-import { Button, Text } from "@/ui";
+import { Button, DoubleRule, Text } from "@/ui";
 import { View } from "react-native";
 
 import { useCircles, useCreateCircle, useFollowHabit } from "@/lib/data/circles";
@@ -133,7 +133,8 @@ export function HabitCircle({ draft }: { draft: Draft }) {
   const circle = followingCircle(data.circles, habit.id);
 
   return (
-    <View className="border-border gap-2 border-t pt-4">
+    <View className="gap-2">
+      <DoubleRule className="mb-3" />
       <Text aria-level={2} variant="headline">
         Circle
       </Text>

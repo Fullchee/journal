@@ -130,7 +130,7 @@ function FailedCaptures() {
   if (failed.length === 0) return null;
 
   return (
-    <View testID="failed-captures" className="border-border bg-card gap-3 rounded-md border p-4">
+    <View testID="failed-captures" className="border-border bg-card gap-3 rounded-sm border p-4">
       {failed.map(({ id, message }) => (
         <View key={id} className="gap-2">
           <Text>{message}</Text>

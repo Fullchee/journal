@@ -137,7 +137,7 @@ components:
 
 # Design System: Journal
 
-<!-- Ported from the `journal` repo's DESIGN.md (2026-11-09). The folio is the target; "Implementation Gaps" lists where src/ui still differs. -->
+<!-- Ported from the `journal` repo's DESIGN.md (2026-11-09). "Implementation Gaps" lists where src/ui still differs. -->
 
 ## Overview
 
@@ -214,7 +214,7 @@ Each role names one loaded face, not a family plus a weight: Android can't pick 
 
 ### Hierarchy
 
-- **Display** (Alegreya italic 500, 2rem, 1.25): the date at the top of Today.
+- **Display** (Alegreya italic 500, 2rem, 1.25): the date at the top of Today, under a header that reads "Today".
 - **Headline** (Alegreya italic 400, 1.5rem, 1.25): section headings such as "How's the weather?".
 - **Title** (Alegreya italic 400, 1.25rem): sheet and sub-panel headings.
 - **Body** (Alegreya Sans 400, 17px, 1.5): text, Habit names (500), hints and legends in graphite.
@@ -257,7 +257,7 @@ The folio is flat. No element casts a drop shadow. Depth reads as engraving: a f
 
 Corners are nearly square. Buttons, chips and inputs use a 3px radius; panels use a small radius (about 0.225rem). The one curved form is the arch: a zone plate is a column with a fully rounded top and square foot. Avatars stay round.
 
-Sections are divided by an engraved double hairline (3px double, sepia edge). Rows inside a section are split by a single sepia hairline.
+Sections are divided by an engraved double hairline (3px double, sepia edge): `DoubleRule` in `src/ui`, which `Section` draws above its heading. Rows inside a section are split by a single sepia hairline.
 
 **The Arch Rule.** The arch frames a Storm to Sun zone. It is the system's signature silhouette; reuse it for zone-like specimens, not for generic cards.
 
@@ -267,7 +267,7 @@ The shared components live in `src/ui/components`. App-only components live in `
 
 ### Buttons
 
-Pressed into the paper, not floating on it. `Button` in `src/ui`.
+Pressed into the paper, not floating on it. `Button` in `src/ui`; a hand-built control takes the same inner line from `InnerHairline`.
 
 - **Shape:** near-square corners (3px).
 - **Primary:** leaf green fill, paper text, small-caps label, inner hairline. Pressed lightens to 85%.
@@ -346,10 +346,4 @@ Each field of a Habit, Check-in or Connection is one full-width row: a small-cap
 
 ## Implementation Gaps
 
-Where `src/ui` still ships React Native Reusables defaults instead of the folio (as of 2026-11-09). Close these in design passes; don't copy the defaults into new work.
-
-- **Today's date:** it sits in the header in the caption face at the header's size, not in Display.
-- **Corners:** `Button` and `Input` use `rounded-md` (about 6px), and some panels use `rounded-lg`, not 3px.
-- **Shadows:** `Button` variants carry `shadow-sm shadow-black/5`; one surface uses `shadow-lg`.
-- **Rules:** sections have no engraved double rule.
-- **Zone editor:** editing a saved Check-in's zone uses plain chips, not the plates.
+None open as of 2026-12-04. The 2026-11-09 port listed five (date size, corners, shadows, double rules, zone editor); all are closed. List any new gap here.

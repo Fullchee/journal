@@ -35,7 +35,7 @@ export function ModalFrame({ title, variant, children }: ModalFrameProps) {
           "bg-background",
           isSideSheet
             ? "h-full w-full max-w-md border-l border-border"
-            : "max-h-full w-full max-w-xl rounded-lg border border-border",
+            : "max-h-full w-full max-w-xl rounded-sm border border-border",
         )}
       >
         <ModalHeader title={title} />

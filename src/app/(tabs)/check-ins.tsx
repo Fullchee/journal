@@ -142,7 +142,7 @@ export default function CheckInsScreen() {
         }}
         onEnd={setEnd}
       />
-      <View className="border-border bg-card rounded-md border p-4">
+      <View className="border-border bg-card rounded-sm border p-4">
         <CheckInChart data={chart} empty={noCheckIns("No Check-ins or sleep")} onSelect={select} />
       </View>
       <SignalSummaries range={range} end={end} chart={chart} inRange={inRange} />

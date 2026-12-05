@@ -75,7 +75,7 @@ function DialogContent({
       <DialogOverlay>
         <DialogPrimitive.Content
           className={cn(
-            "bg-background border-border z-50 mx-auto flex w-full flex-col gap-4 rounded-lg border p-6 shadow-lg shadow-black/5 sm:max-w-lg",
+            "bg-background border-border z-50 mx-auto flex w-full flex-col gap-4 rounded-sm border p-6 sm:max-w-lg",
             Platform.select({
               web: "web:max-w-[calc(100%-2rem)]",
             }),

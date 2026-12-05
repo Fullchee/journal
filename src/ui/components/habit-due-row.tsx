@@ -467,7 +467,7 @@ export function HabitDueRow({
         <Pressable
           role="link"
           aria-label={`Open ${habit.name}`}
-          className="active:bg-accent min-h-12 justify-center rounded-md"
+          className="rounded-button active:bg-accent min-h-12 justify-center"
           onPress={onOpen}
           {...a11y}
         >

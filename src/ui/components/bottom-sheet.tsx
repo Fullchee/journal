@@ -70,7 +70,7 @@ export function BottomSheet({
         >
           <View
             testID="sheet-panel"
-            className="border-input bg-card rounded-t-lg border pb-safe sm:rounded-lg"
+            className="border-input bg-card pb-safe rounded-t-sm border sm:rounded-sm"
           >
             <View
               testID="sheet-handle"

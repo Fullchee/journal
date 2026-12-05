@@ -376,7 +376,7 @@ function StepPill({ active, children }: { active: boolean; children: ReactNode }
     <View
       aria-current={active ? "step" : undefined}
       className={cn(
-        "rounded-full border px-3 py-1",
+        "rounded-button border px-3 py-1",
         active ? "border-primary bg-primary" : "border-border",
       )}
     >

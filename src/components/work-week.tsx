@@ -203,7 +203,7 @@ function HitRateColumn({ plan }: { plan: ScoredPlan }) {
         <Band at={BAND.low} />
         <Band at={BAND.high} />
       </View>
-      <Text variant="label" className="text-muted-foreground text-day-header">
+      <Text variant="label" className="text-day-header text-muted-foreground">
         {weekday(plan.day)}
       </Text>
       <Text variant="muted">{dayOfMonth(plan.day)}</Text>
