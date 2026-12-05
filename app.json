@@ -27,6 +27,7 @@
       ],
       "blockedPermissions": [
         "android.permission.WRITE_CONTACTS",
+        "android.permission.WRITE_CALENDAR",
         "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
@@ -51,6 +52,7 @@
       "expo-secure-store",
       "expo-sqlite",
       "expo-contacts",
+      "expo-calendar",
       [
         "expo-location",
         {

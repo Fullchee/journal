@@ -8,6 +8,7 @@ import {
 import * as z from "zod/mini";
 
 import {
+  Busy,
   PlanTask,
   Proposal,
   minuteOfDay,
@@ -20,6 +21,7 @@ import {
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, isRetryable, type ApiErrorBody } from "@/lib/api/errors";
+import { deviceBusyOn } from "@/lib/device-calendar/device-busy";
 
 /** What GET /api/plan/tasks returns; `proposals` is null when the model is unreachable. */
 const Proposals = z.record(z.string(), Proposal);
@@ -40,8 +42,6 @@ const NotConnected = z.object({ status: z.literal("not-connected") });
 const Unreachable = z.object({ status: z.literal("unreachable") });
 
 type CalendarFailure = z.infer<typeof NotConnected> | z.infer<typeof Unreachable>;
-
-const Busy = z.object({ start: z.string(), end: z.string() });
 
 const BusyBody = z.discriminatedUnion("status", [
   NotConnected,
@@ -90,11 +90,20 @@ export const planTasksQuery = (day: string) =>
     ...ONE_QUICK_RETRY,
   });
 
+// Phone calendars (such as the work account) add busy time, but only on top of a Google read that worked.
+async function readBusy(day: string, signal: AbortSignal): Promise<BusyBody> {
+  const [google, phone] = await Promise.all([
+    apiFetch(`/api/plan/busy?${new URLSearchParams({ day })}`, { signal }, BusyBody),
+    deviceBusyOn(day),
+  ]);
+
+  return google.status === "ok" ? { ...google, busy: [...google.busy, ...phone] } : google;
+}
+
 export const busyQuery = (day: string) =>
   queryOptions({
     queryKey: ["plan", "busy", day],
-    queryFn: ({ signal }) =>
-      apiFetch(`/api/plan/busy?${new URLSearchParams({ day })}`, { signal }, BusyBody),
+    queryFn: ({ signal }) => readBusy(day, signal),
     gcTime: 0,
     ...ONE_QUICK_RETRY,
   });

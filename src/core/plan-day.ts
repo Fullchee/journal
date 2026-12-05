@@ -123,8 +123,13 @@ export function isJobHours(now: Date) {
 export const poolOf = (task: Pick<SizedTask, "projectId">): Pool =>
   task.projectId === JOB_PROJECT ? "job" : "personal";
 
+/** A busy interval between two ISO instants, from Google free/busy or a phone calendar. */
+export const Busy = z.object({ start: z.string(), end: z.string() });
+
+export type Busy = z.infer<typeof Busy>;
+
 /** Busy instants as Toronto minutes on `day`, clipped to it; an all-day event spans 0-1440. */
-export function busySpans(busy: { start: string; end: string }[], day: string): Span[] {
+export function busySpans(busy: Busy[], day: string): Span[] {
   const minutes = (iso: string) =>
     daysBetween(day, torontoDay(iso)) * MINUTES_PER_DAY + minuteOfDay(iso);
 
@@ -139,6 +144,25 @@ export function busySpans(busy: { start: string; end: string }[], day: string): 
     })
     .toSorted((a, b) => a.start - b.start);
 }
+
+/** The fields of an `expo-calendar` event that decide whether it blocks time. */
+export interface DeviceEvent {
+  startDate: string | Date;
+  endDate: string | Date;
+  allDay: boolean;
+  status: string;
+  availability: string;
+}
+
+const iso = (at: string | Date) => new Date(at).toISOString();
+
+/** A phone calendar event blocks time on the same terms as Google free/busy: timed, not canceled, not marked free. */
+export const deviceBusy = (events: DeviceEvent[]): Busy[] =>
+  events.flatMap((e) =>
+    !e.allDay && e.status !== "canceled" && e.availability !== "free"
+      ? { start: iso(e.startDate), end: iso(e.endDate) }
+      : [],
+  );
 
 const subtract = (windows: Span[], cut: Span): Span[] =>
   windows.flatMap((w) => {

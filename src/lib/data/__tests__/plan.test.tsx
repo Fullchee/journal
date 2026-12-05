@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, NetworkError } from "@/lib/api/errors";
 import { shouldPersistQuery } from "@/lib/data/data-provider";
 import {
+  busyQuery,
   planNextOf,
   planTasksQuery,
   savedPlanOf,
@@ -16,8 +17,11 @@ import {
   type SavedPlan,
 } from "@/lib/data/plan";
 import { createQueryClient } from "@/lib/data/query-client";
+import { deviceBusyOn } from "@/lib/device-calendar/device-busy";
 
 import { queryWrapper } from "@test/query";
+
+jest.mock("@/lib/device-calendar/device-busy", () => ({ deviceBusyOn: jest.fn() }));
 
 const task = (id: string, content: string): SizedTask => ({
   id,
@@ -148,6 +152,34 @@ describe("useWriteBlocks", () => {
       act(() => result.current.mutateAsync({ day: "2026-11-07", pools: POOLS })),
     ).rejects.toBeInstanceOf(NetworkError);
     expect(apiFetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("busyQuery", () => {
+  const GOOGLE = { start: "2026-11-07T14:00:00.000Z", end: "2026-11-07T15:00:00.000Z" };
+  const PHONE = { start: "2026-11-07T18:00:00.000Z", end: "2026-11-07T19:00:00.000Z" };
+
+  beforeEach(() => jest.mocked(deviceBusyOn).mockResolvedValue([PHONE]));
+  afterEach(() => jest.mocked(apiFetch).mockReset());
+
+  it("adds the phone's busy times to Google's", async () => {
+    jest.mocked(apiFetch).mockResolvedValue({ status: "ok", busy: [GOOGLE] });
+    const { client } = setup();
+
+    await expect(client.query(busyQuery("2026-11-07"))).resolves.toEqual({
+      status: "ok",
+      busy: [GOOGLE, PHONE],
+    });
+    expect(deviceBusyOn).toHaveBeenCalledWith("2026-11-07");
+  });
+
+  it("keeps Google's failure, since phone calendars never stand in for it", async () => {
+    jest.mocked(apiFetch).mockResolvedValue({ status: "not-connected" });
+    const { client } = setup();
+
+    await expect(client.query(busyQuery("2026-11-07"))).resolves.toEqual({
+      status: "not-connected",
+    });
   });
 });
 
