@@ -170,7 +170,7 @@ describe("EveningReviewRow", () => {
   it("opens the Evening review in the evening", async () => {
     await renderWithQuery(<EveningReviewRow now={new Date("2026-11-12T22:30:00Z")} />);
 
-    expect(await screen.findByRole("link", { name: /Evening review/ })).toBeOnTheScreen();
+    expect(await screen.findByRole("link", { name: /Close the day/ })).toBeOnTheScreen();
   });
 
   it("stays hidden before 5 PM", async () => {

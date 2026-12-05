@@ -11,6 +11,6 @@ export function EveningReviewRow({ now = new Date() }: { now?: Date }) {
   if (minuteOfDay(now) < EVENING_MINUTE) return null;
 
   return (
-    <NavRow href="/evening-review" label="Evening review" detail="Review today's calendar events" />
+    <NavRow href="/evening-review" label="Close the day" detail="Review today's calendar events" />
   );
 }
