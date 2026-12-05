@@ -162,7 +162,7 @@ const ROUTES: Route[] = [
 const handlerName = (method: string) =>
   `onRequest${method.charAt(0)}${method.slice(1).toLowerCase()}`;
 
-// wrangler.jsonc runs this Worker only for /api/*; static assets serve every other path.
+// alchemy.run.ts runs this Worker only for /api/*; static assets serve every other path.
 async function route(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url);
 

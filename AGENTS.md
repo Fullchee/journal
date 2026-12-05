@@ -12,6 +12,7 @@ One `package.json` at the root; run every command from there. `PRODUCT.md` and `
 - **`src/ui`**: shared components, imported as `@/ui`. `@shadcn/lint` (in `.oxlintrc.json`) holds pages to their variants and theme tokens: follow its error's suggested fix; suppress only for a runtime value, with the reason. It can't read classes inside `Platform.select`, so write new web-only classes as `web:` in `className`. Pad for device insets with Uniwind's `pt-safe` and `pb-safe`, except under `OfflineFrame`, which zeroes the top inset in context.
 - **`src/core`**: pure logic the app and the Worker share, imported as `@/core`. Oxlint blocks React, Expo and app imports there; fallow's zones block imports from `src/ui` and the app.
 - **`worker`**: the Cloudflare Worker (API and web host). **`modules/journal-android`**: Android-only native module and widgets.
+- **`alchemy.run.ts`**: every Cloudflare resource (Worker, D1, R2, crons, Access apps, policies and service tokens), deployed by [Alchemy](https://alchemy.run) v2. Change them there, never in the dashboard. CI runs `alchemy deploy --stage prod`; `bun run api` serves the Worker locally. Secrets stay out: set them with `bunx wrangler secret put`.
 
 `bun run check` runs lint and typecheck beside test, then fallow, and prints only a failed step's output. `scripts/check.config.ts` lists the steps.
 
@@ -114,7 +115,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - Keep `@babel/core` 7 a direct devDependency: Stryker needs Babel 8, and without the pin bun hoists 8 over Expo's Jest preset, which fails every app suite with `Requires Babel "^7.0.0-0"` (#65, 2026-11-29).
 - Bun runs a dependency's install scripts only if `trustedDependencies` lists it, and that list replaces bun's default. After adding a dependency, run `bun pm untrusted` and trust each blocked script the package needs.
 - Find a package's files with `require.resolve`, never a hard-coded `node_modules` path: the linker decides where packages live (the pnpm-to-bun switch broke a hard-coded lucide path).
-- Set `compatibility_date` in `wrangler.jsonc` no later than the installed workerd supports, or `wrangler dev` refuses to start; bun's `minimumReleaseAge` can block the newest wrangler.
+- Set `compatibility_date` in `alchemy.run.ts` no later than the installed workerd supports (Alchemy's and wrangler's), or local dev refuses to start; bun's `minimumReleaseAge` can block the newest release.
 
 ### Jest
 
