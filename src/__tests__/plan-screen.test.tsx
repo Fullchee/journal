@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import type * as ReactModule from "react";
 import { act, screen, userEvent, within } from "@testing-library/react-native";
 import { planActionTask, type PlanTask } from "@/core";
 
@@ -16,6 +17,16 @@ import { noRetryClient, renderWithQuery } from "@test/query";
 jest.mock("@/lib/data/data-provider", () =>
   jest.requireActual<typeof RouteMocks>("@test/route-mocks").mockDataProvider(),
 );
+
+// The screen renders outside a router here, so focus starts and ends with the mount.
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual<typeof ReactModule>("react");
+
+  return {
+    ...jest.requireActual<object>("expo-router"),
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
 
 const task = (id: string, content: string): PlanTask => ({
   id,

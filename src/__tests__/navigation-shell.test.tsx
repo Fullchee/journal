@@ -122,6 +122,17 @@ describe("phone layout", () => {
     expect(screen.getByLabelText("Log something")).toBeOnTheScreen();
   });
 
+  it("goes back to Today after opening the plan from it", async () => {
+    await renderRouter(APP_DIR, { initialUrl: "/today" });
+
+    await userEvent.press(
+      within(screen.getByTestId("today-scroll")).getByRole("button", { name: "Plan the day" }),
+    );
+    expect(screen).toHavePathname("/plan");
+
+    await testRouter.back("/today");
+  });
+
   it("hides the other pages' tabs", async () => {
     await renderRouter(APP_DIR);
 

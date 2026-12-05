@@ -69,6 +69,8 @@ export default function TabsLayout() {
       <View className="lg:border-border w-full max-w-5xl flex-1 lg:border-x">
         <SidebarLayout>
           <Tabs
+            // Back returns to the tab you came from, such as Today after its Plan the day button.
+            backBehavior="history"
             screenOptions={{
               tabBarPosition: "bottom",
               tabBarLabelPosition: "below-icon",

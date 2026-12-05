@@ -115,6 +115,10 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+// The tab bar has a Plan the day button too, so look only inside Today's page.
+const planButton = () =>
+  within(screen.getByTestId("today-scroll")).getByRole("button", { name: "Plan the day" });
+
 const renderToday = async () => {
   const { writes } = fakeApi(todayRoutes({}));
   await renderRouter(APP_DIR, { initialUrl: "/today" });
@@ -560,7 +564,7 @@ describe("Today", () => {
     ).toBeOnTheScreen();
 
     expect(screen.getByLabelText("Connections for today")).toBeOnTheScreen();
-    expect(screen.getAllByRole("button", { name: "Plan the day" })).toHaveLength(2);
+    expect(planButton()).toBeOnTheScreen();
   });
 
   it("shows the next blocks of a saved plan", async () => {
@@ -714,8 +718,7 @@ describe("Today", () => {
   it("opens the plan from Plan the day", async () => {
     await renderToday();
 
-    // The first match is the tab; the last is the Today row.
-    await userEvent.press(screen.getAllByRole("button", { name: "Plan the day" }).at(-1)!);
+    await userEvent.press(planButton());
 
     await waitFor(() => expect(screen).toHavePathname("/plan"));
   });
