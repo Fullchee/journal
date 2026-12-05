@@ -8,7 +8,7 @@ import {
 } from "expo-calendar";
 import { PermissionsAndroid } from "react-native";
 
-import { deviceBusyOn } from "@/lib/device-calendar/device-busy.android";
+import { readPhoneBusy } from "@/lib/device-calendar/device-busy.android";
 
 jest.mock("expo-calendar", () => ({
   ...jest.requireActual<object>("expo-calendar"),
@@ -41,7 +41,7 @@ beforeEach(() => {
 it("reads the Toronto Day's busy events from every calendar on the phone", async () => {
   answer("granted");
 
-  await expect(deviceBusyOn("2026-12-07")).resolves.toEqual([
+  await expect(readPhoneBusy("2026-12-07")).resolves.toEqual([
     { start: "2026-12-07T14:00:00.000Z", end: "2026-12-07T15:00:00.000Z" },
   ]);
   expect(PermissionsAndroid.request).toHaveBeenCalledWith("android.permission.READ_CALENDAR");
@@ -55,7 +55,7 @@ it("reads the Toronto Day's busy events from every calendar on the phone", async
 it("reads nothing when the owner denies calendar access", async () => {
   answer("denied");
 
-  await expect(deviceBusyOn("2026-12-07")).resolves.toEqual([]);
+  await expect(readPhoneBusy("2026-12-07")).resolves.toEqual([]);
   expect(getCalendars).not.toHaveBeenCalled();
 });
 
@@ -63,5 +63,5 @@ it("reads nothing when the phone's calendar read fails", async () => {
   answer("granted");
   jest.mocked(listEvents).mockRejectedValue(new Error("SecurityException"));
 
-  await expect(deviceBusyOn("2026-12-07")).resolves.toEqual([]);
+  await expect(readPhoneBusy("2026-12-07")).resolves.toEqual([]);
 });

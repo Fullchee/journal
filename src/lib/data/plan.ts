@@ -21,7 +21,7 @@ import {
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, isRetryable, type ApiErrorBody } from "@/lib/api/errors";
-import { deviceBusyOn } from "@/lib/device-calendar/device-busy";
+import { readPhoneBusy } from "@/lib/device-calendar/device-busy";
 
 /** What GET /api/plan/tasks returns; `proposals` is null when the model is unreachable. */
 const Proposals = z.record(z.string(), Proposal);
@@ -90,14 +90,17 @@ export const planTasksQuery = (day: string) =>
     ...ONE_QUICK_RETRY,
   });
 
-// Phone calendars (such as the work account) add busy time, but only on top of a Google read that worked.
+// Phone calendars (such as the work account) add busy time only on top of a Google read that worked.
 async function readBusy(day: string, signal: AbortSignal): Promise<BusyBody> {
-  const [google, phone] = await Promise.all([
-    apiFetch(`/api/plan/busy?${new URLSearchParams({ day })}`, { signal }, BusyBody),
-    deviceBusyOn(day),
-  ]);
+  const google = await apiFetch(
+    `/api/plan/busy?${new URLSearchParams({ day })}`,
+    { signal },
+    BusyBody,
+  );
 
-  return google.status === "ok" ? { ...google, busy: [...google.busy, ...phone] } : google;
+  if (google.status !== "ok") return google;
+
+  return { ...google, busy: [...google.busy, ...(await readPhoneBusy(day))] };
 }
 
 export const busyQuery = (day: string) =>

@@ -156,7 +156,7 @@ export interface DeviceEvent {
 
 const iso = (at: string | Date) => new Date(at).toISOString();
 
-/** A phone calendar event blocks time on the same terms as Google free/busy: timed, not canceled, not marked free. */
+/** A phone calendar event blocks time when it is timed, not canceled and not marked free; a declined invite still blocks. */
 export const deviceBusy = (events: DeviceEvent[]): Busy[] =>
   events.flatMap((e) =>
     !e.allDay && e.status !== "canceled" && e.availability !== "free"

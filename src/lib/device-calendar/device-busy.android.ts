@@ -7,7 +7,7 @@ import { deviceBusy, isoAt, shiftDay, type Busy } from "@/core";
  * The Toronto Day's busy times from every calendar on the phone, asking for read access on first use.
  * Never throws: a denial or a failed read leaves Plan the day on Google's busy times alone.
  */
-export async function deviceBusyOn(day: string): Promise<Busy[]> {
+export async function readPhoneBusy(day: string): Promise<Busy[]> {
   try {
     // expo-calendar's own request also asks for write access, which the app blocks.
     const access = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CALENDAR);

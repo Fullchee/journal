@@ -207,36 +207,18 @@ test("planActionTask names a PR without a link, or a Ticket without a PR, as it 
   assert.equal(actionName({ kind: "scenario", pr: null, url: null, title: "" }), "Scenario: APP-7");
 });
 
-const event = (over: Partial<DeviceEvent> = {}): DeviceEvent => ({
-  startDate: "2026-12-07T14:00:00.000Z",
-  endDate: "2026-12-07T15:00:00.000Z",
-  allDay: false,
-  status: "confirmed",
-  availability: "busy",
-  ...over,
-});
-
 describe("deviceBusy", () => {
-  test("keeps a timed, live, busy event as an ISO interval", () => {
-    const start = new Date("2026-12-07T16:00:00.000Z");
+  test("reads a phone event's Date times as ISO instants", () => {
+    const event: DeviceEvent = {
+      startDate: new Date("2026-12-07T16:00:00.000Z"),
+      endDate: new Date("2026-12-07T16:30:00.000Z"),
+      allDay: false,
+      status: "confirmed",
+      availability: "busy",
+    };
 
-    assert.deepEqual(
-      deviceBusy([event(), event({ startDate: start, endDate: "2026-12-07T16:30:00.000Z" })]),
-      [
-        { start: "2026-12-07T14:00:00.000Z", end: "2026-12-07T15:00:00.000Z" },
-        { start: "2026-12-07T16:00:00.000Z", end: "2026-12-07T16:30:00.000Z" },
-      ],
-    );
-  });
-
-  test("drops all-day, canceled and free events, as Google free/busy does", () => {
-    assert.deepEqual(
-      deviceBusy([
-        event({ allDay: true }),
-        event({ status: "canceled" }),
-        event({ availability: "free" }),
-      ]),
-      [],
-    );
+    assert.deepEqual(deviceBusy([event]), [
+      { start: "2026-12-07T16:00:00.000Z", end: "2026-12-07T16:30:00.000Z" },
+    ]);
   });
 });

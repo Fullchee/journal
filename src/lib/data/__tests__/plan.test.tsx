@@ -17,11 +17,11 @@ import {
   type SavedPlan,
 } from "@/lib/data/plan";
 import { createQueryClient } from "@/lib/data/query-client";
-import { deviceBusyOn } from "@/lib/device-calendar/device-busy";
+import { readPhoneBusy } from "@/lib/device-calendar/device-busy";
 
 import { queryWrapper } from "@test/query";
 
-jest.mock("@/lib/device-calendar/device-busy", () => ({ deviceBusyOn: jest.fn() }));
+jest.mock("@/lib/device-calendar/device-busy", () => ({ readPhoneBusy: jest.fn() }));
 
 const task = (id: string, content: string): SizedTask => ({
   id,
@@ -159,7 +159,10 @@ describe("busyQuery", () => {
   const GOOGLE = { start: "2026-11-07T14:00:00.000Z", end: "2026-11-07T15:00:00.000Z" };
   const PHONE = { start: "2026-11-07T18:00:00.000Z", end: "2026-11-07T19:00:00.000Z" };
 
-  beforeEach(() => jest.mocked(deviceBusyOn).mockResolvedValue([PHONE]));
+  beforeEach(() => {
+    jest.mocked(readPhoneBusy).mockReset();
+    jest.mocked(readPhoneBusy).mockResolvedValue([PHONE]);
+  });
   afterEach(() => jest.mocked(apiFetch).mockReset());
 
   it("adds the phone's busy times to Google's", async () => {
@@ -170,17 +173,19 @@ describe("busyQuery", () => {
       status: "ok",
       busy: [GOOGLE, PHONE],
     });
-    expect(deviceBusyOn).toHaveBeenCalledWith("2026-11-07");
+    expect(readPhoneBusy).toHaveBeenCalledWith("2026-11-07");
   });
 
-  it("keeps Google's failure, since phone calendars never stand in for it", async () => {
-    jest.mocked(apiFetch).mockResolvedValue({ status: "not-connected" });
-    const { client } = setup();
+  it.each(["not-connected", "unreachable"] as const)(
+    "keeps Google's %s without reading the phone, since phone calendars never stand in for it",
+    async (status) => {
+      jest.mocked(apiFetch).mockResolvedValue({ status });
+      const { client } = setup();
 
-    await expect(client.query(busyQuery("2026-11-07"))).resolves.toEqual({
-      status: "not-connected",
-    });
-  });
+      await expect(client.query(busyQuery("2026-11-07"))).resolves.toEqual({ status });
+      expect(readPhoneBusy).not.toHaveBeenCalled();
+    },
+  );
 });
 
 it("never persists the task list", async () => {
