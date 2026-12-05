@@ -63,7 +63,7 @@ function CrashScreen({ retry }: ErrorBoundaryProps) {
 
   return (
     <View
-      className="bg-background flex-1 justify-center gap-4 p-4"
+      className="flex-1 justify-center gap-4 bg-background p-4"
       // oxlint-disable-next-line shadcn/no-inline-styles -- a root crash unmounts the SafeAreaListener, so pt-safe may read no insets
       style={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}
     >

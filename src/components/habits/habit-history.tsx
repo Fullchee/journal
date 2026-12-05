@@ -123,7 +123,7 @@ export function HistoryList({ history, limit, notes, habitId }: HistoryListProps
           const lines = periodNotes(notes, habitId, history.unit, start);
 
           return (
-            <View key={start} role="listitem" className="border-border gap-1 border-b py-2">
+            <View key={start} role="listitem" className="gap-1 border-b border-border py-2">
               <View className="flex-row gap-3">
                 <Text className="flex-1">{label}</Text>
                 <Text variant="muted">{value}</Text>

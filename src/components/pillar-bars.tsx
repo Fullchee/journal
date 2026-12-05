@@ -13,10 +13,10 @@ function Track({ score }: { score: number }) {
       accessible
       role="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: score }}
-      className="bg-muted border-border h-3 overflow-hidden rounded-full border"
+      className="h-3 overflow-hidden rounded-full border border-border bg-muted"
     >
       {/* oxlint-disable-next-line shadcn/no-inline-styles -- the fill width is the score */}
-      <View className="bg-primary h-full" style={{ width: `${score}%` }} />
+      <View className="h-full bg-primary" style={{ width: `${score}%` }} />
     </View>
   );
 }
@@ -39,7 +39,7 @@ function Row({ bar }: { bar: PillarBar }) {
           {bar.state === "thin" && (
             <View
               testID="thin-track"
-              className="border-border h-3 rounded-full border border-dashed"
+              className="h-3 rounded-full border border-dashed border-border"
             />
           )}
           <Text variant="muted">{bar.message}</Text>

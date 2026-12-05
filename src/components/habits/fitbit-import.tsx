@@ -279,7 +279,7 @@ function FitbitSection({
   if (record === "count" && unfit.length === 0) return null;
 
   return (
-    <View className="border-border gap-4 border-t pt-4">
+    <View className="gap-4 border-t border-border pt-4">
       <View className="gap-1">
         <Text aria-level={3} variant="title">
           Fitbit

@@ -55,7 +55,7 @@ function EventRow({
   onPick: (pick: Pick) => void;
 }) {
   return (
-    <View role="listitem" className="border-border gap-2 border-b pb-3">
+    <View role="listitem" className="gap-2 border-b border-border pb-3">
       <Text className="font-sans-bold">{event.summary}</Text>
       <Text variant="muted">{`${clockLabel(event.startTime)} · ${event.habitName}`}</Text>
       <ChoiceRow
@@ -130,7 +130,7 @@ function OtherEvents({ day, events }: { day: string; events: OtherEvent[] }) {
           <View
             key={event.eventId}
             role="listitem"
-            className="border-border flex-row items-center gap-3 border-b py-2"
+            className="flex-row items-center gap-3 border-b border-border py-2"
           >
             <View className="flex-1">
               <Text className="font-sans-bold">{titleOf(event)}</Text>
