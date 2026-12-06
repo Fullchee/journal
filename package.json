@@ -30,7 +30,8 @@
     "test:api": "jest --config worker/jest.config.ts",
     "test:core": "jest --config jest.core.config.ts",
     "test:mutation": "stryker run",
-    "deploy": "scripts/deploy.sh"
+    "deploy": "scripts/deploy.sh",
+    "api": "alchemy dev --env-file .dev.vars"
   },
   "dependencies": {
     "@expo-google-fonts/alegreya": "^0.4.2",
@@ -103,7 +104,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
     "@babel/core": "7.29.13",
+    "@effect/platform-bun": "4.1.7",
+    "@effect/platform-node": "4.1.7",
     "@eslint-react/eslint-plugin": "5.30.6",
     "@oxlint/plugins": "1.95.0",
     "@react-native/assets-registry": "0.88.1",
@@ -119,6 +123,8 @@
     "@types/react": "~19.3.0",
     "@typescript/native": "npm:typescript@~7.0.2",
     "@varlock/expo-integration": "^1.2.2",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.1.7",
     "eslint-plugin-expo": "^1.2.1",
     "eslint-plugin-jest": "^29.17.0",
     "eslint-plugin-regexp": "^3.3.3",

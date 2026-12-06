@@ -31,7 +31,7 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files (wrangler reads secrets from .dev.vars)
+# local env files (`bun run api` reads secrets from .dev.vars)
 .dev.vars
 .env*.local
 
@@ -67,3 +67,6 @@ coverage/
 reports/mutation/
 .stryker-tmp/
 reports/stryker-incremental.json
+
+# alchemy dev bundles, local state and logs
+.alchemy/

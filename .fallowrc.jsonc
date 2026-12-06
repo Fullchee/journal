@@ -4,8 +4,10 @@
   // Maestro smoke flows live in a dot folder, which fallow skips unless re-included.
   // Workflow scripts run inside Claude Code's Workflow tool, which allows top-level `return`; nothing imports them.
   "ignorePatterns": ["tools/oxlint/anti-slop/**", "!.maestro/**", ".claude/workflows/**"],
+  // The Alchemy CLI loads it to deploy; nothing in the app or the Worker imports it.
+  "supportEntry": ["alchemy.run.ts"],
   "entry": [
-    // wrangler.jsonc `main`
+    // alchemy.run.ts's Worker `main`
     "worker/index.ts",
     // Metro and Babel configs: fallow finds them only under their `.js` names
     "metro.config.cjs",

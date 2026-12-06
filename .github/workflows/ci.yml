@@ -110,16 +110,11 @@ jobs:
           EXPO_PUBLIC_ACCESS_CLIENT_ID: ${{ vars.EXPO_PUBLIC_ACCESS_CLIENT_ID }}
           # Unset keeps Sentry off on web; see docs/sentry.md.
           EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
-      - run: bunx wrangler@4 d1 migrations apply fullchee-dashboard --remote
+      # Applies new D1 migrations, then uploads the Worker and its assets; alchemy.run.ts lists every resource.
+      - run: bunx alchemy deploy --stage prod --adopt --yes
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: "false"
-      - run: bunx wrangler@4 deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: "false"
       # An update reaches only APKs with its fingerprint, so a new one strands the installed APK without an error.
       - name: Warn when the fingerprint changes
         env:
