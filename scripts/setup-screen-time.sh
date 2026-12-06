@@ -235,8 +235,14 @@ read_token() {
 		warn "Couldn't read $TOKEN_STATE. Log in with 'bunx alchemy profile edit --add Cloudflare', then re-run."
 		exit 1
 	fi
-	CLIENT_ID=$(jq -r .attr.clientId <<<"$token")
-	CLIENT_SECRET=$(jq -r .attr.clientSecret.__redacted__ <<<"$token")
+	CLIENT_ID=$(jq -er .attr.clientId <<<"$token") || {
+		warn "$TOKEN_STATE has no client id."
+		exit 1
+	}
+	CLIENT_SECRET=$(jq -er .attr.clientSecret.__redacted__ <<<"$token") || {
+		warn "$TOKEN_STATE has no client secret."
+		exit 1
+	}
 	say "Read the Client ID and the Client Secret."
 	note "Keep both in your password manager: a Mac without the repo installed needs them."
 	pause

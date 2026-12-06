@@ -31,7 +31,7 @@ Research for syncing Hevy strength workouts hands-off, as `scripts/garmin/` does
 - **Secrets**: GitHub repo secrets. `GARMIN_TOKENS_B64` (a tarball of tokens), `DASHBOARD_URL`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`.
 - **Landing**: `call_dashboard()` posts to the Worker's `/api/workouts` behind Cloudflare Access, which writes D1.
 - **Schema**: `workouts.activity_id INTEGER PRIMARY KEY` (`worker/migrations/0040_workouts.sql`). Hevy IDs are UUID strings, so Hevy needs its own tables.
-- **Worker crons**: `wrangler.jsonc` has no `triggers` today, and `worker/index.ts` has no `scheduled()` handler.
+- **Worker crons**: `alchemy.run.ts` sets no `crons` today, and `worker/index.ts` has no `scheduled()` handler.
 
 ## Route 1: Hevy's private web API (recommended)
 
@@ -91,7 +91,7 @@ For the record, in case the owner ever buys Pro:
 | **GitHub Actions schedule**               | Private repo: $12/month of included compute on GitHub Free. [Billing][gh-billing]      | Repo secrets; a rotated token needs `gh secret set` with a PAT | Reuses `uv`, `call_dashboard` and the Garmin workflow. Saving a rotated token from inside the run is awkward.                |
 | **AWS Lambda + EventBridge**              | 1M requests and 400,000 GB-seconds a month free. [Lambda pricing][lambda]              | Secrets Manager or SSM                                         | A new cloud account, IAM and deploy path for one job. No reason to add it.                                                   |
 
-- **Cron Trigger notes**: set in `triggers.crons` in `wrangler.jsonc`, handled by `scheduled()`, runs in UTC. Changes take up to 15 minutes to propagate. [Cron Triggers][cf-cron]
+- **Cron Trigger notes**: set in `crons` in `alchemy.run.ts`, handled by `scheduled()`, runs in UTC. Changes take up to 15 minutes to propagate. [Cron Triggers][cf-cron]
 - **CPU on the free plan**: 10 ms covers parsing a few pages of JSON; waiting on `fetch` doesn't count as CPU. Do a full re-read rarely (weekly), and an incremental one daily, to stay inside it and the 50-subrequest cap. [Limits][cf-limits]
 - **GitHub caveats**: scheduled runs "can be delayed during periods of high loads", worst at the top of the hour. The 60-day auto-disable applies only to public repos; `journal-native` is private. [Events that trigger workflows][gh-schedule]
 - **Unverified**: that `api.hevyapp.com` accepts requests from Cloudflare's egress IPs. Test once before building.

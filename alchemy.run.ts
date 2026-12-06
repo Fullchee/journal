@@ -53,9 +53,9 @@ const accessApps = Effect.gen(function* () {
   }).pipe(retain);
 
   const owner = yield* Cloudflare.Access.Policy("OwnerPolicy", {
-    name: "Me and therapist",
+    name: "Owner",
     decision: "allow",
-    include: [{ email: "fullchee@gmail.com" }, { loginMethod: oneTimePin.identityProviderId }],
+    include: [{ loginMethod: oneTimePin.identityProviderId }],
   }).pipe(retain);
 
   const everyone = yield* Cloudflare.Access.Policy("PublicPolicy", {

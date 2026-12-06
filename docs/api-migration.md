@@ -32,7 +32,7 @@ Done: token, bindings, secrets, router, migrations in deploy, proxy removal, the
 2. **Bindings**: `wrangler.jsonc` holds the D1, R2 and AI bindings and the vars copied from `journal/wrangler.toml`.
 3. **Secrets**: `TODOIST_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN` are set on `journal`.
 4. **Router**: `worker/index.ts` matches each path to its module's `onRequest<Method>`, passes `params` like Pages Functions did, and answers 405 for a missing method.
-5. **Migrations in deploy**: the `deploy` job runs `wrangler d1 migrations apply fullchee-dashboard --remote` before `wrangler deploy`. A migration `journal` already applied is skipped.
+5. **Migrations in deploy**: the `deploy` job runs `alchemy deploy`, which applies new D1 migrations before it uploads the Worker. A migration `journal` already applied is skipped.
 6. **Proxy**: removed. `run_worker_first: ["/api/*"]` stays.
 7. **Backups**: a private repo runs the weekly backup and keeps the age-encrypted dumps; this public repo holds none. `journal`'s copy is off.
    **Garmin**: removed (#135). The sleep and activity tables keep their past rows; nothing pushes new ones. It never sent a workout, so the `workouts` table is dropped.
