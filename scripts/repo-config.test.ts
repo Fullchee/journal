@@ -204,3 +204,23 @@ test("every tool cache lives under .cache/", async () => {
   assert.ok(stylelintCache !== undefined, "lint:css: pass --cache-location");
   assertInCache("lint:css", stylelintCache);
 });
+
+const secretNames = (source: string, pattern: RegExp) =>
+  new Set(
+    Array.from(source.matchAll(pattern), ([, name = ""]) => name).filter(
+      (name) => name !== "TEAM_DOMAIN" && name !== "POLICY_AUD",
+    ),
+  );
+
+// A secret missing from SECRETS never reaches `alchemy dev`, so local runs fail on it while prod works.
+test("alchemy.run.ts lists every Worker secret that worker/lib/env.ts types", () => {
+  const typed = secretNames(
+    readFileSync("worker/lib/env.ts", "utf8"),
+    /^ {2}([A-Z][A-Z_]+)\??: string;$/gm,
+  );
+
+  const block =
+    /const SECRETS = \[([^\]]*)\]/.exec(readFileSync("alchemy.run.ts", "utf8"))?.[1] ?? "";
+
+  assert.deepEqual(secretNames(block, /"([A-Z_]+)"/g), typed);
+});
