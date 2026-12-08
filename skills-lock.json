@@ -78,7 +78,7 @@
       "source": "expo/skills",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/expo-examples/SKILL.md",
-      "computedHash": "e2316bd862472f18d06965b1f32119f9f366e8a8002b41545fe45303668da620"
+      "computedHash": "dfbc498b72eefb9a7baebbef4965b9cd8292f46c581b602d59012b88e92cf668"
     },
     "expo-module": {
       "source": "expo/skills",
@@ -96,13 +96,13 @@
       "source": "expo/skills",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/expo-overview/SKILL.md",
-      "computedHash": "3d80ca3362d21f8686c9c24b824241fc7e1a34ecafa882e420072fc0f1da37e9"
+      "computedHash": "ca477599d6cc60eae11b8e1e216a5231984e9d3a2327b97067308027ef7fe7f9"
     },
     "expo-project-structure": {
       "source": "expo/skills",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/expo-project-structure/SKILL.md",
-      "computedHash": "dfd51f02b0d7668cb3cd2c49aa98db2aab0c05a4be893564944954fa71444351"
+      "computedHash": "04c927facb55e9983bb26451f4fa6acbde2b97650c6566942c223be4766a308d"
     },
     "expo-router": {
       "source": "expo/skills",
@@ -120,7 +120,7 @@
       "source": "expo/skills",
       "sourceType": "github",
       "skillPath": "plugins/expo/skills/expo-upgrade/SKILL.md",
-      "computedHash": "6171f850397fb0fa1358a34dc110b09679ae186bc39adf240e0a2c8a23486e2a"
+      "computedHash": "3b80b066a1536a24cc3bc310aee72c2d93db34a07cedc923bb53ce37c193f85e"
     },
     "expo-web-to-native": {
       "source": "expo/skills",
