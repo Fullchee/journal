@@ -84,7 +84,7 @@ const NOW = new Date("2026-11-12T08:00:00-05:00");
 
 const TODAY = torontoDay(NOW);
 
-const mom = connection();
+const mom = connection({ lastContactedOn: shiftDay(TODAY, -30) });
 
 const HABITS = [
   habit({}),
