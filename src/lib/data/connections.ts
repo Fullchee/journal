@@ -211,7 +211,9 @@ export function useEditInteraction() {
   return useMutation({
     mutationFn: ({ id, edit }: { id: number; edit: InteractionFields & { day: string } }) =>
       apiFetch(`/api/interactions/${id}`, { method: "PATCH", body: edit }),
-    onSuccess: () => client.invalidateQueries({ queryKey: CONNECTIONS_KEY }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: CONNECTIONS_KEY });
+    },
   });
 }
 
@@ -232,7 +234,9 @@ export function useCreateConnection() {
   return useMutation({
     mutationFn: (person: NewConnection) =>
       apiFetch("/api/connections", { method: "POST", body: person }, CreatedConnection),
-    onSuccess: () => client.invalidateQueries({ queryKey: CONNECTIONS_KEY }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: CONNECTIONS_KEY });
+    },
   });
 }
 
@@ -247,8 +251,7 @@ export function useUpdateConnection() {
       apiFetch(`/api/connections/${id}`, { method: "PATCH", body: patch }, ConnectionDetailBody),
     onSuccess: (saved) => {
       client.setQueryData(connectionQuery(saved.item.id).queryKey, saved);
-
-      return client.invalidateQueries({ queryKey: CONNECTIONS_KEY });
+      void client.invalidateQueries({ queryKey: CONNECTIONS_KEY });
     },
   });
 }
