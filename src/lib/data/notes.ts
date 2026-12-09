@@ -134,10 +134,11 @@ export function useCreateHealthRecord() {
     ...ONLINE_ONLY,
     mutationFn: (record: HealthRecordDraft) =>
       apiFetch("/api/notes/health-records", { method: "POST", body: record }, Created),
-    onSuccess: () =>
-      client.invalidateQueries({
+    onSuccess: () => {
+      void client.invalidateQueries({
         queryKey: noteListQuery("health-records").queryKey,
         exact: true,
-      }),
+      });
+    },
   });
 }

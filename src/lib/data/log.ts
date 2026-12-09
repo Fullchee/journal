@@ -31,7 +31,9 @@ export function useSaveEntries() {
     retry: false,
     mutationFn: (body: SaveEntries) =>
       apiFetch("/api/log/entries", { method: "POST", body }, Logged),
-    onSuccess: () => invalidateHabits(client),
+    onSuccess: () => {
+      void invalidateHabits(client);
+    },
   });
 }
 
@@ -49,7 +51,9 @@ export function useSaveOneOff() {
     retry: false,
     mutationFn: (body: SaveOneOff) =>
       apiFetch("/api/log/one-off", { method: "POST", body }, Logged),
-    onSuccess: () => invalidateHabits(client),
+    onSuccess: () => {
+      void invalidateHabits(client);
+    },
   });
 }
 
@@ -61,7 +65,9 @@ export function useUndoLog() {
     networkMode: "always",
     retry: false,
     mutationFn: (action: number) => apiFetch(`/api/log/${action}/undo`, { method: "POST" }),
-    onSuccess: () => invalidateHabits(client),
+    onSuccess: () => {
+      void invalidateHabits(client);
+    },
   });
 }
 
