@@ -67,7 +67,10 @@ describe("useCelebrate", () => {
 
     await userEvent.press(screen.getByRole("button", { name: "Milestone" }));
 
-    expect(setAudioModeAsync).toHaveBeenCalledWith({ playsInSilentMode: false });
+    expect(setAudioModeAsync).toHaveBeenCalledWith({
+      playsInSilentMode: true,
+      interruptionMode: "mixWithOthers",
+    });
     expect(sound.seekTo).toHaveBeenCalledWith(0);
     expect(sound.play).toHaveBeenCalledTimes(1);
   });

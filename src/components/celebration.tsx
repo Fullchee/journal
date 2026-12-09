@@ -63,9 +63,10 @@ export function CelebrationProvider({ children }: { children: ReactNode }) {
   const playedRef = useRef(0);
   const sound = useAudioPlayer(completionSound);
 
-  // Sound effects mix with other audio by default; on Android a silent or vibrate ringer mutes it.
+  // Every Check-in plays the sound, even on a silent ringer. Mixing asks for no audio focus, so another app's
+  // audio can't block it, and music keeps playing under it.
   useEffect(() => {
-    void setAudioModeAsync({ playsInSilentMode: false });
+    void setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers" });
   }, []);
 
   const celebrate = useCallback(
