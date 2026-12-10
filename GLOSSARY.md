@@ -134,6 +134,9 @@ The **Pomodoro lock** (the `pomodoro` repo) runs on the Macs; the Journal stores
   _Avoid_: plan (alone), pomodoro plan, schedule
 - **Break** — the locked time after a Section: 5 minutes after one of 30 minutes or less, 10 after a longer one, plus any tamper penalty. Only an Extension ends a Break early; sleep and idle time count toward it.
   _Avoid_: rest (Rest mode is the Streak pause), pause
+- **Day timeline** — one Day of the Pomodoro lock as a calendar day view (`/focus/day`): Sections by the hour, Breaks, the lock's events as markers, the running Section and the Day's Stand-up note.
+  _Avoid_: day view, schedule
+- **Stand-up note** — what you did today, typed on the Break lock for the stand-up channel. The Mac logs it as a `standup-note` event; the Day's newest one wins.
 - **Focus time** — the minutes Sections ran, done or missed, each on the Day it started. The Focus page shows it per Day and per week. A Target can measure it as the period's total.
   _Avoid_: work time, productive time
 

@@ -177,6 +177,7 @@ function RootStack() {
           <Stack.Screen name="weekly-review" options={{ title: "Weekly retro" }} />
           <Stack.Screen name="close-period" options={{ title: "Close a period" }} />
           <Stack.Screen name="focus" options={{ title: "Focus" }} />
+          <Stack.Screen name="focus/day" options={{ title: "Day timeline" }} />
           <Stack.Screen
             name="log"
             options={{ headerShown: false, presentation: "modal", ...webModal }}

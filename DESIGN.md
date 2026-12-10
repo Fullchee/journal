@@ -198,7 +198,7 @@ The Check-ins chart draws each series in its own token: `series-mood` (leaf gree
 
 **The One Green Voice Rule.** Leaf green means selected, done, today or a link. Never use it for decoration.
 
-**The Single Red Rule.** Scarlet marks only a weed over its ceiling and destructive actions. A logged weed day is plain ink; a missed day is neutral tint.
+**The Single Red Rule.** Scarlet marks only a weed over its ceiling, destructive actions and the Day timeline's Sections and now line, which follow a calendar day view. A logged weed day is plain ink; a missed day is neutral tint.
 
 ## Typography
 
@@ -324,6 +324,10 @@ A Habit name, its stage in italic stage ink, and progress text ("0 of 7 this wee
 
 Each field of a Habit, Check-in or Connection is one full-width row: a small-caps label in graphite, the value in ink, and a sepia chevron. Rows are split by sepia hairlines and are at least 3rem tall. An empty field reads "Add" in graphite. Tapping a row edits that one field in a bottom sheet with Cancel and Save side by side.
 
+### Day timeline
+
+The Focus page's calendar day view (`focus-day-timeline.tsx`). Hour labels ("01:00 PM") sit in a left column over faint hairlines. A done Section is a scarlet block with its start, its label in bold, its task and its minutes bottom-right; a missed one is a dashed scarlet outline on a 10% wash. The running Section is scarlet-striped. Breaks are pressed-tint blocks; the lock's other events are small graphite dots in a right lane, tamper events scarlet. A scarlet line with a time pill marks now. The Day's Stand-up note sits in a card above the grid.
+
 ## Do's and Don'ts
 
 ### Do
@@ -337,7 +341,7 @@ Each field of a Habit, Check-in or Connection is one full-width row: a small-cap
 
 ### Don't
 
-- **Don't** use scarlet for anything except a weed over its ceiling or a destructive action.
+- **Don't** use scarlet for anything except a weed over its ceiling, a destructive action or the Day timeline.
 - **Don't** use leaf green as decoration; it means selected, done, today or a link.
 - **Don't** add blur shadows, offset drop shadows or Android elevation; depth is doubled hairlines.
 - **Don't** use rounded wellness cards, emoji faces or filled illustrations.
