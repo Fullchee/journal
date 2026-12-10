@@ -1,11 +1,9 @@
-import { useRouter, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import { useEffect } from "react";
-import { AppState } from "react-native";
 import notifee, {
   AlarmType,
   AndroidImportance,
   AndroidVisibility,
-  EventType,
   TriggerType,
   type EventDetail,
   type Notification,
@@ -24,6 +22,7 @@ import { useCheckIns } from "@/lib/data/check-ins";
 import { useHabitRecords } from "@/lib/data/streaks";
 import { askNotificationPermissionOnce } from "@/lib/notifications/ask-permission";
 import { NOTIFICATION_SMALL_ICON } from "@/lib/notifications/small-icon";
+import { useNotificationTaps } from "@/lib/notifications/use-notification-taps";
 
 const CHANNEL_ID = "check-in-prompt";
 
@@ -110,7 +109,6 @@ function pressedHref(detail: EventDetail): Href | null {
 export function useCheckInPrompt() {
   const { data } = useCheckIns();
   const { restPeriods } = useHabitRecords().records;
-  const { navigate } = useRouter();
 
   useEffect(() => {
     if (data === undefined) return;
@@ -125,33 +123,5 @@ export function useCheckInPrompt() {
     queue.latest = applyAfter(queue.latest, prompts);
   }, [data, restPeriods]);
 
-  useEffect(() => {
-    const open = (detail: EventDetail) => {
-      const href = pressedHref(detail);
-
-      if (href !== null) navigate(href);
-    };
-
-    // A tap with the app in the background or closed waits here until the app comes back.
-    const openInitial = async () => {
-      const initial = await notifee.getInitialNotification();
-
-      if (initial !== null) open(initial);
-    };
-
-    void openInitial();
-
-    const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") void openInitial();
-    });
-
-    const unsubscribe = notifee.onForegroundEvent(({ type, detail }) => {
-      if (type === EventType.PRESS || type === EventType.ACTION_PRESS) open(detail);
-    });
-
-    return () => {
-      appState.remove();
-      unsubscribe();
-    };
-  }, [navigate]);
+  useNotificationTaps(pressedHref);
 }

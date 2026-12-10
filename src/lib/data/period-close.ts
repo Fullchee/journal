@@ -4,6 +4,7 @@ import * as z from "zod/mini";
 import { CloseDraft, CloseSourcesBody, type CloseKind, type CloseSave } from "@/core";
 
 import { apiFetch } from "@/lib/api/api-fetch";
+import { REVIEW_STATUS_KEY } from "@/lib/data/review-status";
 
 const closePath = (kind: CloseKind, period: string) =>
   `/api/close/${kind}/${encodeURIComponent(period)}`;
@@ -38,6 +39,7 @@ export function useSaveClose(kind: CloseKind, period: string) {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: closeQuery(kind, period).queryKey });
       void client.invalidateQueries({ queryKey: ["notes"] });
+      void client.invalidateQueries({ queryKey: REVIEW_STATUS_KEY });
     },
   });
 }

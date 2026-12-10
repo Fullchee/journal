@@ -4,6 +4,7 @@ import * as z from "zod/mini";
 import { WeeklyReviewBody } from "@/core";
 
 import { apiFetch } from "@/lib/api/api-fetch";
+import { REVIEW_STATUS_KEY } from "@/lib/data/review-status";
 
 /**
  * Each open asks the model once and the draft holds Check-ins in full, so it is never cached or retried,
@@ -57,6 +58,7 @@ export function useSaveRetro() {
         (review) => review && { ...review, existing: { id, body } },
       );
       void client.invalidateQueries({ queryKey: ["notes", "reflections"] });
+      void client.invalidateQueries({ queryKey: REVIEW_STATUS_KEY });
     },
   });
 }

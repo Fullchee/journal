@@ -28,6 +28,7 @@ import { useApkUpdateToast } from "@/lib/apk-update/use-apk-update-toast";
 import { useAlarmSchedule } from "@/lib/alarms/use-alarm-schedule";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { useCheckInPrompt } from "@/lib/check-in-prompt/use-check-in-prompt";
+import { useReviewReminders } from "@/lib/review-reminders/use-review-reminders";
 import { DataProvider, useIsOnline } from "@/lib/data/data-provider";
 import { useHealthConnectAutoLog } from "@/lib/health/health-connect-auto-log";
 import { usePhoneSync } from "@/lib/phones/phone-sync";
@@ -236,6 +237,7 @@ function BackgroundJobs({ signedIn }: { signedIn: boolean }) {
         <>
           <AlarmSchedule />
           <CheckInPrompt />
+          <ReviewReminders />
           <HealthConnectAutoLog />
           <HabitWidgets />
           <FitbitAutoLog />
@@ -265,6 +267,13 @@ function AlarmSchedule() {
 // Signed in only: it plans the midday Check-in prompt from the owner's Check-ins and opens Today on a tap.
 function CheckInPrompt() {
   useCheckInPrompt();
+
+  return null;
+}
+
+// Signed in only: it plans the 9 PM review reminders from what the owner has reviewed and opens the review on a tap.
+function ReviewReminders() {
+  useReviewReminders();
 
   return null;
 }

@@ -78,6 +78,8 @@ export * from "./weekly-review";
 
 export * from "./period-close";
 
+export * from "./review-reminders";
+
 export * from "./doing-chips";
 
 export * from "./parts";

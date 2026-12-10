@@ -4,6 +4,7 @@ import { CalendarLinksBody, EveningReviewBody, type CalendarLink, type ReviewAns
 
 import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError, isRetryable } from "@/lib/api/errors";
+import { REVIEW_STATUS_KEY } from "@/lib/data/review-status";
 
 const RETRY_DELAY_MS = 500;
 
@@ -80,6 +81,7 @@ export function useConfirmReview() {
       Promise.all([
         client.invalidateQueries({ queryKey: ["evening-review", day] }),
         client.invalidateQueries({ queryKey: ["habits"] }),
+        client.invalidateQueries({ queryKey: REVIEW_STATUS_KEY }),
       ]),
   });
 }

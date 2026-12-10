@@ -26,6 +26,7 @@ import * as pillars from "@worker/api/pillars";
 import * as pomodoro from "@worker/api/pomodoro";
 import * as pomodoroNow from "@worker/api/pomodoro/now";
 import * as pomodoroStats from "@worker/api/pomodoro/stats";
+import * as reviewStatus from "@worker/api/review-status";
 import * as targets from "@worker/api/targets";
 import * as goalTarget from "@worker/api/targets/goal";
 import * as targetReview from "@worker/api/targets/review";
@@ -154,6 +155,7 @@ const ROUTES: Route[] = [
   { pattern: /^\/api\/targets$/, module: targets },
   { pattern: /^\/api\/targets\/(?<goalId>\d+)$/, module: goalTarget, params: named },
   { pattern: /^\/api\/targets\/(?<goalId>\d+)\/review$/, module: targetReview, params: named },
+  { pattern: /^\/api\/review-status$/, module: reviewStatus },
   { pattern: /^\/api\/health-plan$/, module: healthPlan },
   { pattern: /^\/api\/weekly-review$/, module: weeklyReview },
   { pattern: /^\/api\/work\/days$/, module: workDays },

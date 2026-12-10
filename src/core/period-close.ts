@@ -136,8 +136,11 @@ export const closeSources = (kind: CloseKind, period: string) => RUNGS[kind].sou
 export const shiftClosePeriod = (kind: CloseKind, period: string, by: number) =>
   RUNGS[kind].shift(period, by);
 
+/** The quarter or year holding a YYYY-MM-DD day. */
+export const closePeriodOf = (kind: CloseKind, day: string) => RUNGS[kind].current(day);
+
 /** The quarter or year holding Toronto today. */
-export const currentPeriod = (kind: CloseKind, now: Date) => RUNGS[kind].current(torontoDay(now));
+export const currentPeriod = (kind: CloseKind, now: Date) => closePeriodOf(kind, torontoDay(now));
 
 export const closingQuestion = (kind: CloseKind) => RUNGS[kind].closingQuestion;
 
