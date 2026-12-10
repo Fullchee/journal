@@ -30,6 +30,7 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import { useCheckInPrompt } from "@/lib/check-in-prompt/use-check-in-prompt";
 import { DataProvider, useIsOnline } from "@/lib/data/data-provider";
 import { useHealthConnectAutoLog } from "@/lib/health/health-connect-auto-log";
+import { usePhoneSync } from "@/lib/phones/phone-sync";
 import { useScreenTimeSync } from "@/lib/screen-time/screen-time";
 import { useOrcaBlockerToken } from "@/lib/focus/orca-blocker";
 import { useFitbitAutoLog } from "@/lib/health/fitbit-auto-log";
@@ -239,6 +240,7 @@ function BackgroundJobs({ signedIn }: { signedIn: boolean }) {
           <HabitWidgets />
           <FitbitAutoLog />
           <ScreenTimeSync />
+          <PhoneSync />
           <OrcaBlockerToken />
         </>
       )}
@@ -284,6 +286,13 @@ function HealthConnectAutoLog() {
 // Signed in only: it sends this phone's screen-on minutes per Day.
 function ScreenTimeSync() {
   useScreenTimeSync();
+
+  return null;
+}
+
+// Signed in only: it registers this Phone and brings in the other Phone's Phone settings and silences.
+function PhoneSync() {
+  usePhoneSync();
 
   return null;
 }

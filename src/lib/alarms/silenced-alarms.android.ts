@@ -1,16 +1,16 @@
-import { torontoDay } from "@/core";
 import storage from "expo-sqlite/kv-store";
 import { useSyncExternalStore } from "react";
-import * as z from "zod/mini";
+
+import { SilencedAlarms, torontoDay } from "@/core";
+
+import { apiFetch } from "@/lib/api/api-fetch";
 
 const SILENCED_KEY = "alarms.silenced";
 
 export const canSilence = () => true;
 
-/** Only one Day's silences are kept: a ring silenced yesterday rings again today. */
-const Silenced = z.object({ day: z.string(), habits: z.array(z.string()) });
-
-type Silenced = z.infer<typeof Silenced>;
+// Only one Day's silences are kept: a ring silenced yesterday rings again today.
+type Silenced = SilencedAlarms;
 
 const NONE: string[] = [];
 
@@ -26,7 +26,7 @@ const store: SilencedStore = { silenced: null };
 function stored(): Silenced {
   const text = storage.getItemSync(SILENCED_KEY);
 
-  return text === null ? { day: "", habits: [] } : Silenced.parse(JSON.parse(text));
+  return text === null ? { day: "", habits: [] } : SilencedAlarms.parse(JSON.parse(text));
 }
 
 function subscribe(listener: () => void) {
@@ -41,16 +41,40 @@ function silencedToday() {
   return day === torontoDay(new Date()) ? habits : NONE;
 }
 
-/** The Habits whose ring the owner silenced today; it survives a relaunch, since only the phone rings. */
+/** The Habits whose ring the owner silenced today; kept on the phone too, so a silence holds offline and after a relaunch. */
 export const useSilencedAlarms = () => useSyncExternalStore(subscribe, silencedToday);
 
-function save(habits: string[]) {
-  const silenced = { day: torontoDay(new Date()), habits };
-
+function keep(silenced: Silenced) {
   storage.setItemSync(SILENCED_KEY, JSON.stringify(silenced));
   store.silenced = silenced;
 
   for (const listener of listeners) listener();
+}
+
+// A silence holds on every Phone. Offline, it stays on this phone until the next toggle sends the whole Day again.
+async function send(silenced: Silenced) {
+  try {
+    await apiFetch("/api/silenced-alarms", { method: "PUT", body: silenced });
+  } catch {
+    // This phone keeps the silence either way.
+  }
+}
+
+function save(habits: string[]) {
+  const silenced = { day: torontoDay(new Date()), habits };
+
+  keep(silenced);
+  void send(silenced);
+}
+
+/** Takes today's silences from the server, where the other Phone's silences land too. */
+export async function syncSilenced() {
+  const params = new URLSearchParams({ day: torontoDay(new Date()) });
+  const silenced = await apiFetch(`/api/silenced-alarms?${params}`, {}, SilencedAlarms);
+
+  keep(silenced);
+
+  return silenced.habits;
 }
 
 /** Silences today's ring for one Habit, or brings it back. */

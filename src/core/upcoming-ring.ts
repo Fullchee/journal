@@ -60,12 +60,39 @@ export const upcomingRings = (planned: PlannedNotification[], now: Date): Upcomi
     };
   });
 
-/** The ring's trigger with its next ring after `now` skipped; null when it rings only once. */
-export function afterNextRing({ timestamp, repeat }: AlarmTrigger, now: Date): AlarmTrigger | null {
-  if (repeat === null) return null;
+function nextAfter(timestamp: number, repeat: "day" | "week", now: Date) {
   let next = timestamp;
 
   while (next <= now.getTime()) next = step(next, repeat);
 
-  return { timestamp: step(next, repeat), repeat };
+  return next;
+}
+
+/** The ring's trigger with its next ring after `now` skipped; null when it rings only once. */
+export function afterNextRing({ timestamp, repeat }: AlarmTrigger, now: Date): AlarmTrigger | null {
+  if (repeat === null) return null;
+
+  return { timestamp: step(nextAfter(timestamp, repeat, now), repeat), repeat };
+}
+
+/**
+ * What a sync does to a ring the phone already holds for one Habit: off on this Phone cancels it, and a silence from
+ * the other Phone skips its ring before the phone's midnight. "keep" leaves it as it is.
+ */
+export function quietedRing(
+  trigger: AlarmTrigger,
+  { off, silenced }: { off: boolean; silenced: boolean },
+  now: Date,
+): "keep" | "cancel" | AlarmTrigger {
+  if (off) return "cancel";
+  const midnight = new Date(now);
+
+  midnight.setHours(24, 0, 0, 0);
+
+  const next =
+    trigger.repeat === null ? trigger.timestamp : nextAfter(trigger.timestamp, trigger.repeat, now);
+
+  if (!silenced || next >= midnight.getTime()) return "keep";
+
+  return afterNextRing(trigger, now) ?? "cancel";
 }

@@ -47,6 +47,8 @@ import { ChoiceChips, TextField, type Choice } from "@/components/habits/form-fi
 import { SeasonFields } from "@/components/habits/season-fields";
 import { TinyVersionField } from "@/components/habits/tiny-version-field";
 
+import { PhoneSettings } from "@/components/habits/phone-settings";
+
 type Update = (patch: Partial<Draft>) => void;
 
 interface SectionProps {
@@ -362,6 +364,10 @@ function Time({ draft, update }: SectionProps) {
         }
       />
       {draft.alarm && <AlarmNote draft={draft} alarm={draft.alarm} />}
+      {/* A new Habit has no Phone settings until it is saved. */}
+      {draft.alarm && draft.id !== undefined && (
+        <PhoneSettings habitId={draft.id} alarm={draft.alarm} />
+      )}
       {draft.alarm?.kind === "alarm" && (
         <>
           <AlarmSound alarm={draft.alarm} update={update} />

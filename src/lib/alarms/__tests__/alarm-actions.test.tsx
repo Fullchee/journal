@@ -399,7 +399,14 @@ describe("the upcoming-alarm notice", () => {
     const { result } = await renderHook(useSilencedAlarms);
 
     expect(result.current).toContain("walk");
-    expect(api.writes).toEqual([]);
+    // The silence reaches the other Phone; no check is logged.
+    expect(api.writes).toEqual([
+      {
+        path: "/api/silenced-alarms",
+        method: "PUT",
+        body: { day: "2026-11-06", habits: ["walk"] },
+      },
+    ]);
     expect(persistQueryClientRestore).not.toHaveBeenCalled();
   });
 

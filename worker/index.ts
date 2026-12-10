@@ -20,6 +20,8 @@ import * as logUndo from "@worker/api/log/undo";
 import * as me from "@worker/api/me";
 import * as notes from "@worker/api/notes";
 import * as parts from "@worker/api/parts";
+import * as phones from "@worker/api/phones";
+import * as phoneSettings from "@worker/api/phones/settings";
 import * as pillars from "@worker/api/pillars";
 import * as pomodoro from "@worker/api/pomodoro";
 import * as pomodoroNow from "@worker/api/pomodoro/now";
@@ -33,6 +35,7 @@ import * as planTasks from "@worker/api/plan/tasks";
 import * as planTriage from "@worker/api/plan/triage";
 import * as screenTime from "@worker/api/screen-time";
 import * as search from "@worker/api/search";
+import * as silencedAlarms from "@worker/api/silenced-alarms";
 import * as sessionBrief from "@worker/api/session-brief";
 import * as sessionBriefWindow from "@worker/api/session-brief-window";
 import * as sleep from "@worker/api/sleep";
@@ -130,6 +133,8 @@ const ROUTES: Route[] = [
     module: parts,
     params: ([, tail]) => ({ id: rest(tail) }),
   },
+  { pattern: /^\/api\/phones$/, module: phones },
+  { pattern: /^\/api\/phones\/settings$/, module: phoneSettings },
   { pattern: /^\/api\/pillars$/, module: pillars },
   { pattern: /^\/api\/pomodoro(?:\/mac)?$/, module: pomodoro },
   { pattern: /^\/api\/pomodoro\/now(?:\/mac)?$/, module: pomodoroNow },
@@ -140,6 +145,7 @@ const ROUTES: Route[] = [
   { pattern: /^\/api\/plan\/triage$/, module: planTriage },
   { pattern: /^\/api\/screen-time(?:\/mac)?$/, module: screenTime },
   { pattern: /^\/api\/search$/, module: search },
+  { pattern: /^\/api\/silenced-alarms$/, module: silencedAlarms },
   { pattern: /^\/api\/session-brief$/, module: sessionBrief },
   { pattern: /^\/api\/session-brief-window$/, module: sessionBriefWindow },
   { pattern: /^\/api\/sleep$/, module: sleep },

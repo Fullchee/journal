@@ -11,6 +11,7 @@ import notifee, {
 import {
   CHANNEL,
   CHECK_IN_PROMPT_IDS,
+  habitsOnPhone,
   reschedulePlan,
   type AlarmAction,
   type AlarmSchedule,
@@ -32,8 +33,10 @@ import {
 import { useSilencedAlarms } from "@/lib/alarms/silenced-alarms";
 import { connectionsQuery } from "@/lib/data/connections";
 import { useTodayHabits } from "@/lib/data/habits";
+import { usePhones } from "@/lib/data/phones";
 import { askNotificationPermissionOnce } from "@/lib/notifications/ask-permission";
 import { NOTIFICATION_SMALL_ICON } from "@/lib/notifications/small-icon";
+import { thisPhone } from "@/lib/phones/android-phone";
 import { useHabitRecords } from "@/lib/data/streaks";
 
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
@@ -225,8 +228,8 @@ function reschedule(schedule: AlarmSchedule) {
 
 /**
  * Mount once inside the signed-in app. Reschedules on launch (from the persisted cache) and whenever
- * a save or a sync refetches the Habits, their history or Connections with different data, Rest mode starts or ends, or the owner picks
- * a new alarm sound or the song downloads.
+ * a save or a sync refetches the Habits, their history, Connections or Phone settings with different data, Rest mode starts
+ * or ends, or the owner picks a new alarm sound or the song downloads. Each Alarm rings as this Phone's Phone settings say.
  */
 export function useAlarmSchedule() {
   const { data: habits } = useTodayHabits();
@@ -235,6 +238,7 @@ export function useAlarmSchedule() {
   const sound = useAlarmSound();
   const song = useAlarmSong();
   const silenced = useSilencedAlarms();
+  const { data: phones } = usePhones();
 
   useEffect(() => {
     // Offline or signed out, the saved song keeps ringing and the next launch tries again.
@@ -242,7 +246,11 @@ export function useAlarmSchedule() {
   }, []);
 
   useEffect(() => {
-    const schedule = reschedulePlan(habits?.habits, connections?.connections, new Date(), {
+    // Before the Phone settings first load, every Alarm rings here, as on a new Phone.
+    const onPhone =
+      habits && habitsOnPhone(habits.habits, phones?.settings ?? [], thisPhone().device);
+
+    const schedule = reschedulePlan(onPhone, connections?.connections, new Date(), {
       records,
       whole,
       silenced,
@@ -250,5 +258,5 @@ export function useAlarmSchedule() {
 
     if (schedule) void reschedule(schedule);
     // A new sound or song means a new alarm channel, and every alarm must move onto it.
-  }, [habits, connections, records, whole, sound, song, silenced]);
+  }, [habits, connections, records, whole, sound, song, silenced, phones]);
 }

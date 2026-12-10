@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { PlannedNotification } from "@/core/alarm-schedule";
 import type { ScheduledNotification } from "@/core/alarms";
-import { afterNextRing, UPCOMING_LEAD_MS, upcomingRings } from "@/core/upcoming-ring";
+import { afterNextRing, quietedRing, UPCOMING_LEAD_MS, upcomingRings } from "@/core/upcoming-ring";
 
 // A Friday at noon, local time.
 const NOW = new Date(2026, 10, 6, 12, 0);
@@ -93,4 +93,41 @@ test.each([
 
 test("afterNextRing: a ring that never repeats has nothing after it", () => {
   assert.equal(afterNextRing({ timestamp: at(2026, 10, 6, 18, 0), repeat: null }, NOW), null);
+});
+
+const tonight = at(2026, 10, 6, 18, 0);
+
+const OFF = { off: true, silenced: false };
+const RINGS = { off: false, silenced: false };
+const SILENCED = { off: false, silenced: true };
+
+test.each([
+  ["a ring off on this Phone goes", { timestamp: tonight, repeat: "day" }, OFF, "cancel"],
+  ["a ring nobody silenced stays", { timestamp: tonight, repeat: "day" }, RINGS, "keep"],
+  [
+    "a silenced daily ring skips tonight",
+    { timestamp: tonight, repeat: "day" },
+    SILENCED,
+    { timestamp: at(2026, 10, 7, 18, 0), repeat: "day" },
+  ],
+  [
+    "a silenced weekly ring left at a past week skips tonight",
+    { timestamp: at(2026, 9, 30, 18, 0), repeat: "week" },
+    SILENCED,
+    { timestamp: at(2026, 10, 13, 18, 0), repeat: "week" },
+  ],
+  [
+    "a silenced one-time ring tonight goes",
+    { timestamp: tonight, repeat: null },
+    SILENCED,
+    "cancel",
+  ],
+  [
+    "a silenced ring next due tomorrow stays",
+    { timestamp: at(2026, 10, 7, 7, 0), repeat: "day" },
+    SILENCED,
+    "keep",
+  ],
+] as const)("quietedRing: %s", (_name, trigger, state, expected) => {
+  assert.deepEqual(quietedRing(trigger, state, NOW), expected);
 });

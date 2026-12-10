@@ -12,3 +12,5 @@ export function toggleSilenced(_habitId: string) {
 export function silenceToday(_habitId: string) {
   // Nothing rings off Android.
 }
+
+export const syncSilenced = (): Promise<string[]> => Promise.resolve([]);

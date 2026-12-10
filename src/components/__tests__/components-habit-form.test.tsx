@@ -18,6 +18,12 @@ interface WholeState {
 
 const mockWhole: WholeState = { value: null };
 
+// One Phone: the Phone settings stay hidden. `phone-settings.test.tsx` covers them.
+jest.mock("@/lib/data/phones", () => ({
+  usePhones: () => ({ data: { phones: [], settings: [] } }),
+  useSetPhoneSetting: () => ({ mutate: jest.fn(), isError: false }),
+}));
+
 jest.mock("@/lib/data/streaks", () => ({ useHabitRecords: () => ({ whole: mockWhole.value }) }));
 
 afterEach(() => {

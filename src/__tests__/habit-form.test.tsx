@@ -10,6 +10,12 @@ jest.mock("@/lib/data/check-ins", () => ({ useCheckInPlaces: () => ["Home", "Gym
 
 jest.mock("@/lib/data/data-provider", () => ({ useIsOnline: () => true }));
 
+// One Phone: the Phone settings stay hidden. `phone-settings.test.tsx` covers them.
+jest.mock("@/lib/data/phones", () => ({
+  usePhones: () => ({ data: { phones: [], settings: [] } }),
+  useSetPhoneSetting: () => ({ mutate: jest.fn(), isError: false }),
+}));
+
 jest.mock("@/lib/data/streaks", () => ({ useHabitRecords: () => ({ whole: null }) }));
 
 const form = (draft: Draft) => (

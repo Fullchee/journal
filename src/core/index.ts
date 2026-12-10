@@ -82,6 +82,8 @@ export * from "./doing-chips";
 
 export * from "./parts";
 
+export * from "./phones";
+
 export * from "./pillar-balance";
 
 export * from "./goal-target";

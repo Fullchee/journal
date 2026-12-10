@@ -6,7 +6,6 @@ import { AppState, type AppStateStatus } from "react-native";
 
 import {
   defineScreenTimeTask,
-  deviceSlug,
   sendScreenTime,
   useScreenTimeSync,
   useUsageAccess,
@@ -31,11 +30,9 @@ jest.mock("expo-sqlite/kv-store", () => {
   return {
     __esModule: true,
     default: {
-      getItem: jest.fn((key: string) => Promise.resolve(items.get(key) ?? null)),
-      setItem: jest.fn((key: string, value: string) => {
+      getItemSync: jest.fn((key: string) => items.get(key) ?? null),
+      setItemSync: jest.fn((key: string, value: string) => {
         items.set(key, value);
-
-        return Promise.resolve();
       }),
       removeItem: jest.fn((key: string) => {
         items.delete(key);
@@ -87,16 +84,6 @@ const WEEK = [
   { day: "2026-11-11", minutes: 30 },
   { day: "2026-11-12", minutes: 0 },
 ];
-
-describe("deviceSlug", () => {
-  it.each([
-    ["Alex's Pixel 8", "alex-s-pixel-8"],
-    ["  Pixel  ", "pixel"],
-    ["!!!", "phone"],
-  ])("turns %s into %s", (name, slug) => {
-    expect(deviceSlug(name)).toBe(slug);
-  });
-});
 
 describe("sendScreenTime", () => {
   it("posts the last six Days under the phone's name, and keeps that name", async () => {

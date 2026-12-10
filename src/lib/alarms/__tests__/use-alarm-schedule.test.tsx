@@ -8,6 +8,7 @@ import {
   type Connection,
   type Counts,
   type Habit,
+  type PhoneSetting,
   type RestPeriod,
 } from "@/core";
 import notifee, {
@@ -86,10 +87,19 @@ interface Answers {
   restPeriods?: RestPeriod[];
   /** Every Habit's older Days, as the history serves them. */
   history?: Counts;
+  settings?: PhoneSetting[] | Error;
 }
 
-function serve({ habits, counts = {}, connections, restPeriods = [], history = {} }: Answers) {
+function serve({
+  habits,
+  counts = {},
+  connections,
+  restPeriods = [],
+  history = {},
+  settings = [],
+}: Answers) {
   fakeApi({
+    "/api/phones": reply(settings instanceof Error ? settings : { phones: [], settings }),
     "/api/habits": reply(habits instanceof Error ? habits : habitsBody(habits, { counts })),
     "/api/connections": reply(connections instanceof Error ? connections : { connections }),
     "/api/streaks": reply(streaksBody({ counts: history, restPeriods })),
@@ -149,6 +159,33 @@ test("an alarm Habit rings over the lock screen on an alarm-clock trigger, daily
     repeatFrequency: RepeatFrequency.DAILY,
     alarmManager: { type: AlarmType.SET_ALARM_CLOCK },
   });
+});
+
+test("this Phone's Phone settings turn one Alarm off here and move another; the other Phone's change nothing", async () => {
+  const wake = habit({ id: "wake", name: "Wake" });
+
+  await mount({
+    habits: [habit(), wake, habit({ id: "read", name: "Read" })],
+    connections: [],
+    settings: [
+      { habitId: "out-of-bed", device: "example-phone", time: null },
+      { habitId: "wake", device: "example-phone", time: "06:40" },
+      { habitId: "read", device: "work-phone", time: null },
+    ],
+  });
+
+  await waitFor(() => expect(scheduled().map(([{ title }]) => title)).toEqual(["Wake", "Read"]));
+
+  const [, trigger] = scheduled()[0] ?? [];
+  const at = new Date(trigger && "timestamp" in trigger ? trigger.timestamp : 0);
+
+  expect([at.getHours(), at.getMinutes()]).toEqual([6, 40]);
+});
+
+test("before the Phone settings ever load, every Alarm rings here, as on a new Phone", async () => {
+  await mount({ habits: [habit()], connections: [], settings: new NetworkError("offline") });
+
+  await waitFor(() => expect(scheduled()).toHaveLength(1));
 });
 
 test("a persistent Habit stays on screen quietly, without looping or a ring screen", async () => {

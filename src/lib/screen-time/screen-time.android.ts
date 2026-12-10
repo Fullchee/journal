@@ -1,14 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as BackgroundTask from "expo-background-task";
-import storage from "expo-sqlite/kv-store";
 import * as TaskManager from "expo-task-manager";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
-import { DEVICE_NAME, lastDays, screenMinutes } from "@/core";
+import { lastDays, screenMinutes } from "@/core";
 
 import { useSettingAccess } from "@/hooks/use-setting-access";
 import { apiFetch } from "@/lib/api/api-fetch";
+import { thisPhone } from "@/lib/phones/android-phone";
 
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
 import JournalAndroid from "../../../modules/journal-android";
@@ -16,34 +16,10 @@ import JournalAndroid from "../../../modules/journal-android";
 // Android keeps screen events about a week; each send repeats the last few Days so a missed day fills in.
 const RESENT_DAYS = 6;
 
-const DEVICE_KEY = "screen-time:device";
-
 const TASK = "screen-time";
 
 // The job runs about daily; WorkManager picks the exact time.
 const TASK_INTERVAL_MINUTES = 24 * 60;
-
-/** "Alex's Pixel 8" becomes "alex-s-pixel-8"; a name with no letters or digits becomes "phone". */
-export function deviceSlug(name: string) {
-  const slug = name
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/gu, "-")
-    .slice(0, 40)
-    .replaceAll(/^-|-$/gu, "");
-
-  return DEVICE_NAME.test(slug) ? slug : "phone";
-}
-
-// Picked once, so renaming the phone later keeps its rows under one device.
-async function device() {
-  const stored = await storage.getItem(DEVICE_KEY);
-
-  if (stored !== null) return stored;
-  const picked = deviceSlug(JournalAndroid.deviceName());
-  await storage.setItem(DEVICE_KEY, picked);
-
-  return picked;
-}
 
 /** Sends this phone's minutes for the last few Days; false when Usage access is off. */
 export async function sendScreenTime() {
@@ -53,7 +29,7 @@ export async function sendScreenTime() {
 
   await apiFetch("/api/screen-time", {
     method: "POST",
-    body: { device: await device(), days: screenMinutes(events, window) },
+    body: { device: thisPhone().device, days: screenMinutes(events, window) },
   });
 
   return true;

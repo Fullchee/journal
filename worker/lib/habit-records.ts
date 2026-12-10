@@ -637,7 +637,10 @@ export const deleteHabitRecords = (db: D1, habit: string): RecordWrite =>
     db.prepare(`DELETE FROM ${table} WHERE habit = ?`).bind(habit),
   );
 
-/** Deletes a Habit unless anything uses it by now: a record, Goal, Reschedule, Calendar link or another Habit's link. */
+/**
+ * Deletes a Habit unless anything uses it by now: a record, Goal, Reschedule, Calendar link, Phone setting or another
+ * Habit's link.
+ */
 export const deleteUnusedHabit = (db: D1, habit: string) =>
   db
     .prepare(
@@ -648,6 +651,7 @@ export const deleteUnusedHabit = (db: D1, habit: string) =>
         "AND NOT EXISTS (SELECT 1 FROM habit_reschedules WHERE habit = ?1) " +
         "AND NOT EXISTS (SELECT 1 FROM habit_skips WHERE habit = ?1) " +
         "AND NOT EXISTS (SELECT 1 FROM habit_calendar_links WHERE habit = ?1) " +
+        "AND NOT EXISTS (SELECT 1 FROM phone_settings WHERE habit_id = ?1) " +
         "AND NOT EXISTS (SELECT 1 FROM habits WHERE stacked_after = ?1)",
     )
     .bind(habit);

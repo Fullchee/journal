@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 
 import * as offAndroid from "@/lib/alarms/silenced-alarms";
 import * as onAndroid from "@/lib/alarms/silenced-alarms.android";
+import { fakeApi } from "@test/fake-api";
 
 const mockItems = new Map<string, string>();
 
@@ -64,6 +65,48 @@ describe("silenced alarms on Android", () => {
   });
 });
 
+describe("silences across Phones", () => {
+  test("a toggle sends the whole Day, so the other Phone stays quiet too", async () => {
+    const { writes } = fakeApi();
+
+    await act(() => onAndroid.toggleSilenced("read"));
+
+    expect(writes).toEqual([
+      {
+        path: "/api/silenced-alarms",
+        method: "PUT",
+        body: { day: "2026-11-06", habits: ["read"] },
+      },
+    ]);
+  });
+
+  test("offline, the silence still holds on this phone", async () => {
+    fakeApi({
+      "PUT /api/silenced-alarms": () => {
+        throw new Error("offline");
+      },
+    });
+    const { result } = await renderHook(onAndroid.useSilencedAlarms);
+
+    await act(() => onAndroid.silenceToday("walk"));
+
+    expect(result.current).toContain("walk");
+  });
+
+  test("a sync takes today's silences from the other Phone", async () => {
+    fakeApi({
+      "/api/silenced-alarms?day=2026-11-06": () => ({ day: "2026-11-06", habits: ["nap"] }),
+    });
+    const { result } = await renderHook(onAndroid.useSilencedAlarms);
+
+    await act(async () => {
+      expect(await onAndroid.syncSilenced()).toEqual(["nap"]);
+    });
+
+    expect(result.current).toEqual(["nap"]);
+  });
+});
+
 describe("silenced alarms off Android", () => {
   test("nothing rings, so nothing can be silenced", async () => {
     offAndroid.toggleSilenced("out-of-bed");
@@ -71,5 +114,6 @@ describe("silenced alarms off Android", () => {
     const { result } = await renderHook(offAndroid.useSilencedAlarms);
 
     expect([offAndroid.canSilence(), result.current]).toEqual([false, []]);
+    expect(await offAndroid.syncSilenced()).toEqual([]);
   });
 });
