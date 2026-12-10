@@ -23,6 +23,7 @@ import {
 import { useCheckIns } from "@/lib/data/check-ins";
 import { useHabitRecords } from "@/lib/data/streaks";
 import { askNotificationPermissionOnce } from "@/lib/notifications/ask-permission";
+import { NOTIFICATION_SMALL_ICON } from "@/lib/notifications/small-icon";
 
 const CHANNEL_ID = "check-in-prompt";
 
@@ -44,7 +45,7 @@ const toNotifyKit = ({ id, day, title, body, zones }: CheckInPrompt): Notificati
   android: {
     channelId: CHANNEL_ID,
     autoCancel: true,
-    smallIcon: "ic_stat_alarm",
+    smallIcon: NOTIFICATION_SMALL_ICON,
     pressAction: { id: "default", launchActivity: "default" },
     actions: zones.map((zone) => ({
       title: zone,

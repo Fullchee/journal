@@ -32,6 +32,7 @@ import { useSilencedAlarms } from "@/lib/alarms/silenced-alarms";
 import { connectionsQuery } from "@/lib/data/connections";
 import { useTodayHabits } from "@/lib/data/habits";
 import { askNotificationPermissionOnce } from "@/lib/notifications/ask-permission";
+import { NOTIFICATION_SMALL_ICON } from "@/lib/notifications/small-icon";
 import { useHabitRecords } from "@/lib/data/streaks";
 
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
@@ -103,7 +104,7 @@ function toNotifyKit({ notification, trigger }: PlannedNotification, alarmChanne
       channelId,
       ...(ongoing !== undefined && { ongoing }),
       autoCancel,
-      smallIcon: "ic_stat_alarm",
+      smallIcon: NOTIFICATION_SMALL_ICON,
       pressAction: { id: "default" },
       ...habit.android,
       ...alarm.android,
@@ -124,7 +125,7 @@ const upcomingNotice = (
   data: { habit: habitId, ring: String(ringId) },
   android: {
     channelId: UPCOMING_CHANNEL,
-    smallIcon: "ic_stat_alarm",
+    smallIcon: NOTIFICATION_SMALL_ICON,
     timeoutAfter,
     onlyAlertOnce: true,
     pressAction: { id: "default" },
