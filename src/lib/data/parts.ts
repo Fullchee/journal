@@ -36,7 +36,9 @@ export function useCreatePart() {
 
       return part;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: PARTS_KEY }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: PARTS_KEY });
+    },
   });
 }
 
@@ -54,11 +56,12 @@ export function useUpdatePart(id: number) {
 
       return part;
     },
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: PARTS_KEY }),
-        client.invalidateQueries({ queryKey: ["check-ins"] }),
-      ]),
+    // The saved Part shows at once, so the page's buttons never offer the old state while the refetch runs.
+    onSuccess: (saved) => {
+      client.setQueryData(partQuery(id).queryKey, (body) => body && { ...body, part: saved });
+      void client.invalidateQueries({ queryKey: PARTS_KEY });
+      void client.invalidateQueries({ queryKey: ["check-ins"] });
+    },
   });
 }
 
@@ -77,7 +80,9 @@ export function useDeletePart(id: number) {
         (body) => body && { ...body, parts: body.parts.filter((part) => part.id !== id) },
       );
     },
-    onSettled: () => client.invalidateQueries({ queryKey: PARTS_KEY }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: PARTS_KEY });
+    },
   });
 }
 

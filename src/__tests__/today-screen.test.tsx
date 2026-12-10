@@ -84,6 +84,7 @@ const NOW = new Date("2026-11-12T08:00:00-05:00");
 
 const TODAY = torontoDay(NOW);
 
+// Built from TODAY, not the fixture's default: module scope runs before the clock is pinned.
 const mom = connection({ lastContactedOn: shiftDay(TODAY, -30) });
 
 const HABITS = [

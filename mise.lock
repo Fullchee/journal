@@ -3,9 +3,9 @@
 lockfile_version = 5
 
 [[tools.betterleaks]]
-version = "1.10.1"
+version = "v1.10.1"
 backend = "aqua:betterleaks/betterleaks"
-specifiers = ["1.10.1"]
+specifiers = ["v1.10.1"]
 
 [tools.betterleaks."platforms.linux-x64"]
 checksum = "sha256:c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e"

@@ -47,6 +47,8 @@ export function useSaveProposedInteraction() {
     retry: false,
     mutationFn: (body: ProposedInteraction) =>
       apiFetch("/api/interactions", { method: "POST", body }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["connections"] }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["connections"] });
+    },
   });
 }

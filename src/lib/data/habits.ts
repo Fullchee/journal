@@ -401,14 +401,33 @@ async function saveHabit(draft: Draft): Promise<string> {
   return id;
 }
 
-/** Online only: a Draft without an id creates a Habit; with one it replaces that Habit's fields. Resolves to the id. */
+// The tracker lists every Habit, so a new one joins it at once; the other views learn on refetch whether it belongs.
+function showSavedHabit(client: QueryClient, saved: Habit) {
+  client.setQueriesData<HabitsBody>(
+    { queryKey: HABIT_LISTS_KEY },
+    (body) => body && { ...body, habits: body.habits.map((h) => (h.id === saved.id ? saved : h)) },
+  );
+  client.setQueriesData<HabitsBody>({ queryKey: [...HABIT_LISTS_KEY, "tracker"] }, (body) => {
+    if (body === undefined || body.habits.some((h) => h.id === saved.id)) return body;
+
+    return { ...body, habits: [...body.habits, saved] };
+  });
+}
+
+/**
+ * Online only: a Draft without an id creates a Habit; with one it replaces that Habit's fields. Resolves to the id
+ * without waiting for the refetch, which skips the Streak history: a Habit's fields leave its records alone.
+ */
 export function useSaveHabit() {
   const client = useQueryClient();
 
   return useMutation({
     ...ONLINE_ONLY,
     mutationFn: saveHabit,
-    onSuccess: () => invalidateHabits(client),
+    onSuccess: (id, draft) => {
+      showSavedHabit(client, { ...draft, id });
+      void client.invalidateQueries({ queryKey: HABIT_LISTS_KEY });
+    },
   });
 }
 
@@ -490,7 +509,9 @@ export function useDeleteDuration() {
         onUndo: () => restore({ habit, entries: [{ date, startTime, minutes }] }),
       });
     },
-    onSettled: () => invalidateHabits(client),
+    onSettled: () => {
+      void invalidateHabits(client);
+    },
   });
 }
 
@@ -519,7 +540,7 @@ function useUndoReschedule() {
     onSuccess: (_data, { habit, from }) => {
       moveInCache(client, { habit, to: from });
 
-      return invalidateHabits(client);
+      void invalidateHabits(client);
     },
   });
 }
@@ -549,7 +570,7 @@ export function useReschedule() {
           },
         });
 
-      return invalidateHabits(client);
+      void invalidateHabits(client);
     },
   });
 }
