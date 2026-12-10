@@ -22,6 +22,13 @@ private class PrefsKeyValues(context: Context) : KeyValues {
   }
 }
 
+// AOSP's ActivityManagerService kills a task swiped from Recents with this description (API 30 to 34).
+private const val REMOVE_TASK_DESCRIPTION = "remove task"
+
+// A Recents swipe also reports REASON_USER_REQUESTED, but Android rebinds the blocker service after it.
+internal fun isForceStop(reason: Int, description: String?): Boolean =
+  reason == ApplicationExitInfo.REASON_USER_REQUESTED && description != REMOVE_TASK_DESCRIPTION
+
 /** Wires [OrcaBlocker] to the phone: SharedPreferences, HTTP, and the app's headless token task. */
 object OrcaBlockerAndroid {
   // One thread, so checks, tamper checks and token updates never interleave on the shared store.
@@ -55,7 +62,7 @@ object OrcaBlockerAndroid {
     val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
 
     return manager.getHistoricalProcessExitReasons(context.packageName, 0, 0)
-      .filter { it.reason == ApplicationExitInfo.REASON_USER_REQUESTED }
+      .filter { isForceStop(it.reason, it.description) }
       .map { it.timestamp }
   }
 
