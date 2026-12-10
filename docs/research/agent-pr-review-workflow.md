@@ -2,7 +2,7 @@
 
 Researched 2026-11-28 for #49. Sources: GitHub docs (pull requests, reviews, search, branch protection, Actions events), the `gh` manual, `orca automations --help` and the Orca automations reference, the `review-pr` and `code-review` skills, and this repo's workflows.
 
-Since then, #53 added the `pull_request` CI trigger and a ruleset that rejects direct pushes to `main` and requires `check`. #42 applied the workflow below; the live rules are in `AGENTS.md` and `docs/agents/pr-workflow.md`.
+Since then, #53 added the `pull_request` CI trigger and a ruleset that rejects direct pushes to `main` and requires `check`. #42 applied the workflow below. On 2026-12-09 the owner retired it: agents now commit straight to `main` (see `AGENTS.md`).
 
 ## Answer
 

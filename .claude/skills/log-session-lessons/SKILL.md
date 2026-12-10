@@ -54,18 +54,17 @@ A **lesson** is a mistake an agent made in this repo, or a correction the owner 
    - <line, shortened>: session <id>, "<owner's quote or the error>"
    ```
 
-   Commit on a fresh branch off `origin/main` and open a draft PR (`main` rejects direct pushes; the owner merges it after the AI review):
+   Commit on a fresh branch off `origin/main` and push it to `main`:
 
    ```bash
    git fetch -q origin main
    git switch -c docs/lessons-<YYYY-MM-DD> FETCH_HEAD
    git commit -F <msg file> -- <each AGENTS.md you changed>
-   git push -u origin HEAD 2>&1 | grep -E -- '->|rejected|error:'
-   GH_TOKEN=$(gh auth token --user Fullchee) gh pr create --draft --fill
+   git push origin HEAD:main 2>&1 | grep -E -- '->|rejected|error:'
    ```
 
 8. Post the summary on the open issue titled `Weekly session review` (create it with `--label documentation` if none is open). Run `gh` as `GH_TOKEN=$(gh auth token --user Fullchee) gh … -R Fullchee/journal`. The comment holds:
-   - The PR link and its lines.
+   - The commit link and its lines.
    - Lessons for the global log or over the 500-line cap.
    - Cleanup candidates, at most 5 per group.
 

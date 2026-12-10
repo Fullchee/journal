@@ -68,9 +68,9 @@ For a sideload APK, `bun run android:apk` beats EAS. It needs `ccache` and runs 
 
 ## Agent workflow
 
-Land every change through a draft PR: a GitHub ruleset rejects direct pushes to `main`, for the owner too. Push the branch, then run `gh pr create --draft` with a conventional-commit title (the squash commit takes it) and `Closes #N` in the body. Never enable auto-merge or merge your own PR. An AI review (`/review-pr`) runs `gh pr ready` when no `High` finding is left; the owner squash-merges ready PRs. The flow and its review automation: `docs/agents/pr-workflow.md`.
+Commit straight to `main`; never open a pull request. Work in a worktree branch, rebase it on `origin/main`, then `git push origin HEAD:main`. The owner's admin role bypasses the `main` ruleset. Give each commit a conventional-commit subject (the EAS update message takes it) and `Closes #N` in the body. After pushing, check the `main` CI run: a red run skips the deploy, so fix it with a new commit.
 
-After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking; each opens one draft PR. Merge shared setup's PR first and name one owner per shared file in each brief.
+After `/triage` or a plan, fan unblocked `ready-for-agent` issues out to parallel worktree agents without asking; each pushes its commits to `main`. Push shared setup first and name one owner per shared file in each brief.
 
 - **Issue tracker**: GitHub Issues in `Fullchee/journal`. See `docs/agents/issue-tracker.md`.
 - **Triage labels**: the five defaults (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
@@ -87,9 +87,9 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 
 - Design features for zero routine input: a default plus one optional tap, never a weekly entry. The owner rejected a weekly attendance entry (#126, 2026-11-11).
 - Before deciding how a Habit, Check-in or reminder behaves, read `docs/research/habit-tracker-best-practices.md` and cite the finding you follow. If it doesn't cover the question, run `/research` and add the finding there first (#33, 2026-11-22).
-- Write `Refs #N`, not `Closes #N`, when the PR leaves a question in the issue open: the merge would close it, and the question is never asked again (#99, 2026-12-03).
+- Write `Refs #N`, not `Closes #N`, when the commit leaves a question in the issue open: the push would close it, and the question is never asked again (#99, 2026-12-03).
 - On the wayfinder map, decide grilling and prototype tickets yourself and record the reasons; the owner gives feedback by installing the app, not per ticket.
-- Put `Closes #N` in the PR body so the merge closes the issue; the owner opens a new ticket for changes, so skip `ready-for-human` for verification (2026-11-10).
+- Put `Closes #N` in the commit body so the push closes the issue; the owner opens a new ticket for changes, so skip `ready-for-human` for verification (2026-11-10).
 - The owner is the only user, so telemetry keeps every debugging detail (breadcrumbs, console logs, PII) (#129, 2026-11-11).
 
 ### Git, worktrees and pushing
@@ -98,9 +98,8 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - For a docs or CI-only change, create the worktree with `LEFTHOOK=0 git worktree add …`: the install takes about 20s and makes `git worktree remove` take minutes. Before pushing it with `--no-verify`, run the main checkout's `node_modules/.bin/oxfmt` on the changed files: CI's `oxfmt --check` fails on unformatted Markdown and skips the deploy and its migrations (2026-11-16).
 - In an Orca automation worktree, run `scripts/setup-worktree.sh` first: Orca skips `wt`'s setup, so the worktree lacks `mise.local.toml`, `CLAUDE.local.md` and `.dev.vars` (2026-12-01).
 - When a push is rejected after a green pre-push hook, another session pushed meanwhile: fetch, rebase your own commits, and push with `--no-verify` only if upstream's new commits touch none of your files.
-- Before pushing to a PR that is not a draft, run `gh pr ready --undo <n>`, so the AI review runs again.
 - After a rebase through the `weave` merge driver, scan `git diff origin/main` for repeated lines: its auto-merges copy unchanged `interface` declarations and comments (#120). For a conflicted file both sides rewrote, take `origin/main`'s copy and re-apply your edits.
-- After several PRs merge in a row, check the `main` CI run: each PR's check ran against an older `main` (2026-11-12). Read it with `gh run list --branch main --workflow ci.yml`: without `--workflow`, the green secrets scan hid a failing `check` (2026-11-30).
+- Check the `main` CI run after each push: other sessions push to `main` too, so your local check ran against an older `main` (2026-11-12). Read it with `gh run list --branch main --workflow ci.yml`: without `--workflow`, the green secrets scan hid a failing `check` (2026-11-30).
 - Read the whole CI log, not the last error: `fallow` runs after a failed `test` step, so "Missing coverage/…json" means a Jest suite failed on the line above (2026-11-11).
 
 ### Tooling and config
