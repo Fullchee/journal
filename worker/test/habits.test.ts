@@ -382,7 +382,14 @@ test("a habit saves without an alarm", async () => {
 
 test("the owner sets a habit's alarm time and kind", async () => {
   const env = makeEnv();
-  const alarm = { time: "21:30", kind: "persistent" };
+  const alarm = { time: "21:30", kind: "persistent", sound: "default" };
+  await call(onRequestPost, env, "POST /api/habits", { body: { ...GARDEN, alarm } });
+  assert.deepEqual((await habitNamed(env, GARDEN.name)).alarm, alarm);
+});
+
+test("the owner sets a habit's alarm to ring the song", async () => {
+  const env = makeEnv();
+  const alarm = { time: "06:45", kind: "alarm", sound: "song" };
   await call(onRequestPost, env, "POST /api/habits", { body: { ...GARDEN, alarm } });
   assert.deepEqual((await habitNamed(env, GARDEN.name)).alarm, alarm);
 });
@@ -873,7 +880,7 @@ test("a saved draft reads back field for field, on insert and on update", async 
     record: "count",
     targetMinutes: null,
     goals: [goalId],
-    alarm: { time: "18:30", kind: "persistent" },
+    alarm: { time: "18:30", kind: "persistent", sound: "default" },
     seasons: [
       { start: "2026-05-03", end: "2026-10-18" },
       { start: "2027-05-02", end: null },

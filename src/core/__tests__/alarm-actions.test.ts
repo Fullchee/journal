@@ -32,7 +32,12 @@ test("a One-off has Done but no Skip", () => {
 
 test("notificationsFor puts the Habit's buttons on its notification", () => {
   const [notification] = notificationsFor(
-    [{ ...makeHabit({ id: "walk" }), alarm: { time: "07:15", kind: "persistent" } }],
+    [
+      {
+        ...makeHabit({ id: "walk" }),
+        alarm: { time: "07:15", kind: "persistent", sound: "default" },
+      },
+    ],
     [],
   );
 

@@ -49,6 +49,7 @@ const COLUMNS = {
   alarm_time: (h: Draft) => h.alarm?.time ?? null,
   // The column is NOT NULL and means nothing while `alarm_time` is NULL, so no alarm stores the schema default.
   alarm_kind: (h: Draft) => h.alarm?.kind ?? "alarm",
+  alarm_sound: (h: Draft) => h.alarm?.sound ?? "default",
   seasons: (h: Draft) => JSON.stringify(h.seasons),
   season_quiet_until: (h: Draft) => h.seasonQuietUntil,
   tiny_version: (h: Draft) => h.tinyVersion,
@@ -106,7 +107,10 @@ const toHabit = (row: HabitRow, goals: Map<string, number[]>): Habit => ({
   record: row.record,
   targetMinutes: row.target_minutes,
   goals: goals.get(row.id) ?? [],
-  alarm: row.alarm_time === null ? null : { time: row.alarm_time, kind: row.alarm_kind },
+  alarm:
+    row.alarm_time === null
+      ? null
+      : { time: row.alarm_time, kind: row.alarm_kind, sound: row.alarm_sound },
   seasons: StoredSeasons.parse(JSON.parse(row.seasons)),
   seasonQuietUntil: row.season_quiet_until,
   tinyVersion: row.tiny_version,

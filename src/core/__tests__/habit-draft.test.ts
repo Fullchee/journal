@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   ALARM_KINDS,
+  ALARM_SOUNDS,
   checkDraft,
   CUE_TYPES,
   KINDS,
@@ -73,7 +74,11 @@ const PROBLEMS: [string, HabitChange, DraftProblem][] = [
   ["usual_when_free_text", { ...GARDEN, usualWhen: "evening" }, "time"],
   ["usual_when_twelve_hour", { ...GARDEN, usualWhen: "7:45 a.m." }, "time"],
   ["usual_when_bad_hour", { ...GARDEN, usualWhen: "24:00" }, "time"],
-  ["alarm_bad_time", { ...GARDEN, alarm: { time: "24:00", kind: "alarm" } }, "time"],
+  [
+    "alarm_bad_time",
+    { ...GARDEN, alarm: { time: "24:00", kind: "alarm", sound: "default" } },
+    "time",
+  ],
   [
     "season_ends_before_it_starts",
     { ...GARDEN, seasons: [{ start: "2026-05-03", end: "2026-05-02" }] },
@@ -159,7 +164,11 @@ test("a One-off has no cue, so neither cue rule asks anything of it", () => {
 test("a Scheduled cue takes its time from the usual when or the alarm", () => {
   assert.equal(problemOf({ name: "X", cueType: "time", usualWhen: "08:00" }), null);
   assert.equal(
-    problemOf({ name: "X", cueType: "time", alarm: { time: "07:00", kind: "alarm" } }),
+    problemOf({
+      name: "X",
+      cueType: "time",
+      alarm: { time: "07:00", kind: "alarm", sound: "default" },
+    }),
     null,
   );
 });
@@ -312,10 +321,18 @@ test("Goals come back sorted, without repeats", () => {
 });
 
 test("a Reference Habit drops its alarm", () => {
-  const alarm = { time: "07:00", kind: "alarm" } as const;
+  const alarm = { time: "07:00", kind: "alarm", sound: "default" } as const;
 
   assert.equal(drafted({ ...GARDEN, target: { type: "none" }, alarm }).alarm, null);
   assert.deepEqual(drafted({ ...GARDEN, alarm }).alarm, alarm);
+});
+
+test("an alarm saved by a client from before the song choice rings the default sound", () => {
+  assert.deepEqual(HabitChange.parse({ alarm: { time: "07:00", kind: "alarm" } }).alarm, {
+    time: "07:00",
+    kind: "alarm",
+    sound: "default",
+  });
 });
 
 test("Seasons come back earliest first, and a One-off or Reference Habit keeps none", () => {
@@ -346,7 +363,9 @@ test("checkDraft accepts every listed value", () => {
     ...CUE_TYPES.map(({ id: cueType }) =>
       cueType === "stacked" ? { cueType, stackedAfter: "sit" } : { cueType, usualWhen: "07:00" },
     ),
-    ...ALARM_KINDS.map((kind) => ({ alarm: { time: "07:00", kind } })),
+    ...ALARM_KINDS.flatMap((kind) =>
+      ALARM_SOUNDS.map((sound) => ({ alarm: { time: "07:00", kind, sound } })),
+    ),
   ];
 
   for (const change of accepted) assert.equal(checkDraft({ ...GARDEN, ...change }).problem, null);

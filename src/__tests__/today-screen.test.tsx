@@ -145,7 +145,13 @@ const ONCE: Habit["target"] = { type: "once", count: 1, days: [] };
 // A server that keeps the checks and Reschedules it is sent, so a refetch shows them as the real API does.
 function oneOffApi(startDate: string) {
   const portage = habit({ id: "portage", name: "Portage", startDate, target: ONCE });
-  const read = habit({ id: "read", name: "Read", alarm: { time: "07:00", kind: "alarm" } });
+
+  const read = habit({
+    id: "read",
+    name: "Read",
+    alarm: { time: "07:00", kind: "alarm", sound: "default" },
+  });
+
   const counts: Counts = { [TODAY]: { walk: 1 } };
 
   const api = fakeApi({
@@ -434,7 +440,11 @@ describe("Today", () => {
       todayRoutes({
         habits: [
           habit({ id: "read", name: "Read", usualWhen: "22:00" }),
-          habit({ id: "stretch", name: "Stretch", alarm: { time: "07:15", kind: "alarm" } }),
+          habit({
+            id: "stretch",
+            name: "Stretch",
+            alarm: { time: "07:15", kind: "alarm", sound: "default" },
+          }),
         ],
       }),
     );

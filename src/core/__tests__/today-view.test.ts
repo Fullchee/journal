@@ -33,7 +33,11 @@ test("dueToday sorts by time of day, with untimed Habits after timed ones", () =
   const habits = [
     makeHabit({ id: "none", name: "None" }),
     makeHabit({ id: "late", name: "Late", usualWhen: "20:00" }),
-    makeHabit({ id: "early", name: "Early", alarm: { time: "06:30", kind: "alarm" } }),
+    makeHabit({
+      id: "early",
+      name: "Early",
+      alarm: { time: "06:30", kind: "alarm", sound: "default" },
+    }),
     makeHabit({ id: "noon", name: "Noon", usualWhen: "12:15" }),
   ];
 
@@ -99,7 +103,10 @@ test("habitTime reads usual when, and null when it is blank", () => {
 
 test("habitTime prefers the Alarm over usual when", () => {
   assert.equal(
-    habitTime({ alarm: { time: "06:00", kind: "persistent" }, usualWhen: "09:00" }),
+    habitTime({
+      alarm: { time: "06:00", kind: "persistent", sound: "default" },
+      usualWhen: "09:00",
+    }),
     "06:00",
   );
 });
@@ -109,7 +116,11 @@ const oneOff = (id: string, startDate: string) =>
 
 test("dueToday lists overdue One-offs first, oldest first, each with its due date", () => {
   const habits = [
-    makeHabit({ id: "early", name: "early", alarm: { time: "06:30", kind: "alarm" } }),
+    makeHabit({
+      id: "early",
+      name: "early",
+      alarm: { time: "06:30", kind: "alarm", sound: "default" },
+    }),
     oneOff("today", DAY),
     oneOff("monday", "2026-11-02"),
     oneOff("lastWeek", "2026-10-28"),
@@ -170,7 +181,12 @@ test("dueToday sinks a One-off done today with the settled Habits", () => {
 
 test("dueBox shows an overdue One-off's weekday instead of its time", () => {
   const [monday] = dueToday(
-    [{ ...oneOff("monday", "2026-11-02"), alarm: { time: "07:00", kind: "alarm" } }],
+    [
+      {
+        ...oneOff("monday", "2026-11-02"),
+        alarm: { time: "07:00", kind: "alarm", sound: "default" },
+      },
+    ],
     emptyRecords(),
     TODAY,
   );

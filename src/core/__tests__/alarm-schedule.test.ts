@@ -14,7 +14,7 @@ const NOW = new Date(2026, 10, 6, 8, 0);
 const wake = makeHabit({
   id: "out-of-bed",
   name: "Out of bed",
-  alarm: { time: "07:15", kind: "alarm" },
+  alarm: { time: "07:15", kind: "alarm", sound: "default" },
 });
 
 /** Only the recent Days known: the history hasn't loaded. */
@@ -230,7 +230,11 @@ const entry = (minutes: number) => ({ id: 1, startTime: "07:00", minutes });
 
 // NOW is Friday 2026-11-06 at 8:00; each alarm below rings at 9:30.
 describe("reschedulePlan when today's Day is logged or silenced", () => {
-  const later = { ...wake, alarm: { time: "09:30", kind: "alarm" as const } };
+  const later = {
+    ...wake,
+    alarm: { time: "09:30", kind: "alarm" as const, sound: "default" as const },
+  };
+
   const TODAY = "2026-11-06";
 
   const triggersOf = (
@@ -381,7 +385,7 @@ describe("reschedulePlan for a plant", () => {
     id: "up",
     name: "Up",
     startDate: start,
-    alarm: { time: "18:00", kind: "alarm" },
+    alarm: { time: "18:00", kind: "alarm", sound: "default" },
   });
 
   /** Done every day from the start through Saturday, then `over` replaces or clears single days. */

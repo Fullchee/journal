@@ -33,10 +33,14 @@ export async function onRequestGet({ request, env, params }: PagesContext<"path"
   if (!object) return new Response("not found", { status: 404 });
 
   // A key can be re-uploaded with new bytes, so the browser revalidates by ETag instead of caching blindly.
+  const disposition = object.httpMetadata?.contentDisposition;
+
+  // The alarm song's upload names it in content-disposition; the app shows that name.
   const headers = {
     "cache-control": "private, no-cache",
     "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",
     etag: object.httpEtag,
+    ...(disposition !== undefined && { "content-disposition": disposition }),
   };
 
   return new Response(object.body ?? null, { status: object.body ? 200 : 304, headers });

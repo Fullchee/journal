@@ -23,7 +23,7 @@ const PRACTICE = {
   name: "Dragon boat practice",
   startDate: SATURDAY,
   target: { type: "days", count: 7, days: [6] },
-  alarm: { time: "09:00", kind: "alarm" },
+  alarm: { time: "09:00", kind: "alarm", sound: "default" },
   optOutFrom: SATURDAY,
   record: "duration",
   targetMinutes: 60,

@@ -62,6 +62,16 @@ class JournalAndroidModule : Module() {
 
     Function("createAlarmChannel") { AlarmSound.createChannel(context) }
 
+    Function("alarmSong") { AlarmSong.title(context)?.let { mapOf("title" to it) } }
+
+    Function("alarmSongEtag") { AlarmSong.etag(context) }
+
+    AsyncFunction("saveAlarmSong") { path: String, title: String, mimeType: String, etag: String ->
+      AlarmSong.save(context, path, title, mimeType, etag)
+    }
+
+    Function("createAlarmSongChannel") { AlarmSong.createChannel(context) }
+
     Function("canUseFullScreenIntent") { FullScreenAlarm.isAllowed(context) }
 
     Function("openFullScreenIntentSettings") { FullScreenAlarm.openSettings(context) }

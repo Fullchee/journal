@@ -349,7 +349,10 @@ test("Habit refuses a usual when that isn't HH:MM", () => {
 });
 
 test("Habit parses a server Habit, including a blank cue type", () => {
-  const habit = makeHabit({ cueType: "", alarm: { time: "07:30", kind: "persistent" } });
+  const habit = makeHabit({
+    cueType: "",
+    alarm: { time: "07:30", kind: "persistent", sound: "default" },
+  });
 
   assert.deepEqual(Habit.parse(habit), habit);
 });

@@ -39,6 +39,7 @@ import { useCSSVariable } from "uniwind";
 
 import { AddImageButton, useAddImage } from "@/components/add-image";
 import { FullScreenAlarmPrompt } from "@/components/habits/full-screen-alarm-prompt";
+import { useAlarmSong } from "@/lib/alarms/alarm-song";
 import { pickAlarmSound, useAlarmSound } from "@/lib/alarms/alarm-sound";
 import { useCheckInPlaces } from "@/lib/data/check-ins";
 import { useHabitRecords } from "@/lib/data/streaks";
@@ -354,13 +355,16 @@ function Time({ draft, update }: SectionProps) {
         options={NOTIFY}
         isSelected={(id) => (draft.alarm?.kind ?? "off") === id}
         onPick={(kind) =>
-          update({ usualWhen: time, alarm: kind === "off" ? null : { time, kind } })
+          update({
+            usualWhen: time,
+            alarm: kind === "off" ? null : { time, kind, sound: draft.alarm?.sound ?? "default" },
+          })
         }
       />
       {draft.alarm && <AlarmNote draft={draft} alarm={draft.alarm} />}
       {draft.alarm?.kind === "alarm" && (
         <>
-          <AlarmSound />
+          <AlarmSound alarm={draft.alarm} update={update} />
           <FullScreenAlarmPrompt />
         </>
       )}
@@ -368,19 +372,34 @@ function Time({ draft, update }: SectionProps) {
   );
 }
 
-// The phone keeps one sound for every alarm, so a pick here changes them all.
-function AlarmSound() {
+// The phone keeps one default sound for every alarm, so a pick here changes them all.
+// A Habit can ring the song from R2 instead, once it has downloaded.
+function AlarmSound({ alarm, update }: { alarm: Alarm; update: Update }) {
   const sound = useAlarmSound();
+  const song = useAlarmSong();
 
   if (!sound) return null;
 
   return (
-    <View className="flex-row flex-wrap items-center gap-2">
-      <Text variant="muted">{`Sound for all alarms: ${sound.title}`}</Text>
-      <Button variant="outline" size="sm" onPress={() => void pickAlarmSound()}>
-        <Text>Change sound</Text>
-      </Button>
-    </View>
+    <>
+      {song && (
+        <ChoiceChips
+          label="Sound"
+          options={[
+            { id: "default", label: sound.title },
+            { id: "song", label: song.title },
+          ]}
+          isSelected={(id) => alarm.sound === id}
+          onPick={(picked) => update({ alarm: { ...alarm, sound: picked } })}
+        />
+      )}
+      <View className="flex-row flex-wrap items-center gap-2">
+        <Text variant="muted">{`Default sound: ${sound.title}`}</Text>
+        <Button variant="outline" size="sm" onPress={() => void pickAlarmSound()}>
+          <Text>Change sound</Text>
+        </Button>
+      </View>
+    </>
   );
 }
 

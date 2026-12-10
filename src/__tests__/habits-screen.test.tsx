@@ -46,6 +46,15 @@ jest.mock("@/lib/alarms/alarm-sound", () =>
   jest.requireActual<typeof AlarmSound>("@/lib/alarms/alarm-sound.android"),
 );
 
+// The song downloaded from R2, or null before it has.
+interface SongState {
+  song: { title: string } | null;
+}
+
+const mockSong: SongState = { song: null };
+
+jest.mock("@/lib/alarms/alarm-song", () => ({ useAlarmSong: () => mockSong.song }));
+
 // A phone that denies full-screen alarms; null off Android, as Jest runs.
 interface FullScreenState {
   access: ReturnType<typeof FullScreenAlarms.useFullScreenAlarms>;
@@ -192,7 +201,7 @@ describe("Habits tab", () => {
       ...HABITS_ROUTES,
       "/api/habits": () => ({
         ...tracker(),
-        habits: [habit({ alarm: { time: "07:00", kind: "alarm" } })],
+        habits: [habit({ alarm: { time: "07:00", kind: "alarm", sound: "default" } })],
       }),
     });
 
@@ -527,13 +536,31 @@ describe("Habit editor", () => {
     await screen.findByLabelText("Name");
 
     await userEvent.press(screen.getByRole("button", { name: "Add time" }));
-    expect(screen.queryByText(/Sound for all alarms/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Default sound/)).not.toBeOnTheScreen();
     await userEvent.press(chip("Notify", "Alarm"));
-    expect(screen.getByText("Sound for all alarms: Default alarm")).toBeOnTheScreen();
+    expect(screen.getByText("Default sound: Default alarm")).toBeOnTheScreen();
 
     await userEvent.press(screen.getByRole("button", { name: "Change sound" }));
 
-    expect(await screen.findByText("Sound for all alarms: Here Comes the Sun")).toBeOnTheScreen();
+    expect(await screen.findByText("Default sound: Here Comes the Sun")).toBeOnTheScreen();
+  });
+
+  it("sets an alarm to ring the downloaded song", async () => {
+    mockSong.song = { title: "Morning Song" };
+    const writes = await renderAt("/habits?edit=walk");
+    await screen.findByLabelText("Name");
+
+    await userEvent.press(screen.getByRole("button", { name: "Add time" }));
+    await userEvent.press(chip("Notify", "Alarm"));
+    await userEvent.press(chip("Sound", "Morning Song"));
+    await userEvent.press(chip("Notify", "Persistent notification"));
+    await userEvent.press(chip("Notify", "Alarm"));
+    await userEvent.press(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(posted(writes)[0]).toMatchObject({ alarm: { kind: "alarm", sound: "song" } }),
+    );
+    mockSong.song = null;
   });
 
   it("creates a Habit with every field of the form", async () => {
@@ -590,7 +617,7 @@ describe("Habit editor", () => {
       record: "duration",
       targetMinutes: 20,
       goals: [1],
-      alarm: { time: "07:30", kind: "persistent" },
+      alarm: { time: "07:30", kind: "persistent", sound: "default" },
       seasons: [],
       seasonQuietUntil: null,
       tinyVersion: "",

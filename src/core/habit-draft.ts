@@ -3,6 +3,7 @@ import * as z from "zod/mini";
 import { normalizePlaces } from "./habit-places";
 import {
   ALARM_KINDS,
+  ALARM_SOUNDS,
   blankHabit,
   ClockTime,
   CueType,
@@ -67,7 +68,12 @@ const Places = z.array(Place).check(z.maxLength(MAX_PLACES));
 
 const GoalId = z.int().check(z.gt(0));
 
-const AlarmChange = z.object({ time: ClockTime, kind: z.enum(ALARM_KINDS) });
+// A client from before the song choice sends no `sound`.
+const AlarmChange = z.object({
+  time: ClockTime,
+  kind: z.enum(ALARM_KINDS),
+  sound: z._default(z.enum(ALARM_SOUNDS), "default"),
+});
 
 const DraftFields = z.object({
   name: HabitName,

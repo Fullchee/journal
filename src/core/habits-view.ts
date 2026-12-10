@@ -102,6 +102,9 @@ export type CueType = z.infer<typeof CueType>;
 
 export const ALARM_KINDS = ["alarm", "persistent"] as const;
 
+/** `default` rings the phone's alarm sound; `song` rings the song the app downloads from R2. */
+export const ALARM_SOUNDS = ["default", "song"] as const;
+
 /** A Habit's alarm: `time` is HH:MM; an `alarm` rings with sound, a `persistent` one shows quietly. */
 const CLOCK_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
@@ -111,7 +114,11 @@ export const ClockTime = z.string().check(z.regex(CLOCK_TIME));
 /** A Habit's usual start time as HH:MM, or "" when it has none. */
 export const UsualWhen = z.union([z.literal(""), ClockTime]);
 
-const Alarm = z.object({ time: z.string(), kind: z.enum(ALARM_KINDS) });
+const Alarm = z.object({
+  time: z.string(),
+  kind: z.enum(ALARM_KINDS),
+  sound: z.enum(ALARM_SOUNDS),
+});
 
 export type Alarm = z.infer<typeof Alarm>;
 

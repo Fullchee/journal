@@ -205,7 +205,9 @@ describe("HabitForm under More", () => {
 
   it("tells a plant's owner it notifies only after a missed day", async () => {
     mockWhole.value = emptyRecords({ counts: everyDay() });
-    await show(habit({ usualWhen: "08:00", alarm: { time: "08:00", kind: "alarm" } }));
+    await show(
+      habit({ usualWhen: "08:00", alarm: { time: "08:00", kind: "alarm", sound: "default" } }),
+    );
 
     expect(screen.getByText(/Plant Habits notify only after a missed day\./)).toBeOnTheScreen();
   });
@@ -215,7 +217,7 @@ describe("HabitForm under More", () => {
 
     const { id: _id, ...draft } = habit({
       usualWhen: "08:00",
-      alarm: { time: "08:00", kind: "alarm" },
+      alarm: { time: "08:00", kind: "alarm", sound: "default" },
     });
 
     await show(draft);
@@ -226,9 +228,11 @@ describe("HabitForm under More", () => {
   });
 
   it("shows no alarm sound off Android", async () => {
-    await show(habit({ usualWhen: "08:00", alarm: { time: "08:00", kind: "alarm" } }));
+    await show(
+      habit({ usualWhen: "08:00", alarm: { time: "08:00", kind: "alarm", sound: "default" } }),
+    );
 
-    expect(screen.queryByText(/Sound for all alarms/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Default sound/)).not.toBeOnTheScreen();
   });
 
   it("keeps minutes a day only while the text is digits", async () => {

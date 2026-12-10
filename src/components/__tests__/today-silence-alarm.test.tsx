@@ -84,7 +84,7 @@ beforeEach(() => {
   mockRest.periods = [];
 });
 
-const evening = { time: "18:00", kind: "alarm" } as const;
+const evening = { time: "18:00", kind: "alarm", sound: "default" } as const;
 
 async function showToday(body: HabitsBody) {
   mockTracker.data = body;
@@ -117,7 +117,7 @@ describe("silencing today's alarm from Today", () => {
 
   it.each([
     ["has no alarm", habit()],
-    ["rang earlier today", habit({ alarm: { time: "07:00", kind: "alarm" } })],
+    ["rang earlier today", habit({ alarm: { time: "07:00", kind: "alarm", sound: "default" } })],
   ])("isn't offered on a Habit that %s", async (_name, walk) => {
     await showToday({ habits: [walk] });
 

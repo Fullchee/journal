@@ -24,7 +24,7 @@ export interface D1 {
 export interface R2Object {
   body?: ReadableStream;
   httpEtag: string;
-  httpMetadata?: { contentType?: string };
+  httpMetadata?: { contentType?: string; contentDisposition?: string };
 }
 
 /** The slice of the Workers AI binding the handlers use. */

@@ -35,6 +35,8 @@ export interface ScheduledNotification {
   title: string;
   body: string;
   channelId: string;
+  /** Set on an `alarm` kind ring that plays the downloaded song instead of the phone's alarm sound. */
+  song?: true;
   ongoing?: boolean;
   autoCancel: boolean;
   schedule: {
@@ -87,6 +89,7 @@ function notificationFor(habit: Habit & { alarm: Alarm }, weekday?: number): Sch
     title: habit.name,
     body: "",
     channelId: CHANNEL[habit.alarm.kind],
+    ...(habit.alarm.kind === "alarm" && habit.alarm.sound === "song" && { song: true }),
     ongoing: true,
     autoCancel: true,
     schedule: { on: weekday === undefined ? time : { weekday, ...time }, allowWhileIdle: true },

@@ -7,7 +7,7 @@ const NOW = new Date(2026, 10, 22, 12, 0);
 // alarmNote takes a non-null alarm, so it sits outside the Habit fixture.
 const wake = {
   ...makeHabit({ id: "out-of-bed-a1b2c3", name: "Out of bed" }),
-  alarm: { time: "07:15", kind: "alarm" } as const,
+  alarm: { time: "07:15", kind: "alarm", sound: "default" } as const,
 };
 
 test("notificationsFor schedules a daily Habit's alarm as one repeating notification", () => {
@@ -21,6 +21,19 @@ test("notificationsFor schedules a daily Habit's alarm as one repeating notifica
     on: { hour: 7, minute: 15, second: 0 },
     allowWhileIdle: true,
   });
+});
+
+test("notificationsFor marks only an alarm set to the song", () => {
+  const song = { ...wake, alarm: { ...wake.alarm, sound: "song" as const } };
+
+  const quiet = {
+    ...wake,
+    alarm: { ...wake.alarm, kind: "persistent" as const, sound: "song" as const },
+  };
+
+  assert.equal(notificationsFor([song], [])[0]?.song, true);
+  assert.equal(notificationsFor([wake], [])[0]?.song, undefined);
+  assert.equal(notificationsFor([quiet], [])[0]?.song, undefined);
 });
 
 test("notificationsFor keeps every notification on screen until it is tapped", () => {
@@ -54,7 +67,7 @@ test("notificationsFor rings an N× a week Habit every day", () => {
 
 test("notificationsFor sends a persistent alarm to the quiet channel", () => {
   const [notification] = notificationsFor(
-    [{ ...wake, alarm: { time: "07:15", kind: "persistent" } }],
+    [{ ...wake, alarm: { time: "07:15", kind: "persistent", sound: "default" } }],
     [],
   );
 
@@ -106,7 +119,7 @@ test("alarmNote says when the alarm rings", () => {
     "Rings at 7:15 AM on Mon, Fri, in the Android app.",
   );
   assert.equal(
-    alarmNote({ ...wake, alarm: { time: "21:00", kind: "persistent" } }, null),
+    alarmNote({ ...wake, alarm: { time: "21:00", kind: "persistent", sound: "default" } }, null),
     "Shows quietly at 9:00 PM every day, in the Android app.",
   );
 });
@@ -128,7 +141,7 @@ test("widgetAlarms lists ringing Habits earliest first, with every day for a dai
     ...wake,
     id: "read-z9",
     name: "Read",
-    alarm: { time: "21:30", kind: "persistent" } as const,
+    alarm: { time: "21:30", kind: "persistent", sound: "default" } as const,
   };
 
   assert.deepEqual(widgetAlarms([late, wake], [], NOW), [

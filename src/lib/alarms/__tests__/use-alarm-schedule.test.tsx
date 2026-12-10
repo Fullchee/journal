@@ -37,6 +37,13 @@ jest.mock("@/lib/alarms/alarm-sound", () =>
   jest.requireActual<typeof AlarmSound>("@/lib/alarms/alarm-sound.android"),
 );
 
+const mockSyncAlarmSong = jest.fn(() => Promise.resolve());
+
+jest.mock("@/lib/alarms/alarm-song", () => ({
+  useAlarmSong: () => null,
+  syncAlarmSong: () => mockSyncAlarmSong(),
+}));
+
 jest.mock("@/lib/alarms/silenced-alarms", () =>
   jest.requireActual<typeof SilencedAlarms>("@/lib/alarms/silenced-alarms.android"),
 );
@@ -58,7 +65,7 @@ const habit = (over: Partial<Habit> = {}) =>
     id: "out-of-bed",
     name: "Out of bed",
     startDate: "",
-    alarm: { time: "07:15", kind: "alarm" },
+    alarm: { time: "07:15", kind: "alarm", sound: "default" },
     ...over,
   });
 
@@ -146,7 +153,7 @@ test("an alarm Habit rings over the lock screen on an alarm-clock trigger, daily
 
 test("a persistent Habit stays on screen quietly, without looping or a ring screen", async () => {
   await mount({
-    habits: [habit({ alarm: { time: "07:15", kind: "persistent" } })],
+    habits: [habit({ alarm: { time: "07:15", kind: "persistent", sound: "default" } })],
     connections: [],
   });
 
@@ -261,7 +268,10 @@ test("a Habit save reschedules with the new alarm", async () => {
   const client = await mount({ habits: [habit()], connections: [] });
 
   await waitFor(() => expect(scheduled()).toHaveLength(1));
-  serve({ habits: [habit({ alarm: { time: "06:00", kind: "alarm" } })], connections: [] });
+  serve({
+    habits: [habit({ alarm: { time: "06:00", kind: "alarm", sound: "default" } })],
+    connections: [],
+  });
   await invalidateHabits(client);
 
   await waitFor(() => expect(JournalAndroid.setAlarms).toHaveBeenCalledTimes(2));
@@ -277,6 +287,36 @@ test("picking a new alarm sound moves every alarm onto its channel", async () =>
 
   await waitFor(() => expect(scheduled()).toHaveLength(2));
   expect(scheduled()[1]?.[0].android?.channelId).toBe("alarms-song");
+});
+
+test("a Habit set to the song rings on the song's channel", async () => {
+  jest.mocked(JournalAndroid.createAlarmSongChannel).mockReturnValue("alarm-song-1");
+  await mount({
+    habits: [habit({ alarm: { time: "07:15", kind: "alarm", sound: "song" } })],
+    connections: [],
+  });
+
+  await waitFor(() => expect(scheduled()).toHaveLength(1));
+  expect(scheduled()[0]?.[0].android?.channelId).toBe("alarm-song-1");
+  jest.mocked(JournalAndroid.createAlarmSongChannel).mockReturnValue(null);
+});
+
+test("until the song downloads, a Habit set to it rings the phone's sound", async () => {
+  await mount({
+    habits: [habit({ alarm: { time: "07:15", kind: "alarm", sound: "song" } })],
+    connections: [],
+  });
+
+  await waitFor(() => expect(scheduled()).toHaveLength(1));
+  expect(scheduled()[0]?.[0].android?.channelId).toBe("alarms-sound");
+});
+
+test("a failed song download still schedules every alarm", async () => {
+  mockSyncAlarmSong.mockRejectedValueOnce(new NetworkError(new Error("offline")));
+  await mount({ habits: [habit()], connections: [] });
+
+  await waitFor(() => expect(scheduled()).toHaveLength(1));
+  expect(mockSyncAlarmSong).toHaveBeenCalledTimes(1);
 });
 
 test("backing out of the sound picker keeps the schedule", async () => {
@@ -356,7 +396,7 @@ describe("today's ring", () => {
   // Local noon is the same Day in Toronto and in UTC, where CI runs.
   beforeEach(() => jest.setSystemTime(new Date(2026, 10, 6, 12, 0)));
 
-  const evening = habit({ alarm: { time: "18:00", kind: "alarm" } });
+  const evening = habit({ alarm: { time: "18:00", kind: "alarm", sound: "default" } });
   const today = { timestamp: new Date(2026, 10, 6, 18, 0).getTime() };
   const tomorrow = { timestamp: new Date(2026, 10, 7, 18, 0).getTime() };
 
@@ -409,7 +449,10 @@ describe("the upcoming-alarm notice", () => {
   const ringId = String(notificationId("out-of-bed"));
 
   test("shows quietly two hours before an alarm, with Done, Skip and Dismiss, until the ring", async () => {
-    await mount({ habits: [habit({ alarm: { time: "18:00", kind: "alarm" } })], connections: [] });
+    await mount({
+      habits: [habit({ alarm: { time: "18:00", kind: "alarm", sound: "default" } })],
+      connections: [],
+    });
 
     await waitFor(() => expect(notices()).toHaveLength(1));
     const [notice, trigger] = notices()[0] ?? [];
@@ -436,7 +479,7 @@ describe("the upcoming-alarm notice", () => {
 
   test("a quiet reminder gets none", async () => {
     await mount({
-      habits: [habit({ alarm: { time: "18:00", kind: "persistent" } })],
+      habits: [habit({ alarm: { time: "18:00", kind: "persistent", sound: "default" } })],
       connections: [],
     });
 
@@ -445,7 +488,10 @@ describe("the upcoming-alarm notice", () => {
   });
 
   test("an alarm inside the two hours shows its notice now, until the ring", async () => {
-    await mount({ habits: [habit({ alarm: { time: "13:00", kind: "alarm" } })], connections: [] });
+    await mount({
+      habits: [habit({ alarm: { time: "13:00", kind: "alarm", sound: "default" } })],
+      connections: [],
+    });
 
     await waitFor(() => expect(mockDisplayNotification).toHaveBeenCalled());
     expect(mockDisplayNotification.mock.calls[0]?.[0]).toMatchObject({
@@ -461,7 +507,7 @@ describe("the upcoming-alarm notice", () => {
         habit({
           startDate: "2026-11-06",
           target: { type: "once", count: 1, days: [] },
-          alarm: { time: "13:00", kind: "alarm" },
+          alarm: { time: "13:00", kind: "alarm", sound: "default" },
         }),
       ],
       connections: [],
@@ -480,7 +526,7 @@ describe("the upcoming-alarm notice", () => {
       .mockResolvedValueOnce([shown(`upcoming-${ringId}`), shown("42"), shown()]);
 
     await mount({
-      habits: [habit({ alarm: { time: "13:00", kind: "alarm" } })],
+      habits: [habit({ alarm: { time: "13:00", kind: "alarm", sound: "default" } })],
       counts: { "2026-11-06": { "out-of-bed": 1 } },
       connections: [],
     });

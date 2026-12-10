@@ -12,7 +12,7 @@ const practice = makeHabit({
   id: "boat",
   name: "Dragon boat",
   target: { type: "days", count: 0, days: [6] },
-  alarm: { time: "09:00", kind: "alarm" },
+  alarm: { time: "09:00", kind: "alarm", sound: "default" },
   optOutFrom: "2026-11-01",
 });
 

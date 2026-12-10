@@ -19,6 +19,14 @@ export default requireNativeModule<{
   pickAlarmSound: () => Promise<AlarmSoundInfo | null>;
   /** Creates the alarm channel for the chosen sound, at alarm volume, and returns its id. */
   createAlarmChannel: () => string;
+  /** The song saved from R2 that a Habit can ring instead; `null` until one is saved. */
+  alarmSong: () => AlarmSoundInfo | null;
+  /** The saved song's R2 ETag; `null` until one is saved. */
+  alarmSongEtag: () => string | null;
+  /** Copies a downloaded file (a `file://` URI) into the phone's Alarms folder as the song; `false` below Android 10. */
+  saveAlarmSong: (path: string, title: string, mimeType: string, etag: string) => Promise<boolean>;
+  /** Creates the alarm channel for the saved song and returns its id; `null` until one is saved. */
+  createAlarmSongChannel: () => string | null;
   /** Whether a ringing alarm may open its screen over the lock screen; Android 14+ lets the owner turn it off. */
   canUseFullScreenIntent: () => boolean;
   /** Opens the full-screen alarms setting for this app; does nothing below Android 14, where it is always on. */

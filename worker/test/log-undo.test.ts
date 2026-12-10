@@ -230,7 +230,7 @@ test("Undo of an entry on a Skipped Opt-out Day puts the Skip back", async () =>
     usualMinutes: 120,
     startDate: TODAY,
     optOutFrom: TODAY,
-    alarm: { time: "18:00", kind: "alarm" },
+    alarm: { time: "18:00", kind: "alarm", sound: "default" },
   });
 
   await insertHabit(env, boat);

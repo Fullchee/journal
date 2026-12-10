@@ -38,7 +38,7 @@ const practice = {
   startDate: "2026-11-01",
   optOutFrom: "2026-11-01",
   target: { type: "days", count: 7, days: [6] },
-  alarm: { time: "09:00", kind: "alarm" },
+  alarm: { time: "09:00", kind: "alarm", sound: "default" },
 } satisfies Partial<Habit>;
 
 const boat = makeHabit({

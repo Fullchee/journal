@@ -44,29 +44,36 @@ object AlarmSound {
     val sound = uri(context)
     val id = alarmChannelId(sound.toString())
 
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return id
-
-    val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-    notifications.notificationChannels
-      .filter { it.id != id && (it.id == LEGACY_ALARM_CHANNEL || it.id.startsWith("$LEGACY_ALARM_CHANNEL-")) }
-      .forEach { notifications.deleteNotificationChannel(it.id) }
-
-    notifications.createNotificationChannel(
-      NotificationChannel(id, "Alarms", NotificationManager.IMPORTANCE_HIGH).apply {
-        // The alarm usage plays at alarm volume, so a muted ringer or quiet notifications can't silence it.
-        setSound(
-          sound,
-          AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build(),
-        )
-        enableVibration(true)
-        lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-      },
-    )
+    replaceAlarmChannel(context, id, "Alarms", sound) {
+      it == LEGACY_ALARM_CHANNEL || it.startsWith("$LEGACY_ALARM_CHANNEL-")
+    }
 
     return id
   }
+}
+
+/** Creates channel `id` ringing `sound` at alarm volume and deletes the channels `isEarlier` names. */
+fun replaceAlarmChannel(context: Context, id: String, name: String, sound: Uri, isEarlier: (String) -> Boolean) {
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+
+  val notifications = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+  notifications.notificationChannels
+    .filter { it.id != id && isEarlier(it.id) }
+    .forEach { notifications.deleteNotificationChannel(it.id) }
+
+  notifications.createNotificationChannel(
+    NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
+      // The alarm usage plays at alarm volume, so a muted ringer or quiet notifications can't silence it.
+      setSound(
+        sound,
+        AudioAttributes.Builder()
+          .setUsage(AudioAttributes.USAGE_ALARM)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+          .build(),
+      )
+      enableVibration(true)
+      lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+    },
+  )
 }

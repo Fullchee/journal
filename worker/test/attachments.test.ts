@@ -186,6 +186,29 @@ test("an object without stored metadata streams as octet-stream", async () => {
   assert.equal(res.headers.get("content-type"), "application/octet-stream");
 });
 
+test("an attachment passes on the file name its upload stored", async () => {
+  const disposition = 'attachment; filename="Morning Song.opus"';
+
+  const env = {
+    ...makeEnv(),
+    ATTACHMENTS: {
+      ...bucket({}),
+      get: () =>
+        Promise.resolve({
+          httpEtag: ETAG,
+          httpMetadata: { contentType: "audio/ogg", contentDisposition: disposition },
+          body: new Blob(["x"]).stream(),
+        }),
+    },
+  };
+
+  const res = await call(onRequestGet, env, "GET /api/attachments/alarm-song/song", {
+    params: { path: ["alarm-song", "song"] },
+  });
+
+  assert.equal(res.headers.get("content-disposition"), disposition);
+});
+
 test("an upload without a content type is a 415", async () => {
   const env = { ...makeEnv(), ATTACHMENTS: bucket({}) };
 

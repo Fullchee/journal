@@ -19,6 +19,7 @@ import {
   UPCOMING_LEAD_MS,
 } from "@/core";
 
+import { syncAlarmSong, useAlarmSong } from "@/lib/alarms/alarm-song";
 import { useAlarmSound } from "@/lib/alarms/alarm-sound";
 import { POSTPONE_ACTION, postponedId } from "@/lib/alarms/postponed";
 import { ringTrigger } from "@/lib/alarms/ring-trigger";
@@ -84,11 +85,22 @@ const buttons = (habitId: string, actions: AlarmAction[]): Partial<Notification>
   android: { actions: [...actionButtons(actions), POSTPONE_ACTION] },
 });
 
-function toNotifyKit({ notification, trigger }: PlannedNotification, alarmChannel: string) {
+interface AlarmChannels {
+  sound: string;
+  /** `null` until the song downloads; a Habit set to the song rings the phone's sound meanwhile. */
+  song: string | null;
+}
+
+const ringChannel = ({ song }: PlannedNotification["notification"], channels: AlarmChannels) =>
+  (song && channels.song) ?? channels.sound;
+
+function toNotifyKit({ notification, trigger }: PlannedNotification, channels: AlarmChannels) {
   const { id, habitId, actions = [], title, body, ongoing, autoCancel } = notification;
 
   const channelId =
-    notification.channelId === CHANNEL.alarm ? alarmChannel : notification.channelId;
+    notification.channelId === CHANNEL.alarm
+      ? ringChannel(notification, channels)
+      : notification.channelId;
 
   const alarm =
     habitId !== undefined && notification.channelId === CHANNEL.alarm ? ringing(habitId) : {};
@@ -175,7 +187,12 @@ async function applySchedule({
   // Inside the queue, so a Connections load landing mid-ask waits for the answer instead of asking again.
   if (notifications.length > 0) await askNotificationPermissionOnce();
   await createChannels();
-  const alarmChannel = JournalAndroid.createAlarmChannel();
+
+  const channels = {
+    sound: JournalAndroid.createAlarmChannel(),
+    song: JournalAndroid.createAlarmSongChannel(),
+  };
+
   // Habits and Connections are the source of truth: Android drops exact alarms when the user revokes that setting.
   // The Check-in prompt plans its own triggers from the Check-ins, so they stay.
   const keep = new Set(postponesKept.map((habitId) => postponedId(habitId)));
@@ -185,7 +202,7 @@ async function applySchedule({
   );
   await Promise.all(
     notifications.map((planned) =>
-      notifee.createTriggerNotification(...toNotifyKit(planned, alarmChannel)),
+      notifee.createTriggerNotification(...toNotifyKit(planned, channels)),
     ),
   );
   await applyUpcoming(upcoming);
@@ -209,14 +226,20 @@ function reschedule(schedule: AlarmSchedule) {
 /**
  * Mount once inside the signed-in app. Reschedules on launch (from the persisted cache) and whenever
  * a save or a sync refetches the Habits, their history or Connections with different data, Rest mode starts or ends, or the owner picks
- * a new alarm sound.
+ * a new alarm sound or the song downloads.
  */
 export function useAlarmSchedule() {
   const { data: habits } = useTodayHabits();
   const { data: connections } = useQuery(connectionsQuery);
   const { records, whole } = useHabitRecords();
   const sound = useAlarmSound();
+  const song = useAlarmSong();
   const silenced = useSilencedAlarms();
+
+  useEffect(() => {
+    // Offline or signed out, the saved song keeps ringing and the next launch tries again.
+    syncAlarmSong().catch(() => null);
+  }, []);
 
   useEffect(() => {
     const schedule = reschedulePlan(habits?.habits, connections?.connections, new Date(), {
@@ -226,6 +249,6 @@ export function useAlarmSchedule() {
     });
 
     if (schedule) void reschedule(schedule);
-    // A new sound means a new alarm channel, and every alarm must move onto it.
-  }, [habits, connections, records, whole, sound, silenced]);
+    // A new sound or song means a new alarm channel, and every alarm must move onto it.
+  }, [habits, connections, records, whole, sound, song, silenced]);
 }
