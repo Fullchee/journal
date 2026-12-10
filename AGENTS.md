@@ -40,7 +40,7 @@ This repo is the source for the setup files rex-mobile shares (listed in `script
 
 Fallow has no baseline: fix each finding. A failing run prints its findings above the `■ Metrics` line; the health lines after it never fail the run.
 
-Before pushing, lint and test only the files you touched, run `bun run typecheck` (the app, the Worker and the Node scripts), and run `bun run fallow:changed` (plain `fallow` without CI's coverage fails on static estimates elsewhere; outside `tools/` and `scripts/`, treat a health finding as a hint). Tests and full fallow run only in CI, on purpose: push without waiting on CI. CI runs on each PR; the AI reviewer may wait for it, the pushing agent does not.
+Before pushing, lint and test only the files you touched, run `bun run typecheck` (the app, the Worker and the Node scripts), and run `bun run fallow:changed` (plain `fallow` without CI's coverage fails on static estimates elsewhere; outside `tools/` and `scripts/`, treat a health finding as a hint). Tests and full fallow run only in CI, on purpose: push without waiting on CI. CI runs on each push to `main`; check its result later instead of waiting.
 
 ## Expo has changed: check the docs
 
