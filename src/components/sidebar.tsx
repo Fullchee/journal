@@ -1,8 +1,9 @@
 import { cn, Icon, Text } from "@/ui";
-import { usePathname, useRouter, type Href } from "expo-router";
+import { useGlobalSearchParams, usePathname, useRouter, type Href } from "expo-router";
 import BookOpen from "lucide-react-native/icons/book-open";
 import CalendarCheck from "lucide-react-native/icons/calendar-check";
 import CalendarRange from "lucide-react-native/icons/calendar-range";
+import CircleAlert from "lucide-react-native/icons/circle-alert";
 import CloudSun from "lucide-react-native/icons/cloud-sun";
 import History from "lucide-react-native/icons/history";
 import ListTodo from "lucide-react-native/icons/list-todo";
@@ -32,6 +33,7 @@ const PAGES: Page[] = [
   { href: "/plan", label: "Plan the day", icon: ListTodo },
   { href: "/evening-review", label: "Close the day", icon: Moon },
   { href: "/habits", label: "Habits", icon: Sprout },
+  { href: "/habits?kind=bad", label: "Problems", icon: CircleAlert },
   { href: "/check-ins", label: "Check-ins", icon: History },
   { href: "/connections", label: "Connections", icon: Users },
   { href: "/notes", label: "Notes", icon: BookOpen },
@@ -39,11 +41,15 @@ const PAGES: Page[] = [
   { href: "/focus", label: "Focus", icon: Timer },
 ];
 
+// Problems is Habits filtered to bad Habits, so that filter opens Problems rather than Habits.
+const openPage = (path: string, kind: string | undefined) =>
+  path === "/habits" && kind === "bad" ? "/habits?kind=bad" : path;
+
 const isOpen = (href: string, path: string) =>
   path === href || (href !== "/" && path.startsWith(`${href}/`));
 
 function PageLinks({ onNavigate }: { onNavigate: () => void }) {
-  const path = usePathname();
+  const path = openPage(usePathname(), useGlobalSearchParams<{ kind?: string }>().kind);
   const router = useRouter();
 
   return (

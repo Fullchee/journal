@@ -150,7 +150,7 @@ describe("phone layout", () => {
     expect(sidebar.getByRole("link", { name: "Check-in" })).toBeSelected();
     expect(sidebar.getByRole("link", { name: "Check-in" })).toHaveProp("aria-current", "page");
     expect(sidebar.getByRole("link", { name: "Habits" })).not.toHaveProp("aria-current");
-    expect(sidebar.getAllByRole("link")).toHaveLength(10);
+    expect(sidebar.getAllByRole("link")).toHaveLength(11);
 
     await userEvent.press(sidebar.getByRole("link", { name: "Habits" }));
 
@@ -347,6 +347,19 @@ describe("wide layout", () => {
       "Version",
       expect.stringMatching(/^[A-Z][a-z]{2} \d{1,2}, \d{4}, /),
     );
+  });
+
+  it("opens Problems as the bad Habits and marks it, not Habits", async () => {
+    await renderRouter(APP_DIR, { initialUrl: "/check-ins" });
+
+    const sidebar = within(screen.getByTestId("sidebar"));
+
+    await userEvent.press(sidebar.getByRole("link", { name: "Problems" }));
+
+    expect(screen).toHavePathname("/habits");
+    expect(screen).toHaveSearchParams({ kind: "bad" });
+    expect(sidebar.getByRole("link", { name: "Problems" })).toBeSelected();
+    expect(sidebar.getByRole("link", { name: "Habits" })).not.toBeSelected();
   });
 
   it("marks a page's sidebar link on its child pages too", async () => {
