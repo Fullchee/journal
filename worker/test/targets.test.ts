@@ -125,17 +125,19 @@ test("GET reads the Signals a Target measures", async () => {
   );
 });
 
-test("a focus time Target sums the Sections' minutes on each Toronto Day", async () => {
+test("a focus time Target sums the Sections' merged minutes on each Toronto Day", async () => {
   const env = makeEnv();
   await sql(env, "INSERT INTO goals (id, title) VALUES (24, 'Deep work')");
   await put(env, "24", { ...WEEKLY, measure: "focus-time", number: 600 });
   // 23:30 Toronto on Sunday the 8th is Monday in UTC; it counts last week.
+  // Section d, from a second Mac, overlaps a: their minutes count once.
   await sql(
     env,
     `INSERT INTO pomodoro_sections (client_id, device, focus_plan_id, label, planned_minutes, started_at, ended_at, outcome)
      VALUES ('a', 'mac', 'p', 'Spec', 25, '2026-11-10T15:00:00.000Z', '2026-11-10T15:25:00.000Z', 'done'),
        ('b', 'mac', 'p', 'Spec', 45, '2026-11-11T15:00:00.000Z', '2026-11-11T15:45:00.000Z', 'missed'),
-       ('c', 'mac', 'p', 'Spec', 30, '2026-11-09T04:30:00.000Z', '2026-11-09T05:00:00.000Z', 'done')`,
+       ('c', 'mac', 'p', 'Spec', 30, '2026-11-09T04:30:00.000Z', '2026-11-09T05:00:00.000Z', 'done'),
+       ('d', 'mac-2', 'p', 'Spec', 25, '2026-11-10T15:15:00.000Z', '2026-11-10T15:40:00.000Z', 'done')`,
   );
 
   const { targets } = await expectJson(
@@ -146,7 +148,7 @@ test("a focus time Target sums the Sections' minutes on each Toronto Day", async
 
   assert.deepEqual(
     targets.map(({ current, previous }) => [current.value, previous?.value]),
-    [[70, 30]],
+    [[85, 30]],
   );
 });
 

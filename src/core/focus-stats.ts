@@ -27,14 +27,36 @@ const MINUTE_MS = 60_000;
 const actualMinutes = ({ startedAt, endedAt }: FocusSection) =>
   Math.round((Date.parse(endedAt) - Date.parse(startedAt)) / MINUTE_MS);
 
-/** Each Day's focus minutes: every Section's run time, done or missed, on the Day it started. */
+/** Overlapping or touching Sections, from any device, merged into one span from the earliest start. */
+function mergedSpans(sections: FocusSection[]) {
+  const spans = sections
+    .map(({ startedAt, endedAt }) => ({
+      startedAt,
+      start: Date.parse(startedAt),
+      end: Date.parse(endedAt),
+    }))
+    .toSorted((a, b) => a.start - b.start);
+
+  const merged: typeof spans = [];
+
+  for (const span of spans) {
+    const last = merged.at(-1);
+
+    if (last && span.start <= last.end) last.end = Math.max(last.end, span.end);
+    else merged.push({ ...span });
+  }
+
+  return merged;
+}
+
+/** Each Day's focus minutes: a minute two Sections cover counts once, on the Day its merged span started. */
 export function focusMinutesByDay(sections: FocusSection[]) {
   const byDay = new Map<string, number>();
 
-  for (const section of sections) {
-    const day = torontoDay(section.startedAt);
+  for (const { startedAt, start, end } of mergedSpans(sections)) {
+    const day = torontoDay(startedAt);
 
-    byDay.set(day, (byDay.get(day) ?? 0) + actualMinutes(section));
+    byDay.set(day, (byDay.get(day) ?? 0) + Math.round((end - start) / MINUTE_MS));
   }
 
   return [...byDay].map(([day, minutes]) => ({ day, minutes }));
@@ -70,7 +92,11 @@ function tally(sections: FocusSection[], events: FocusEvent[], days: string[]): 
     happened.filter(({ type }) => BREAK_EVENTS.get(type) === kind).length;
 
   return {
-    focusMinutes: sum(held.map((section) => actualMinutes(section))),
+    focusMinutes: sum(
+      focusMinutesByDay(sections)
+        .filter(({ day }) => days.includes(day))
+        .map(({ minutes }) => minutes),
+    ),
     sections: held.length,
     onTime: held.filter(({ outcome }) => outcome === "done").length,
     plannedMinutes: sum(held.map(({ plannedMinutes }) => plannedMinutes)),

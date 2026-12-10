@@ -54,12 +54,42 @@ const EVENTS: FocusEvent[] = [
 
 const stats = focusStats({ sections: SECTIONS, events: EVENTS }, TODAY);
 
-test("focusMinutesByDay sums each Section's run time on the Toronto Day it started", () => {
+test("focusMinutesByDay sums each Section's run time on the Toronto Day it started, oldest first", () => {
   assert.deepEqual(focusMinutesByDay(SECTIONS.slice(0, 4)), [
-    { day: "2026-11-12", minutes: 45 },
-    { day: "2026-11-11", minutes: 40 },
     { day: "2026-11-03", minutes: 30 },
+    { day: "2026-11-11", minutes: 40 },
+    { day: "2026-11-12", minutes: 45 },
   ]);
+});
+
+describe("focusMinutesByDay counts a minute two Sections cover once", () => {
+  test.each([
+    { id: "overlapping", second: section("2026-11-12T10:30:00-05:00", 60), minutes: 90 },
+    { id: "inside", second: section("2026-11-12T10:10:00-05:00", 20), minutes: 60 },
+    { id: "touching", second: section("2026-11-12T11:00:00-05:00", 15), minutes: 75 },
+  ])("$id", ({ second, minutes }) => {
+    const first = section("2026-11-12T10:00:00-05:00", 60);
+
+    assert.deepEqual(focusMinutesByDay([second, first]), [{ day: "2026-11-12", minutes }]);
+  });
+
+  test("on the Day the merged span started", () => {
+    const late = section("2026-11-11T23:30:00-05:00", 60);
+    const after = section("2026-11-12T00:15:00-05:00", 30);
+
+    assert.deepEqual(focusMinutesByDay([after, late]), [{ day: "2026-11-11", minutes: 75 }]);
+  });
+});
+
+test("focusStats counts overlapping Sections' minutes once on the Day the merged span started", () => {
+  const late = section("2026-11-11T23:30:00-05:00", 60);
+  const after = section("2026-11-12T00:15:00-05:00", 30);
+  const { days, weeks } = focusStats({ sections: [late, after], events: [] }, TODAY);
+
+  assert.deepEqual(
+    [days[0]?.focusMinutes, days[0]?.sections, days[1]?.focusMinutes, weeks[0]?.focusMinutes],
+    [0, 1, 75, 75],
+  );
 });
 
 test("focusReadFrom starts at the Monday of the eighth week back", () => {
