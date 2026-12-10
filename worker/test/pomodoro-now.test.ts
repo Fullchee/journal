@@ -118,7 +118,7 @@ test("another device's claim during a Section loses, and gets the Section that w
   freezeDate(Date.parse(at("15:05")));
   const res = post(env, claim({ clientId: PHONE, device: "phone", startedAt: at("15:05") }));
 
-  assert.deepEqual(await expectJson(res, 409), { error: "not claimed", now: section() });
+  assert.deepEqual(await expectJson(res), { now: section() });
 });
 
 test("a device's next Section replaces its own Break, even with its clock ahead", async () => {
@@ -150,7 +150,7 @@ test("two offline starts: the earlier started_at wins", async () => {
   });
 
   assert.deepEqual(phoneRes, { now: won });
-  assert.deepEqual(await expectJson(macRes, 409), { error: "not claimed", now: won });
+  assert.deepEqual(await expectJson(macRes), { now: won });
 });
 
 test("another device claims once the last Break is over", async () => {
@@ -178,8 +178,22 @@ test("a claim whose Break is already over claims nothing, but still records its 
   const stale = post(env, claim({ clientId: PHONE, device: "phone", startedAt: at("14:00") }));
   const lateEnd = post(env, claim({ endedAt: at("15:20") }));
 
-  assert.deepEqual(await expectJson(stale, 409), { error: "not claimed", now: { state: "idle" } });
+  assert.deepEqual(await expectJson(stale), { now: { state: "idle" } });
   assert.deepEqual(await expectJson(lateEnd), { now: { state: "idle" } });
+});
+
+test("a late end report after another device took the timeline succeeds, with the other device's Section", async () => {
+  const env = makeEnv();
+  const phone = claim({ clientId: PHONE, device: "phone", startedAt: at("15:30") });
+
+  await post(env, claim());
+  freezeDate(Date.parse(at("15:30")));
+  await post(env, phone);
+  const lateEnd = post(env, claim({ endedAt: at("15:25") }));
+
+  assert.deepEqual(await expectJson(lateEnd), {
+    now: section({ clientId: PHONE, device: "phone", startedAt: at("15:30"), endsAt: at("15:55") }),
+  });
 });
 
 test.each([

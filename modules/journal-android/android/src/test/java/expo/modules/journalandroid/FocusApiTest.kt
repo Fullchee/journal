@@ -47,7 +47,7 @@ class FocusApiTest {
 
   @Test
   fun readsTheWinnerFromALostClaim() {
-    val transport = FakeTransport { HttpResponse(409, """{"error": "not claimed", "now": {"state": "idle"}}""") }
+    val transport = FakeTransport { HttpResponse(200, """{"now": {"state": "idle"}}""") }
 
     assertEquals(ApiResult.Ok(null), FocusApi(ORIGIN, "Bearer a1", transport).claim("c1", 0))
     assertEquals("POST", transport.sent[0].method)

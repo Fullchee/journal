@@ -103,8 +103,9 @@ const CLAIM = `INSERT INTO pomodoro_now
 const END = `UPDATE pomodoro_now SET ended_at = ?, break_ends_at = ? WHERE client_id = ? AND ended_at IS NULL`;
 
 /**
- * Claims the shared timeline for a Section, or records the end of the device's own. A claim that loses gets 409 with
- * the Section that won, and the device keeps its own as a plain log entry. The Macs post to `/api/pomodoro/now/mac`.
+ * Claims the shared timeline for a Section, or records the end of the device's own, and replies with the timeline. A
+ * device whose `clientId` is not the one in the reply lost: it keeps its Section as a plain log entry. The reply is
+ * 200 either way, since a lost claim or a late end report is not an error. The Macs post to `/api/pomodoro/now/mac`.
  */
 export async function onRequestPost(context: PagesContext) {
   const claim = await authorizedBody(context, Claim, "invalid claim", authorizeWriter);
@@ -133,8 +134,6 @@ export async function onRequestPost(context: PagesContext) {
   ];
 
   if (statements.length > 0) await env.DB.batch(statements);
-  const row = await readNow(env);
-  const body = { now: nowOf(row, now) };
 
-  return row?.clientId === clientId ? json(body) : json({ error: "not claimed", ...body }, 409);
+  return json({ now: nowOf(await readNow(env), now) });
 }

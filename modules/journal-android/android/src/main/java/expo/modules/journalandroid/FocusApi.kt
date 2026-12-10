@@ -56,7 +56,6 @@ private const val NOW_PATH = "/api/pomodoro/now"
 private const val UPLOAD_PATH = "/api/pomodoro"
 
 private const val OK = 200
-private const val NOT_CLAIMED = 409
 private const val UNAUTHORIZED = 401
 private val REDIRECTS = 300..399
 
@@ -64,9 +63,9 @@ private val REDIRECTS = 300..399
 class FocusApi(private val origin: String, private val authorization: String, private val transport: Transport) {
   fun now(): ApiResult<FocusNow?> = call("GET", NOW_PATH, null, setOf(OK)) { parseFocusNow(it) }
 
-  /** Both 200 (claimed) and 409 (another device's Section won) carry the timeline's winner. */
+  /** The reply carries the timeline's winner, whether or not this claim won. */
   fun claim(clientId: String, startedAtMs: Long): ApiResult<FocusNow?> =
-    call("POST", NOW_PATH, claimBody(clientId, startedAtMs), setOf(OK, NOT_CLAIMED)) { parseFocusNow(it) }
+    call("POST", NOW_PATH, claimBody(clientId, startedAtMs), setOf(OK)) { parseFocusNow(it) }
 
   fun upload(events: List<TamperEvent>): ApiResult<Unit> = call("POST", UPLOAD_PATH, eventsBody(events), setOf(OK)) {}
 

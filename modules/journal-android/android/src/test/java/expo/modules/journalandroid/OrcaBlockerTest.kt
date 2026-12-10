@@ -90,9 +90,7 @@ class OrcaBlockerTest {
   fun followsTheWinnerWhenAnotherDevicesSectionKeepsTheTimeline() {
     val h = Harness()
     h.routes.answers["GET $NOW_URL"] = { HttpResponse(200, IDLE) }
-    h.routes.answers["POST $NOW_URL"] = {
-      HttpResponse(409, section("mac-1", START - 26 * MINUTE).replace("{\"now\"", "{\"error\": \"not claimed\", \"now\""))
-    }
+    h.routes.answers["POST $NOW_URL"] = { HttpResponse(200, section("mac-1", START - 26 * MINUTE)) }
 
     assertEquals(BlockerAction.Block(START + 4 * MINUTE), h.blocker.check())
   }
