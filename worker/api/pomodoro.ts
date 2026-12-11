@@ -2,30 +2,16 @@ import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
 import { Device } from "@worker/lib/device";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
-import { Instant, Label, PlannedMinutes } from "@worker/lib/pomodoro";
+import { Instant, section } from "@worker/lib/pomodoro";
 import { ClientId } from "@worker/lib/uuid";
 import * as z from "zod/mini";
 
 // One upload holds at most a few offline days of Sections and events.
 const MAX_ROWS = 500;
 
-const MAX_TASK = 200;
 const MAX_DETAIL = 2000;
 
-const Task = z.string().check(z.maxLength(MAX_TASK));
-
-const Section = z
-  .object({
-    clientId: ClientId,
-    focusPlanId: ClientId,
-    task: z._default(Task, ""),
-    label: Label,
-    plannedMinutes: PlannedMinutes,
-    startedAt: Instant,
-    endedAt: Instant,
-    outcome: z.enum(["done", "missed"]),
-  })
-  .check(z.refine(({ startedAt, endedAt }) => endedAt >= startedAt));
+const Section = section(ClientId);
 
 /** Event types belong to the Mac (`break`, `call-hold`, `tamper-app-killed`…), so any short kebab-case name is stored. */
 const EventType = z.string().check(z.regex(/^[a-z][a-z0-9-]{0,39}$/u));

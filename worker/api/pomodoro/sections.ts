@@ -2,31 +2,15 @@ import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
 import { Device } from "@worker/lib/device";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
-import { Instant, Label, PlannedMinutes } from "@worker/lib/pomodoro";
+import { section } from "@worker/lib/pomodoro";
 import { ClientId } from "@worker/lib/uuid";
 import * as z from "zod/mini";
 
 // One request holds the edits a device made while offline.
 const MAX_ROWS = 500;
 
-const MAX_TASK = 200;
-
-const Task = z.string().check(z.maxLength(MAX_TASK));
-
-/** A Section as the Day timeline saves it: a new one, or a changed copy of one from any device. */
-const Saved = z
-  .object({
-    clientId: ClientId,
-    // A device knows the plan only for its own Sections; a new one with none gets its own.
-    focusPlanId: z.optional(ClientId),
-    task: z._default(Task, ""),
-    label: Label,
-    plannedMinutes: PlannedMinutes,
-    startedAt: Instant,
-    endedAt: Instant,
-    outcome: z.enum(["done", "missed"]),
-  })
-  .check(z.refine(({ startedAt, endedAt }) => endedAt >= startedAt));
+/** A new Section, or a changed copy of one from any device; a device knows the plan only for its own. */
+const Saved = section(z.optional(ClientId));
 
 const SavedList = z.array(Saved).check(z.maxLength(MAX_ROWS));
 
