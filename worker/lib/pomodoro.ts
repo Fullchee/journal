@@ -1,3 +1,4 @@
+import { ClientId } from "@worker/lib/uuid";
 import * as z from "zod/mini";
 
 const MAX_LABEL = 200;
@@ -24,3 +25,22 @@ export const Instant = z.pipe(
   ),
   z.transform((at) => new Date(at).toISOString()),
 );
+
+const MAX_TASK = 200;
+
+const Task = z.string().check(z.maxLength(MAX_TASK));
+
+/** A finished Section as a device sends it; `focusPlanId` says whether its plan is required. */
+export const section = <Plan extends z.ZodMiniType>(focusPlanId: Plan) =>
+  z
+    .object({
+      clientId: ClientId,
+      focusPlanId,
+      task: z._default(Task, ""),
+      label: Label,
+      plannedMinutes: PlannedMinutes,
+      startedAt: Instant,
+      endedAt: Instant,
+      outcome: z.enum(["done", "missed"]),
+    })
+    .check(z.refine(({ startedAt, endedAt }) => endedAt >= startedAt));

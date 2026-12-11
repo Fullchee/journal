@@ -26,6 +26,7 @@ import * as pillars from "@worker/api/pillars";
 import * as pomodoro from "@worker/api/pomodoro";
 import * as pomodoroDay from "@worker/api/pomodoro/day";
 import * as pomodoroNow from "@worker/api/pomodoro/now";
+import * as pomodoroSections from "@worker/api/pomodoro/sections";
 import * as pomodoroStats from "@worker/api/pomodoro/stats";
 import * as reviewStatus from "@worker/api/review-status";
 import * as targets from "@worker/api/targets";
@@ -141,6 +142,7 @@ const ROUTES: Route[] = [
   { pattern: /^\/api\/pomodoro(?:\/mac)?$/, module: pomodoro },
   { pattern: /^\/api\/pomodoro\/day(?:\/mac)?$/, module: pomodoroDay },
   { pattern: /^\/api\/pomodoro\/now(?:\/mac)?$/, module: pomodoroNow },
+  { pattern: /^\/api\/pomodoro\/sections(?:\/mac)?$/, module: pomodoroSections },
   { pattern: /^\/api\/pomodoro\/stats$/, module: pomodoroStats },
   { pattern: /^\/api\/plan\/blocks$/, module: planBlocks },
   { pattern: /^\/api\/plan\/busy(?:\/mac)?$/, module: planBusy },
