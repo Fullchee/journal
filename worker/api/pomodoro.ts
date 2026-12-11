@@ -55,7 +55,9 @@ const sum = (counts: number[]) => counts.reduce((total, n) => total + n, 0);
 
 const INSERT_SECTION = `INSERT INTO pomodoro_sections
   (client_id, device, focus_plan_id, task, label, planned_minutes, started_at, ended_at, outcome)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (client_id) DO NOTHING`;
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+  WHERE NOT EXISTS (SELECT 1 FROM pomodoro_deleted_sections WHERE client_id = ?1)
+  ON CONFLICT (client_id) DO NOTHING`;
 
 const INSERT_EVENT = `INSERT INTO pomodoro_events (client_id, device, at, type, detail)
   VALUES (?, ?, ?, ?, ?) ON CONFLICT (client_id) DO NOTHING`;
@@ -107,8 +109,8 @@ async function alertHolder(context: PagesContext, device: string, events: Upload
 }
 
 /**
- * Stores a device's finished Sections and its events; a row already stored under its `clientId` is skipped, so the
- * reply counts only new rows. The Macs post to `/api/pomodoro/mac` with an Access service token; the phone posts to
+ * Stores a device's finished Sections and its events; a row already stored or deleted under its `clientId` is skipped,
+ * so the reply counts only new rows. The Macs post to `/api/pomodoro/mac` with an Access service token; the phone posts to
  * `/api/pomodoro`, and its new tamper events go to the holder's ntfy topic.
  */
 export async function onRequestPost(context: PagesContext) {
