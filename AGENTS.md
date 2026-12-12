@@ -98,6 +98,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - For a docs or CI-only change, create the worktree with `LEFTHOOK=0 git worktree add …`: the install takes about 20s and makes `git worktree remove` take minutes. Before pushing it with `--no-verify`, run the main checkout's `node_modules/.bin/oxfmt` on the changed files: CI's `oxfmt --check` fails on unformatted Markdown and skips the deploy and its migrations (2026-11-16).
 - In an Orca automation worktree, run `scripts/setup-worktree.sh` first: Orca skips `wt`'s setup, so the worktree lacks `mise.local.toml`, `CLAUDE.local.md` and `.dev.vars` (2026-12-01).
 - When a push is rejected after a green pre-push hook, another session pushed meanwhile: fetch, rebase your own commits, and push with `--no-verify` only if upstream's new commits touch none of your files.
+- Read and set CI deploy secrets with `gh secret … --env production`: the `release` job reads them from the `production` environment. Its secrets override the repo-level copies, and two sessions blamed a stale repo-level `CLOUDFLARE_API_TOKEN` (2026-12-10).
 - After a rebase through the `weave` merge driver, scan `git diff origin/main` for repeated lines: its auto-merges copy unchanged `interface` declarations and comments (#120). For a conflicted file both sides rewrote, take `origin/main`'s copy and re-apply your edits.
 - Check the `main` CI run after each push: other sessions push to `main` too, so your local check ran against an older `main` (2026-11-12). Read it with `gh run list --branch main --workflow ci.yml`: without `--workflow`, the green secrets scan hid a failing `check` (2026-11-30).
 - Read the whole CI log, not the last error: `fallow` runs after a failed `test` step, so "Missing coverage/…json" means a Jest suite failed on the line above (2026-11-11).
@@ -105,7 +106,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 ### Tooling and config
 
 - Oxlint is the only linter: unicorn, sonarjs, regexp, jest, slop, `@eslint-react` and expo, plus typescript-eslint's type-aware rules through `oxlint-tsgolint`. Name ESLint-plugin copies `unicorn-js/*` and `jest-js/*`, since Oxlint reserves those names. Leave out JS-plugin rules that need type information: they throw ("Error running JS plugin", hiding every other finding in that file) or misfire (2026-11-14).
-- When `oxfmt --check` passes on the Mac but fails in CI on a `className`, put the theme color classes (`bg-background`, `border-input`) first: CI's Tailwind sort treats them as unknown (2026-11-22).
+- When `oxfmt --check` passes on the Mac but fails in CI on a `className`, put the theme color classes (`bg-background`, `border-input`) first: CI's Tailwind sort treats them as unknown (2026-11-22). CI does know the `@theme` radius and font tokens and Uniwind's `pt-safe` and `pb-safe`. Commit the re-sort with `LEFTHOOK_EXCLUDE=format`: the Mac's format hook sorts it back (2026-12-05).
 - `tsc` is TypeScript 7 from `@typescript/native`; the `typescript` package stays the TS 6 alias typescript-eslint needs (`scripts/repo-config.test.ts` guards it).
 - Expo's typed-route types (`.expo/types`, `expo-env.d.ts`) come from the `postinstall`; never write `expo-env.d.ts` by hand, or `Href` is `string` on one machine and a route union on another.
 - Fallow adds each destructured prop to a component's cognitive score. When a component fails `complexity-cognitive` with few branches, pass the props it only forwards as one `...rest` object (2026-11-23).
@@ -124,6 +125,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - In a suite that calls `renderRouter(APP_DIR)`, add `beforeAll(() => preloadRoutes(APP_DIR))`: loading every route in the first test outlasts the 30s timeout, and later tests fail on overlapping `act()` calls.
 - Route tests that render `src/app` must mock `DataProvider` with a real `QueryClientProvider`: the root layout calls `useQueryClient()`.
 - Pin the clock with `jest.setSystemTime` in a test whose fixture has a time of day: the log-box test drafts an 8 AM start and the form refuses a future start, so `main` CI failed whenever it ran before 8 AM Toronto (#94, 2026-11-30).
+- Build a date-relative fixture inside the test or `beforeEach`, after `jest.setSystemTime`, never at module level: a fixture built at import reads the real date. A "30 days ago" Connection drifted past the pinned day and failed `today-screen.test.tsx` on `main` (2026-12-09).
 - To cover a screen's offline, error and loading branches, give the test a fresh `QueryClient` with `retry: false`, hold loading with `pendingApi()` or `Promise.withResolvers`, and drop the connection with `act(() => setOnline(false))`.
 - Mock a data hook with a `mock`-prefixed state object read inside `jest.mock`, not `jest.mocked(…).mockReturnValue(… as unknown as …)`: anti-slop rejects chained casts.
 - Mock `expo-crypto` in tests that queue a Check-in: jest-expo's `randomUUID` returns `undefined`, which hides the queued row.
@@ -132,6 +134,7 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 ### App runtime
 
 - Set TanStack Query `gcTime` to `Infinity`, never a long finite value: above about 24.8 days it overflows `setTimeout` and garbage-collects queries at once.
+- In a mutation whose screen closes on save, start the invalidation in `onSuccess` without returning it: TanStack waits for a returned promise. Saving a Habit waited for every list and the Streak history to refetch (#138, 2026-12-09). Return it only where the button stays on screen, to block a double tap.
 - `cacheVersion` keys the persisted cache on `Updates.updateId` too: an `eas update` keeps `expo.version`, so a new API field would otherwise meet a restored cache that lacks it (2026-11-09).
 - Hermes here (260318099.0.5) lacks `toSorted`; `src/lib/array-copy-methods.ts` adds it. Polyfill any other missing method there, or the native app crashes while Jest and web pass. Check a method with `grep -a <name>` on `libhermesvm.so` from the `hermes-android` AAR in `~/.gradle/caches` (2026-11-19).
 - Clear a tab screen's params with `useNavigation().setParams`; `router.setParams` targets the root route, so the tab keeps them.
