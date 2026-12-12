@@ -21,10 +21,8 @@ import { apiFetch } from "@/lib/api/api-fetch";
 import { ApiError } from "@/lib/api/errors";
 import { currentPosition } from "@/lib/location/current-position";
 import type * as LogData from "@/lib/data/log";
-import { savedPlanQuery } from "@/lib/data/plan";
 import { createQueryClient } from "@/lib/data/query-client";
 
-import { routeQueryClient } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";
 import type * as RouteMocks from "@test/route-mocks";
 import { scrollableAround } from "@test/scrollable";
@@ -115,10 +113,6 @@ beforeEach(() => {
 afterEach(() => {
   jest.restoreAllMocks();
 });
-
-// The tab bar has a Plan the day button too, so look only inside Today's page.
-const planButton = () =>
-  within(screen.getByTestId("today-scroll")).getByRole("button", { name: "Plan the day" });
 
 const renderToday = async () => {
   const { writes } = fakeApi(todayRoutes({}));
@@ -560,7 +554,7 @@ describe("Today", () => {
     expect(screen.getByText("All habits")).toBeOnTheScreen();
   });
 
-  it("heads the page with the date and shows the Connections for today and the plan entry", async () => {
+  it("heads the page with the date and shows the Connections for today but not the plan", async () => {
     await renderToday();
 
     expect(
@@ -575,17 +569,10 @@ describe("Today", () => {
     ).toBeOnTheScreen();
 
     expect(screen.getByLabelText("Connections for today")).toBeOnTheScreen();
-    expect(planButton()).toBeOnTheScreen();
-  });
-
-  it("shows the next blocks of a saved plan", async () => {
-    routeQueryClient().setQueryData(savedPlanQuery.queryKey, {
-      day: "2999-01-01",
-      blocks: [{ start: 600, end: 660, tasks: ["Taxes"] }],
-    });
-    await renderToday();
-
-    expect(screen.getByText("Taxes")).toBeOnTheScreen();
+    // The tab bar keeps its Plan the day button, so look only inside Today's page.
+    expect(
+      within(screen.getByTestId("today-scroll")).queryByRole("button", { name: "Plan the day" }),
+    ).not.toBeOnTheScreen();
   });
 
   it("refetches every section on pull to refresh", async () => {
@@ -726,14 +713,6 @@ describe("Today", () => {
     expect(screen).toHavePathname("/");
   });
 
-  it("opens the plan from Plan the day", async () => {
-    await renderToday();
-
-    await userEvent.press(planButton());
-
-    await waitFor(() => expect(screen).toHavePathname("/plan"));
-  });
-
   it("takes the first tap on Save details while the keyboard is open", async () => {
     await renderCheckIn();
 
@@ -794,7 +773,7 @@ describe("Today", () => {
     expect(marks).toEqual([screen.getByText("Read"), screen.getByText("Review APP-101")]);
   });
 
-  it("puts Habits beside Connections and Plan from 768px", async () => {
+  it("puts Habits beside Connections from 768px", async () => {
     mockWindow.width = 1024;
     await renderToday();
 

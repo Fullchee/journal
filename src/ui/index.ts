@@ -36,8 +36,6 @@ export * from "./components/check-in-card";
 
 export * from "./components/check-in-fields";
 
-export * from "./components/plan-next";
-
 export { MarkdownImageSourceProvider, type ImageSourceResolver } from "./components/markdown-image";
 
 export * from "./components/offline-bar";

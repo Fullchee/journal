@@ -1,18 +1,14 @@
 import { TIME_ZONE } from "@/core";
-import { PlanNext, Text } from "@/ui";
-import { useRouter } from "expo-router";
+import { Text } from "@/ui";
 import type { ReactNode } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 
 import { ConnectionsTodaySection } from "@/components/connections-today-section";
-import { Section } from "@/components/screen";
 import { EveningReviewRow } from "@/components/today/evening-review-row";
 import { HabitsDueToday } from "@/components/today/habits-due-today";
 import { WorkAnchor } from "@/components/today/work-anchor";
 import { useIsWide } from "@/hooks/use-is-wide";
 import { useRefresh } from "@/hooks/use-refresh";
-import { useIsOnline } from "@/lib/data/data-provider";
-import { usePlanNext } from "@/lib/data/plan";
 
 const todayDate = () =>
   new Date().toLocaleDateString(undefined, {
@@ -22,17 +18,6 @@ const todayDate = () =>
     timeZone: TIME_ZONE,
   });
 
-function PlanSection() {
-  const isOnline = useIsOnline();
-  const { push } = useRouter();
-
-  return (
-    <Section title="Plan the day">
-      <PlanNext {...usePlanNext()} offline={!isOnline} onOpenPlan={() => push("/plan")} />
-    </Section>
-  );
-}
-
 function Column({ testID, children }: { testID: string; children: ReactNode }) {
   return (
     <View testID={testID} className="flex-1 gap-6">
@@ -41,7 +26,7 @@ function Column({ testID, children }: { testID: string; children: ReactNode }) {
   );
 }
 
-/** The Day's to-dos: the Habits due, then the Work Anchor, Evening review, Connections and plan. */
+/** The Day's to-dos: the Habits due, then the Work Anchor, Evening review and Connections. */
 export default function TodayScreen() {
   const isWide = useIsWide();
   const { refreshing, refresh } = useRefresh();
@@ -52,7 +37,7 @@ export default function TodayScreen() {
     <EveningReviewRow key="evening-review" />,
   ];
 
-  const right = [<ConnectionsTodaySection key="connections" />, <PlanSection key="plan" />];
+  const right = [<ConnectionsTodaySection key="connections" />];
 
   return (
     <View className="bg-background flex-1">

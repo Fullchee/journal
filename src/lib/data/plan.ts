@@ -1,20 +1,12 @@
-import {
-  queryOptions,
-  skipToken,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { queryOptions, useMutation } from "@tanstack/react-query";
 import * as z from "zod/mini";
 
 import {
   Busy,
   PlanTask,
   Proposal,
-  minuteOfDay,
   ZONES,
   blocksBody,
-  torontoDay,
   type PoolPlan,
   type triageBody,
 } from "@/core";
@@ -59,19 +51,6 @@ export const BlocksResult = z.discriminatedUnion("status", [
 
 export type BlocksResult = z.infer<typeof BlocksResult>;
 
-/** Minutes after Toronto midnight, with each task's title. */
-export interface SavedBlock {
-  start: number;
-  end: number;
-  tasks: string[];
-}
-
-/** The plan last written to the calendar, kept so Today can show it offline. */
-export interface SavedPlan {
-  day: string;
-  blocks: SavedBlock[];
-}
-
 const RETRY_DELAY_MS = 500;
 
 // The screen has its own Try again, so one quick retry covers a blip and the error shows within a second.
@@ -111,13 +90,6 @@ export const busyQuery = (day: string) =>
     ...ONE_QUICK_RETRY,
   });
 
-/** Only the app writes it, so it never fetches. */
-export const savedPlanQuery = queryOptions<SavedPlan>({
-  queryKey: ["plan", "saved"],
-  queryFn: skipToken,
-  meta: { persist: true },
-});
-
 // Online-only writes fail at once instead of queueing like a capture.
 const ONLINE_ONLY = { retry: false, networkMode: "always" } as const;
 
@@ -131,19 +103,6 @@ export function useTriage() {
 
 const isCalendarFailure = (body: ApiErrorBody | null): body is CalendarFailure =>
   body?.status === "not-connected" || body?.status === "unreachable";
-
-export const savedPlanOf = (day: string, pools: PoolPlan[]): SavedPlan => ({
-  day,
-  blocks: pools
-    .flatMap((p) =>
-      p.placed.map(({ start, end, block }) => ({
-        start,
-        end,
-        tasks: block.tasks.map((t) => t.content),
-      })),
-    )
-    .toSorted((a, b) => a.start - b.start),
-});
 
 interface WriteBlocks {
   day: string;
@@ -165,42 +124,5 @@ async function writeBlocks({ day, pools }: WriteBlocks) {
 }
 
 export function useWriteBlocks() {
-  const client = useQueryClient();
-
-  return useMutation({
-    ...ONLINE_ONLY,
-    mutationFn: writeBlocks,
-    onSuccess: (result, { day, pools }) => {
-      if (result.status === "ok")
-        client.setQueryData(savedPlanQuery.queryKey, savedPlanOf(day, pools));
-    },
-  });
-}
-
-const NEXT_COUNT = 2;
-
-/** `day` is set when the plan is for a later day (planned after 17:00), so Today can say so. */
-export interface PlanNext {
-  day: string | null;
-  blocks: SavedBlock[];
-}
-
-/** The next blocks still to come; a plan for a past day shows nothing. */
-export function planNextOf(saved: SavedPlan | undefined, now: Date): PlanNext {
-  const today = torontoDay(now);
-
-  if (!saved || saved.day < today) return { day: null, blocks: [] };
-
-  if (saved.day > today) return { day: saved.day, blocks: saved.blocks.slice(0, NEXT_COUNT) };
-  const minutes = minuteOfDay(now);
-
-  return { day: null, blocks: saved.blocks.filter((b) => b.end > minutes).slice(0, NEXT_COUNT) };
-}
-
-/** What Today's PlanNext shows; it reads the stored plan, so it works offline. */
-// eslint-disable-next-line react/purity -- what is next counts from this moment, so each render reads the clock
-export function usePlanNext(now = new Date()) {
-  const { data } = useQuery(savedPlanQuery);
-
-  return planNextOf(data, now);
+  return useMutation({ ...ONLINE_ONLY, mutationFn: writeBlocks });
 }
