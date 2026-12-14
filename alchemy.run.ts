@@ -21,6 +21,7 @@ const MAC_PATHS = [
   "api/pomodoro/mac",
   "api/pomodoro/now/mac",
   "api/pomodoro/day/mac",
+  "api/pomodoro/sections/mac",
   "api/plan/busy/mac",
   "api/check-ins/mac",
 ];

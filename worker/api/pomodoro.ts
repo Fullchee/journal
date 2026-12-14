@@ -2,30 +2,16 @@ import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
 import { Device } from "@worker/lib/device";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
-import { Instant, Label, PlannedMinutes } from "@worker/lib/pomodoro";
+import { Instant, section } from "@worker/lib/pomodoro";
 import { ClientId } from "@worker/lib/uuid";
 import * as z from "zod/mini";
 
 // One upload holds at most a few offline days of Sections and events.
 const MAX_ROWS = 500;
 
-const MAX_TASK = 200;
 const MAX_DETAIL = 2000;
 
-const Task = z.string().check(z.maxLength(MAX_TASK));
-
-const Section = z
-  .object({
-    clientId: ClientId,
-    focusPlanId: ClientId,
-    task: z._default(Task, ""),
-    label: Label,
-    plannedMinutes: PlannedMinutes,
-    startedAt: Instant,
-    endedAt: Instant,
-    outcome: z.enum(["done", "missed"]),
-  })
-  .check(z.refine(({ startedAt, endedAt }) => endedAt >= startedAt));
+const Section = section(ClientId);
 
 /** Event types belong to the Mac (`break`, `call-hold`, `tamper-app-killed`…), so any short kebab-case name is stored. */
 const EventType = z.string().check(z.regex(/^[a-z][a-z0-9-]{0,39}$/u));
@@ -55,7 +41,9 @@ const sum = (counts: number[]) => counts.reduce((total, n) => total + n, 0);
 
 const INSERT_SECTION = `INSERT INTO pomodoro_sections
   (client_id, device, focus_plan_id, task, label, planned_minutes, started_at, ended_at, outcome)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (client_id) DO NOTHING`;
+  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+  WHERE NOT EXISTS (SELECT 1 FROM pomodoro_deleted_sections WHERE client_id = ?1)
+  ON CONFLICT (client_id) DO NOTHING`;
 
 const INSERT_EVENT = `INSERT INTO pomodoro_events (client_id, device, at, type, detail)
   VALUES (?, ?, ?, ?, ?) ON CONFLICT (client_id) DO NOTHING`;
@@ -107,8 +95,8 @@ async function alertHolder(context: PagesContext, device: string, events: Upload
 }
 
 /**
- * Stores a device's finished Sections and its events; a row already stored under its `clientId` is skipped, so the
- * reply counts only new rows. The Macs post to `/api/pomodoro/mac` with an Access service token; the phone posts to
+ * Stores a device's finished Sections and its events; a row already stored or deleted under its `clientId` is skipped,
+ * so the reply counts only new rows. The Macs post to `/api/pomodoro/mac` with an Access service token; the phone posts to
  * `/api/pomodoro`, and its new tamper events go to the holder's ntfy topic.
  */
 export async function onRequestPost(context: PagesContext) {
