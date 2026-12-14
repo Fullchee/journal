@@ -488,9 +488,13 @@ run_wizard() {
 
 	stage "Let the Macs reach the Pomodoro lock's paths"
 	say "The Pomodoro lock's daemon uses the Macs' screen time service token. Access admits it per path."
-	note "alchemy.run.ts lists the paths (MAC_PATHS); CI's deploy adds them to the Journal screen time (Macs) app."
+	note "Adding paths to the same Access app keeps its AUD tag, so wrangler.jsonc needs no change."
 	open_url "https://dash.cloudflare.com/$CF_ACCOUNT/one/access-controls/apps"
-	step "Open Journal screen time (Macs) and check it lists the Pomodoro, plan/busy and check-ins /mac paths."
+	step "Access → Applications → Journal screen time (Macs) → Configure."
+	for path in api/pomodoro/mac api/pomodoro/now/mac api/pomodoro/day/mac api/plan/busy/mac api/check-ins/mac; do
+		step "Add a public hostname: journal.fullchee.workers.dev, path: $path"
+	done
+	step "Save. Keep its Service Auth policy (Include → Service Token → journal-screen-time-macs)."
 	record GATE_POMODORO_PATHS "Access admits the Macs' token to the Pomodoro lock's paths"
 	pause
 

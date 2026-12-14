@@ -13,7 +13,6 @@
     "types": ["node"]
   },
   "include": [
-    "alchemy.run.ts",
     "stylelint.config.ts",
     "jest.config.ts",
     "jest.core.config.ts",

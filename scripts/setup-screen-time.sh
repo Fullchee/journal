@@ -218,33 +218,59 @@ finish() {
 # the whole file before the first prompt, so an edit mid-run can't break it.
 # ──────────────────────────────────────────────────────────────────────────
 
-# Sets up one Mac to send its screen time nightly (#32). alchemy.run.ts creates the Macs' Access service token and the
-# Access app that admits it to the /mac paths only; both Macs share that one token.
-# Usage: scripts/setup-screen-time.sh, from a checkout. Reading the token from Alchemy's state needs `bun install` and an
-# Alchemy login; a work Mac can take the token from your password manager instead.
+# Sets up one Mac to send its screen time nightly (#32). The first Mac also creates the Access service token and the
+# Access app that admits it to the /mac paths only; the second Mac reuses that token.
+# Usage: scripts/setup-screen-time.sh, from a checkout (a work Mac can clone the public repo; it needs no install).
 
+CF_ACCOUNT="296a4e1f99974dd2c529d71ef1be56c3"
 KEYCHAIN_SERVICE="journal-screen-time" # scripts/screen-time.ts reads it
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TOKEN_STATE="journal/prod/MacsToken"
 
-read_token() {
-	stage "Access: read the Macs' service token"
-	say "CI's deploy created the token journal-screen-time-macs; Alchemy's state keeps its secret."
-	local token
-	if ! token=$(cd "$REPO_ROOT" && bunx alchemy state read "$TOKEN_STATE" 2>/dev/null); then
-		warn "Couldn't read $TOKEN_STATE. Log in with 'bunx alchemy profile edit --add Cloudflare', then re-run."
-		exit 1
+create_token() {
+	stage "Access: service token for the Macs"
+	say "Both Macs send with one Access service token: a client id and a secret, no login."
+	open_url "https://dash.cloudflare.com/$CF_ACCOUNT/one/access-controls/service-credentials"
+	step "Access controls → Service credentials → Service Tokens → Create Service Token."
+	step "Name it journal-screen-time-macs; set the duration to Non-expiring."
+	step "Generate it. Copy the Client ID and the Client Secret: the secret shows only once."
+	note "Keep both in your password manager: the second Mac needs them too."
+	ask CLIENT_ID "Paste the Client ID:"
+}
+
+scope_token() {
+	stage "Access: admit the token to the screen time path only"
+	open_url "https://dash.cloudflare.com/$CF_ACCOUNT/one/access-controls/apps"
+	step "Applications → Add an application → Self-hosted."
+	step "Name: Journal screen time (Macs)."
+	for path in api/screen-time/mac api/pomodoro/mac api/pomodoro/now/mac api/pomodoro/day/mac api/plan/busy/mac api/check-ins/mac; do
+		step "Add a public hostname: journal.fullchee.workers.dev, path: $path"
+	done
+	step "Policy: action Service Auth; Include → Service Token → journal-screen-time-macs."
+	step "Save, then open the app's Overview and copy its Application Audience (AUD) Tag."
+	note "The more specific path wins, so the token reaches nothing else on the site."
+	ask SCREEN_TIME_AUD "Paste the AUD tag:"
+	trust_audience "$SCREEN_TIME_AUD"
+}
+
+# The Worker accepts a token only from an Access app whose AUD tag POLICY_AUD lists.
+trust_audience() {
+	local aud="$1" config="$REPO_ROOT/wrangler.jsonc"
+
+	if grep -q "$aud" "$config"; then
+		say "wrangler.jsonc already trusts that tag."
+		return
 	fi
-	CLIENT_ID=$(jq -er .attr.clientId <<<"$token") || {
-		warn "$TOKEN_STATE has no client id."
-		exit 1
-	}
-	CLIENT_SECRET=$(jq -er .attr.clientSecret.__redacted__ <<<"$token") || {
-		warn "$TOKEN_STATE has no client secret."
-		exit 1
-	}
-	say "Read the Client ID and the Client Secret."
-	note "Keep both in your password manager: a Mac without the repo installed needs them."
+
+	sed -i '' -E "s/(\"POLICY_AUD\": \"[^\"]*)\"/\1,$aud\"/" "$config"
+	sed -i '' -E 's/(AUD tags of the Access apps that may guard journal\.fullchee\.workers\.dev: fullchee-dashboard, then the workers\.dev app)\./\1, then the Macs'"'"' screen time app./' "$config"
+	say "Added the tag to POLICY_AUD in wrangler.jsonc."
+
+	if confirm "Commit and push it, so CI deploys the Worker with it?"; then
+		git -C "$REPO_ROOT" commit -m "chore(screen-time): trust the Macs' Access app" -- wrangler.jsonc
+		git -C "$REPO_ROOT" push
+	else
+		SKIPPED+=("Commit and push wrangler.jsonc; the Worker refuses the Macs until it deploys")
+	fi
 	pause
 }
 
@@ -253,12 +279,8 @@ store_token() {
 	[[ -n "${CLIENT_ID:-}" ]] || ask CLIENT_ID "Paste the Client ID:"
 	security add-generic-password -U -s "$KEYCHAIN_SERVICE" -a client-id -w "$CLIENT_ID"
 	say "Stored the Client ID."
-	if [[ -n "${CLIENT_SECRET:-}" ]]; then
-		security add-generic-password -U -s "$KEYCHAIN_SERVICE" -a client-secret -w "$CLIENT_SECRET"
-	else
-		step "Now paste the Client Secret twice when asked; it stays out of your shell history."
-		security add-generic-password -U -s "$KEYCHAIN_SERVICE" -a client-secret -w
-	fi
+	step "Now paste the Client Secret twice when asked; it stays out of your shell history."
+	security add-generic-password -U -s "$KEYCHAIN_SERVICE" -a client-secret -w
 	say "Stored the Client Secret."
 	pause
 }
@@ -275,21 +297,22 @@ schedule_send() {
 	if node "$REPO_ROOT/scripts/screen-time.ts" "$DEVICE"; then
 		node "$REPO_ROOT/scripts/screen-time.ts" "$DEVICE" --install
 	else
-		warn "The send failed. Has CI deployed the Macs' Access app yet? Re-run this stage later."
+		warn "The send failed. Has CI deployed the POLICY_AUD change yet? Re-run this stage later."
 		SKIPPED+=("Run: node scripts/screen-time.ts $DEVICE --install, once a send works")
 	fi
 	pause
 }
 
 run_wizard() {
-	TOTAL_STAGES=3
+	TOTAL_STAGES=4
 
-	if confirm "Is the token in your password manager already, with no repo install on this Mac?"; then
+	if confirm "Did you already create the token on your other Mac?"; then
 		TOTAL_STAGES=2
 		banner "Screen time: this Mac"
 	else
 		banner "Screen time: the Macs' Access token, then this Mac"
-		read_token
+		create_token
+		scope_token
 	fi
 
 	store_token

@@ -5,6 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import * as z from "zod/mini";
+import { EVENING_REVIEW_CRON, HEVY_SYNC_CRON } from "../worker/lib/crons.ts";
 
 const Versions = z.optional(z.record(z.string(), z.string()));
 
@@ -205,22 +206,10 @@ test("every tool cache lives under .cache/", async () => {
   assertInCache("lint:css", stylelintCache);
 });
 
-const secretNames = (source: string, pattern: RegExp) =>
-  new Set(
-    Array.from(source.matchAll(pattern), ([, name = ""]) => name).filter(
-      (name) => name !== "TEAM_DOMAIN" && name !== "POLICY_AUD",
-    ),
-  );
+// worker/index.ts runs the Hevy sync only on HEVY_SYNC_CRON's exact string; any other cron runs the Evening review.
+test("wrangler.jsonc schedules exactly the crons that worker/lib/crons.ts names", () => {
+  const crons = /"crons": \[([^\]]*)\]/u.exec(readFileSync("wrangler.jsonc", "utf8"))?.[1] ?? "";
+  const scheduled = Array.from(crons.matchAll(/"([^"]+)"/gu), ([, cron]) => cron);
 
-// A secret missing from SECRETS never reaches `alchemy dev`, so local runs fail on it while prod works.
-test("alchemy.run.ts lists every Worker secret that worker/lib/env.ts types", () => {
-  const typed = secretNames(
-    readFileSync("worker/lib/env.ts", "utf8"),
-    /^ {2}([A-Z][A-Z_]+)\??: string;$/gm,
-  );
-
-  const block =
-    /const SECRETS = \[([^\]]*)\]/.exec(readFileSync("alchemy.run.ts", "utf8"))?.[1] ?? "";
-
-  assert.deepEqual(secretNames(block, /"([A-Z_]+)"/g), typed);
+  assert.deepEqual(new Set(scheduled), new Set([HEVY_SYNC_CRON, EVENING_REVIEW_CRON]));
 });
