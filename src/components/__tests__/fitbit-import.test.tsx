@@ -1,7 +1,7 @@
-import { fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 import type { FitbitRule, RecordStyle } from "@/core";
 
-import { FitbitImport } from "@/components/habits/fitbit-import";
+import { FitbitHabits, FitbitImport } from "@/components/habits/fitbit-import";
 import type { LinkResult } from "@/lib/health/health-connect-auto-log";
 import type {
   FitbitAutoLog,
@@ -11,7 +11,8 @@ import type {
 } from "@/lib/health/fitbit-auto-log";
 import type * as FitbitAutoLogModule from "@/lib/health/fitbit-auto-log";
 
-import { fakeApi } from "@test/fake-api";
+import { fakeApi, reply } from "@test/fake-api";
+import { habit, habitsBody } from "@test/fixtures";
 import { renderWithQuery } from "@test/query";
 
 // Stands in for the Android link; the last test swaps in the off-Android stub's null.
@@ -81,6 +82,7 @@ async function press(name: string) {
 }
 
 const WALK_STEPS: FitbitLinks = { steps: { habit: "walk", threshold: 8000 } };
+const WALK_EXERCISE: FitbitLinks = { exercise: { habit: "walk", threshold: 20 } };
 
 beforeEach(() => {
   fakeApi();
@@ -89,67 +91,45 @@ beforeEach(() => {
 });
 
 describe("FitbitImport", () => {
-  it("links a check Habit to Fitbit steps at the default threshold", async () => {
-    linkedTo({});
-    await show();
-
-    expect(screen.getByLabelText("Steps a day")).toHaveDisplayValue("8000");
-    expect(screen.getByLabelText("Hours of sleep")).toHaveDisplayValue("7");
-    expect(screen.getByLabelText("Exercise minutes a day")).toHaveDisplayValue("20");
-
-    await press("Complete from Fitbit steps");
-
-    expect(await screen.findByText("Marked 2 Days done from Fitbit.")).toBeOnTheScreen();
-    expect(autoLog.link).toHaveBeenCalledWith("steps", { habit: "walk", threshold: 8000 }, WRITERS);
-    expect(
-      await screen.findByRole("button", { name: "Stop using Fitbit steps" }),
-    ).toBeOnTheScreen();
-    expect(screen.getByText("Done on Days with 8000 Fitbit steps or more.")).toBeOnTheScreen();
-  });
-
-  it("links sleep at the threshold the owner typed and says one Day in the singular", async () => {
-    linkedTo({}, { status: "linked", added: 1 });
-    await show();
-
-    await userEvent.paste(screen.getByLabelText("Hours of sleep"), "7.5");
-    await press("Complete from Fitbit sleep");
-
-    expect(await screen.findByText("Marked 1 Day done from Fitbit.")).toBeOnTheScreen();
-    expect(autoLog.link).toHaveBeenCalledWith("sleep", { habit: "walk", threshold: 7.5 }, WRITERS);
-    expect(
-      await screen.findByText("Done on Days after 7.5 hours of Fitbit sleep or more."),
-    ).toBeOnTheScreen();
-  });
-
-  it("can't link until the threshold is a number above zero", async () => {
-    linkedTo({});
-    await show();
-
-    await userEvent.paste(screen.getByLabelText("Exercise minutes a day"), "0");
-    await fireEvent(screen.getByLabelText("Exercise minutes a day"), "blur");
-
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Complete from Fitbit steps" })).toBeEnabled(),
-    );
-    expect(screen.getByRole("button", { name: "Complete from Fitbit exercise" })).toBeDisabled();
-    expect(autoLog.setThreshold).not.toHaveBeenCalled();
-
-    await userEvent.paste(screen.getByLabelText("Exercise minutes a day"), "25");
-    await press("Complete from Fitbit exercise");
-
-    expect(
-      await screen.findByText("Done on Days with 25 Fitbit exercise minutes or more."),
-    ).toBeOnTheScreen();
-  });
-
-  it("can't link until every Habit's history loads", async () => {
-    linkedTo({});
-    mockWriters.current = null;
+  it("shows nothing on a Habit no Fitbit rule completes", async () => {
+    linkedTo({ steps: { habit: "run", threshold: 12_000 } });
     await show();
 
     await waitFor(() => expect(autoLog.links).toHaveBeenCalled());
-    expect(screen.getByRole("button", { name: "Complete from Fitbit steps" })).toBeDisabled();
+    expect(screen.queryByText("Fitbit")).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText("Hours of sleep")).not.toBeOnTheScreen();
   });
+
+  it("shows only the rule this Habit was made for", async () => {
+    linkedTo({ ...WALK_STEPS, sleep: { habit: "rest", threshold: 7 } });
+    await show();
+
+    expect(
+      await screen.findByText("Done on Days with 8000 Fitbit steps or more."),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("Steps a day")).toHaveDisplayValue("8000");
+    expect(screen.queryByLabelText("Hours of sleep")).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText("Exercise minutes a day")).not.toBeOnTheScreen();
+  });
+
+  it.each([
+    ["sleep", 7, "Hours of sleep", "Done on Days after 7 hours of Fitbit sleep or more."],
+    [
+      "exercise",
+      20,
+      "Exercise minutes a day",
+      "Done on Days with 20 Fitbit exercise minutes or more.",
+    ],
+  ] as const)(
+    "shows the %s threshold a check Habit needs",
+    async (rule, threshold, field, line) => {
+      linkedTo({ [rule]: { habit: "walk", threshold } });
+      await show();
+
+      expect(await screen.findByText(line)).toBeOnTheScreen();
+      expect(screen.getByLabelText(field)).toHaveDisplayValue(String(threshold));
+    },
+  );
 
   it("saves a new threshold on a linked rule when the owner leaves the field", async () => {
     linkedTo(WALK_STEPS);
@@ -172,85 +152,38 @@ describe("FitbitImport", () => {
     ).toBeOnTheScreen();
   });
 
-  it("imports exercise minutes on a Duration Habit, with no threshold", async () => {
-    linkedTo({}, { status: "linked", added: 3 });
+  it("logs exercise sessions on a linked Duration Habit, with no threshold", async () => {
+    linkedTo(WALK_EXERCISE);
     await show("duration");
 
-    expect(screen.queryByLabelText("Exercise minutes a day")).not.toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: "Complete from Fitbit steps" })).toBeNull();
-
-    await press("Auto-log Fitbit exercise");
-
-    expect(await screen.findByText("Added 3 sessions from Fitbit.")).toBeOnTheScreen();
-    expect(autoLog.link).toHaveBeenCalledWith(
-      "exercise",
-      { habit: "walk", threshold: 20 },
-      WRITERS,
-    );
     expect(
       await screen.findByText("Fitbit exercise sessions are logged here when the app opens."),
     ).toBeOnTheScreen();
+    expect(screen.queryByLabelText("Exercise minutes a day")).not.toBeOnTheScreen();
+
+    await press("Stop logging Fitbit exercise");
+
+    expect(autoLog.unlink).toHaveBeenCalledWith("exercise");
   });
 
-  it("says one session in the singular", async () => {
-    linkedTo({}, { status: "linked", added: 1 });
-    await show("duration");
-
-    await press("Auto-log Fitbit exercise");
-
-    expect(await screen.findByText("Added 1 session from Fitbit.")).toBeOnTheScreen();
-  });
-
-  it.each([
-    ["unavailable", "Health Connect isn’t on this phone. Install or update it, then try again."],
-    ["denied", "Allow Journal to read Sleep in Health Connect, then try again."],
-  ] as const)("says why it could not link: %s", async (status, message) => {
-    linkedTo({}, { status });
-    await show();
-
-    await press("Complete from Fitbit sleep");
-
-    expect(await screen.findByText(message)).toBeOnTheScreen();
-  });
-
-  it("says so when reading Health Connect fails", async () => {
-    linkedTo({});
-    autoLog.link.mockRejectedValue(new Error("SecurityException"));
-    await show();
-
-    await press("Complete from Fitbit steps");
-
-    expect(await screen.findByText("Couldn't read Fitbit data. Try again.")).toBeOnTheScreen();
-  });
-
-  it("stops using Fitbit on a linked rule", async () => {
+  it("stops using Fitbit on a linked rule, which hides the section", async () => {
     linkedTo(WALK_STEPS);
     await show();
 
     await press("Stop using Fitbit steps");
 
-    expect(await screen.findByText("Fitbit no longer completes this Habit.")).toBeOnTheScreen();
     expect(autoLog.unlink).toHaveBeenCalledWith("steps");
-    expect(
-      await screen.findByRole("button", { name: "Complete from Fitbit steps" }),
-    ).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText("Fitbit")).not.toBeOnTheScreen());
   });
 
-  it("offers to link a Habit while Fitbit completes another one", async () => {
-    linkedTo({ steps: { habit: "run", threshold: 12_000 } });
+  it("says so when reading Health Connect fails", async () => {
+    linkedTo(WALK_STEPS);
+    autoLog.unlink.mockRejectedValue(new Error("SecurityException"));
     await show();
 
-    expect(
-      await screen.findByRole("button", { name: "Complete from Fitbit steps" }),
-    ).toBeOnTheScreen();
-    expect(screen.getByLabelText("Steps a day")).toHaveDisplayValue("8000");
-  });
+    await press("Stop using Fitbit steps");
 
-  it("shows nothing for a count Habit", async () => {
-    linkedTo({});
-    await show("count");
-
-    expect(screen.queryByText("Fitbit")).not.toBeOnTheScreen();
+    expect(await screen.findByText("Couldn't read Fitbit data. Try again.")).toBeOnTheScreen();
   });
 
   it.each([
@@ -279,6 +212,121 @@ describe("FitbitImport", () => {
     mocked.fitbitAutoLog = autoLog;
 
     expect(stub.useFitbitAutoLog).not.toThrow();
+    expect(screen.queryByRole("button")).not.toBeOnTheScreen();
+  });
+});
+
+const TRACKER = { "/api/habits?view=tracker": reply(habitsBody([habit()])) };
+
+const showHabits = () => renderWithQuery(<FitbitHabits />);
+
+describe("FitbitHabits", () => {
+  it("adds a Sleep Habit and links it at the default threshold", async () => {
+    linkedTo(WALK_STEPS, { status: "linked", added: 1 });
+    const { writes } = fakeApi({ ...TRACKER, "POST /api/habits": reply({ id: "rest" }) });
+
+    await showHabits();
+
+    expect(await screen.findByRole("button", { name: "New Exercise Habit" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "New Steps Habit" })).not.toBeOnTheScreen();
+
+    await press("New Sleep Habit");
+
+    expect(await screen.findByText("Marked 1 Day done from Fitbit.")).toBeOnTheScreen();
+    expect(writes[0]?.body).toMatchObject({
+      type: "habit",
+      name: "Sleep",
+      record: "check",
+      autoLogged: true,
+    });
+    expect(autoLog.link).toHaveBeenCalledWith(
+      "sleep",
+      { habit: "rest", threshold: 7 },
+      { ...WRITERS, recordStyles: { rest: "check" } },
+    );
+  });
+
+  it("offers a rule again once its Habit is deleted", async () => {
+    linkedTo({ steps: { habit: "gone", threshold: 8000 } });
+    fakeApi({ ...TRACKER, "POST /api/habits": reply({ id: "steps" }) });
+
+    await showHabits();
+    await press("New Steps Habit");
+
+    expect(await screen.findByText("Marked 2 Days done from Fitbit.")).toBeOnTheScreen();
+  });
+
+  it("deletes the new Habit when Health Connect refuses the link", async () => {
+    linkedTo({}, { status: "denied" });
+    const { writes } = fakeApi({ ...TRACKER, "POST /api/habits": reply({ id: "rest" }) });
+
+    await showHabits();
+    await press("New Sleep Habit");
+
+    expect(
+      await screen.findByText("Allow Journal to read Sleep in Health Connect, then try again."),
+    ).toBeOnTheScreen();
+    expect(writes.at(-1)?.body).toEqual({ type: "delete-habit", id: "rest" });
+  });
+
+  it("says Health Connect is missing", async () => {
+    linkedTo({}, { status: "unavailable" });
+    fakeApi({ ...TRACKER, "POST /api/habits": reply({ id: "rest" }) });
+
+    await showHabits();
+    await press("New Steps Habit");
+
+    expect(
+      await screen.findByText(
+        "Health Connect isn’t on this phone. Install or update it, then try again.",
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it("says so when the Habit can't be saved, and links nothing", async () => {
+    linkedTo({});
+    fakeApi({ ...TRACKER, "POST /api/habits": reply(new Error("offline")) });
+
+    await showHabits();
+    await press("New Steps Habit");
+
+    expect(await screen.findByText("Couldn't add the Habit. Try again.")).toBeOnTheScreen();
+    expect(autoLog.link).not.toHaveBeenCalled();
+  });
+
+  it("can't add until every Habit's history loads", async () => {
+    linkedTo({});
+    mockWriters.current = null;
+    fakeApi(TRACKER);
+
+    await showHabits();
+
+    expect(await screen.findByRole("button", { name: "New Steps Habit" })).toBeDisabled();
+  });
+
+  it("shows nothing once every rule has its Habit", async () => {
+    linkedTo({
+      steps: { habit: "walk", threshold: 8000 },
+      sleep: { habit: "walk", threshold: 7 },
+      exercise: { habit: "walk", threshold: 20 },
+    });
+    fakeApi(TRACKER);
+
+    const { client } = await showHabits();
+
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    // TanStack batches its render on a timer, which Jest fakes.
+    await act(() => jest.runOnlyPendingTimersAsync());
+    expect(screen.queryByText("Fitbit")).not.toBeOnTheScreen();
+  });
+
+  it("shows nothing off Android", async () => {
+    const stub = jest.requireActual<typeof FitbitAutoLogModule>("@/lib/health/fitbit-auto-log");
+
+    mocked.fitbitAutoLog = stub.fitbitAutoLog;
+    await showHabits();
+    mocked.fitbitAutoLog = autoLog;
+
     expect(screen.queryByRole("button")).not.toBeOnTheScreen();
   });
 });

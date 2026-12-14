@@ -26,6 +26,7 @@ import Plus from "lucide-react-native/icons/plus";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
+import { FitbitHabits } from "@/components/habits/fitbit-import";
 import { FullScreenAlarmPrompt } from "@/components/habits/full-screen-alarm-prompt";
 import { HabitDayDetail, type DayDetail } from "@/components/habits/habit-day-detail";
 import { HabitFilterBar } from "@/components/habits/habit-filter-bar";
@@ -356,6 +357,7 @@ export default function HabitsScreen() {
           )}
         </View>
       </View>
+      <FitbitHabits />
       <View className="gap-5">
         <DoubleRule />
         <RestMode />
