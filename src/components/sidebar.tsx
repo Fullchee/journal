@@ -1,49 +1,17 @@
 import { cn, Icon, Text } from "@/ui";
-import { useGlobalSearchParams, usePathname, useRouter, type Href } from "expo-router";
-import BookOpen from "lucide-react-native/icons/book-open";
-import CalendarCheck from "lucide-react-native/icons/calendar-check";
-import CalendarRange from "lucide-react-native/icons/calendar-range";
-import CircleAlert from "lucide-react-native/icons/circle-alert";
-import CloudSun from "lucide-react-native/icons/cloud-sun";
-import History from "lucide-react-native/icons/history";
-import ListTodo from "lucide-react-native/icons/list-todo";
+import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
 import Menu from "lucide-react-native/icons/menu";
-import Moon from "lucide-react-native/icons/moon";
-import Sprout from "lucide-react-native/icons/sprout";
-import Timer from "lucide-react-native/icons/timer";
-import Users from "lucide-react-native/icons/users";
-import type { LucideIcon } from "lucide-react-native";
 import { createContext, use, useState, type ReactNode } from "react";
 import { Image, Modal, Pressable, ScrollView, View } from "react-native";
 
 import appIcon from "@/assets/images/icon.png";
+import { PAGE, PAGES } from "@/components/pages";
 import { useIsWide } from "@/hooks/use-is-wide";
 import { showVersion } from "@/lib/version-info";
 
-interface Page {
-  href: Href & string;
-  label: string;
-  icon: LucideIcon;
-}
-
-// The tab bar holds the first four; every page is here, so the sidebar alone reaches all of them.
-const PAGES: Page[] = [
-  { href: "/", label: "Check-in", icon: CloudSun },
-  { href: "/today", label: "Today", icon: CalendarCheck },
-  { href: "/plan", label: "Plan the day", icon: ListTodo },
-  { href: "/evening-review", label: "Close the day", icon: Moon },
-  { href: "/habits", label: "Habits", icon: Sprout },
-  { href: "/habits?kind=bad", label: "Problems", icon: CircleAlert },
-  { href: "/check-ins", label: "Check-ins", icon: History },
-  { href: "/connections", label: "Connections", icon: Users },
-  { href: "/notes", label: "Notes", icon: BookOpen },
-  { href: "/weekly-review", label: "Weekly retro", icon: CalendarRange },
-  { href: "/focus", label: "Focus", icon: Timer },
-];
-
 // Problems is Habits filtered to bad Habits, so that filter opens Problems rather than Habits.
 const openPage = (path: string, kind: string | undefined) =>
-  path === "/habits" && kind === "bad" ? "/habits?kind=bad" : path;
+  kind === "bad" && path === PAGE.habits.href ? PAGE.problems.href : path;
 
 const isOpen = (href: string, path: string) =>
   path === href || (href !== "/" && path.startsWith(`${href}/`));

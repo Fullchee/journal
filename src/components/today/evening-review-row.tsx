@@ -1,6 +1,7 @@
 import { minuteOfDay } from "@/core";
 
 import { NavRow } from "@/components/nav-row";
+import { PAGE } from "@/components/pages";
 
 /** The Evening review opens from 5 PM, when most of the day's events have passed. */
 const EVENING_MINUTE = 17 * 60;
@@ -11,6 +12,10 @@ export function EveningReviewRow({ now = new Date() }: { now?: Date }) {
   if (minuteOfDay(now) < EVENING_MINUTE) return null;
 
   return (
-    <NavRow href="/evening-review" label="Close the day" detail="Review today's calendar events" />
+    <NavRow
+      href={PAGE.eveningReview.href}
+      label={PAGE.eveningReview.label}
+      detail="Review today's calendar events"
+    />
   );
 }

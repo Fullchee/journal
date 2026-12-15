@@ -1,13 +1,10 @@
 import { Tabs } from "expo-router/js-tabs";
-import CalendarCheck from "lucide-react-native/icons/calendar-check";
-import CloudSun from "lucide-react-native/icons/cloud-sun";
-import ListTodo from "lucide-react-native/icons/list-todo";
-import Moon from "lucide-react-native/icons/moon";
 import type { LucideIcon } from "lucide-react-native";
 import { Text, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable } from "uniwind";
 
+import { PAGE, PAGES } from "@/components/pages";
 import { SidebarButton, SidebarLayout } from "@/components/sidebar";
 import { StreakMilestones } from "@/components/streak-milestones";
 import { TAB_BAR_HEIGHT, TAB_LABEL_MAX_SCALE } from "@/components/tab-bar";
@@ -55,7 +52,7 @@ function TabLabel({ color, children }: TabLabelProps) {
 
 const IN_SIDEBAR = { tabBarItemStyle: { display: "none" } } as const;
 
-/** Four tabs, Check-in, Today, Plan the day and Close the day; the sidebar holds every page. */
+/** A tab for each tab Page; the sidebar holds every Page. */
 export default function TabsLayout() {
   const isWide = useIsWide();
   const { bottom } = useSafeAreaInsets();
@@ -81,25 +78,20 @@ export default function TabsLayout() {
               headerLeft: SidebarButton,
             }}
           >
-            <Tabs.Screen
-              name="index"
-              options={{ title: "Check-in", tabBarIcon: tabIcon(CloudSun) }}
-            />
-            <Tabs.Screen
-              name="today"
-              options={{ title: "Today", tabBarIcon: tabIcon(CalendarCheck) }}
-            />
-            <Tabs.Screen
-              name="plan"
-              options={{ title: "Plan the day", tabBarIcon: tabIcon(ListTodo) }}
-            />
-            <Tabs.Screen
-              name="evening-review"
-              options={{ title: "Close the day", tabBarIcon: tabIcon(Moon) }}
-            />
+            {PAGES.flatMap(({ tab, label, icon }) =>
+              tab === undefined
+                ? []
+                : [
+                    <Tabs.Screen
+                      key={tab}
+                      name={tab}
+                      options={{ title: label, tabBarIcon: tabIcon(icon) }}
+                    />,
+                  ],
+            )}
             {/* The sidebar reaches the rest. SDK 58's `href: null` redirects away from a tab, so only its button hides. */}
-            <Tabs.Screen name="habits" options={{ title: "Habits", ...IN_SIDEBAR }} />
-            <Tabs.Screen name="check-ins" options={{ title: "Check-ins", ...IN_SIDEBAR }} />
+            <Tabs.Screen name="habits" options={{ title: PAGE.habits.label, ...IN_SIDEBAR }} />
+            <Tabs.Screen name="check-ins" options={{ title: PAGE.checkIns.label, ...IN_SIDEBAR }} />
             <Tabs.Screen name="connections" options={{ headerShown: false, ...IN_SIDEBAR }} />
             <Tabs.Screen name="(notes)" options={{ headerShown: false, ...IN_SIDEBAR }} />
           </Tabs>

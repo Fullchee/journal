@@ -54,6 +54,8 @@ The app's vocabulary. Use these terms word for word in code, UI copy and docs.
   _Avoid_: day review, end-of-day sync
 - **Review reminder** — one 9 PM notification per evening for the largest review due that is not done: Close the year on December 31, Close the quarter on its last Sunday, the Weekly retro on Sunday, otherwise Close the day. Its text names the smaller reviews also due. Rest mode Days get none. A tap opens the review.
   _Avoid_: review notification, nudge
+- **Page** — a top-level screen the sidebar lists, such as Today, Problems or the Weekly retro. The first four, Check-in to Close the day, are also the phone's tabs.
+  _Avoid_: tab, screen, route
 - **Tiny version** — the smallest form of a good recurring Habit, written once and optional, such as "Put on running shoes" for Run 5 km. When the Day's newest Check-in is Rain or Storm, Today shows it under the Habit's row as "Tiny: …". Doing it is an ordinary Done: the same hit for the Streak, History and Strength. Bad Habits, One-offs and Reference Habits have none.
 
 - **Season** — a date range when a recurring Habit is due, such as dragon boat from about April to October. I start and end it on the day; Today asks whether it started from two weeks before last year's start. Outside a Season the Habit isn't due: its Streak neither grows nor breaks and no alarm rings. A single Season ends a Habit for good.
