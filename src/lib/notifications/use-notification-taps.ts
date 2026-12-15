@@ -3,18 +3,29 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 import notifee, { EventType, type EventDetail } from "react-native-notify-kit";
 
+/** Where a tap goes, and the key that names the tap, so it navigates once. */
+export interface NotificationTap {
+  href: Href;
+  key: string;
+}
+
+// Each tap reaches both the foreground event and `getInitialNotification`, so one tap navigates once.
+const handledTaps = new Set<string>();
+
 /**
- * Routes a tap on a notification to the screen `pressedHref` names; null leaves the tap to other handlers. Pass a
- * module-level function, so the listeners attach once.
+ * Routes a tap on a notification to the screen `pressedTap` names; null leaves the tap to other handlers. A key
+ * already handled navigates nowhere. Pass a module-level function, so the listeners attach once.
  */
-export function useNotificationTaps(pressedHref: (detail: EventDetail) => Href | null) {
+export function useNotificationTaps(pressedTap: (detail: EventDetail) => NotificationTap | null) {
   const { navigate } = useRouter();
 
   useEffect(() => {
     const open = (detail: EventDetail) => {
-      const href = pressedHref(detail);
+      const tap = pressedTap(detail);
 
-      if (href !== null) navigate(href);
+      if (tap === null || handledTaps.has(tap.key)) return;
+      handledTaps.add(tap.key);
+      navigate(tap.href);
     };
 
     // A tap with the app in the background or closed waits here until the app comes back.
@@ -38,5 +49,5 @@ export function useNotificationTaps(pressedHref: (detail: EventDetail) => Href |
       appState.remove();
       unsubscribe();
     };
-  }, [navigate, pressedHref]);
+  }, [navigate, pressedTap]);
 }

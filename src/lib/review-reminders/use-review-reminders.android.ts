@@ -1,13 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Href } from "expo-router";
 import { useEffect, useState } from "react";
-import notifee, {
-  AlarmType,
-  AndroidImportance,
-  TriggerType,
-  type EventDetail,
-  type Notification,
-} from "react-native-notify-kit";
+import { AndroidImportance, type EventDetail, type Notification } from "react-native-notify-kit";
 import * as z from "zod/mini";
 
 import {
@@ -22,18 +16,14 @@ import {
 
 import { reviewStatusQuery } from "@/lib/data/review-status";
 import { useHabitRecords } from "@/lib/data/streaks";
+import { exactAt, notificationPlanner } from "@/lib/notifications/planned-notifications.android";
 import { NOTIFICATION_SMALL_ICON } from "@/lib/notifications/small-icon";
-import { useNotificationTaps } from "@/lib/notifications/use-notification-taps";
+import {
+  useNotificationTaps,
+  type NotificationTap,
+} from "@/lib/notifications/use-notification-taps";
 
 const CHANNEL_ID = "review-reminder";
-
-// The owner turns the reminders off in Android's settings for this channel; the app has no setting of its own.
-const createChannel = () =>
-  notifee.createChannel({
-    id: CHANNEL_ID,
-    name: "Review reminders",
-    importance: AndroidImportance.DEFAULT,
-  });
 
 const toNotifyKit = ({ id, title, body, review, period }: ReviewReminder): Notification => ({
   id: String(id),
@@ -48,27 +38,14 @@ const toNotifyKit = ({ id, title, body, review, period }: ReviewReminder): Notif
   },
 });
 
-async function applyPlan(reminders: ReviewReminder[]) {
-  await createChannel();
-  await notifee.cancelTriggerNotifications(REVIEW_REMINDER_IDS.map(String));
-  await Promise.all(
-    reminders.map((reminder) =>
-      notifee.createTriggerNotification(toNotifyKit(reminder), {
-        type: TriggerType.TIMESTAMP,
-        timestamp: Date.parse(reminder.at),
-        alarmManager: { type: AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE },
-      }),
-    ),
-  );
-}
-
+// The owner turns the reminders off in Android's settings for this channel; the app has no setting of its own.
 // One re-plan at a time, so a review saved mid-way can't leave a stale reminder.
-const queue = { latest: Promise.resolve() };
-
-async function applyAfter(previous: Promise<void>, reminders: ReviewReminder[]) {
-  await Promise.allSettled([previous]);
-  await applyPlan(reminders);
-}
+const replan = notificationPlanner<ReviewReminder[]>({
+  ids: REVIEW_REMINDER_IDS,
+  channels: [{ id: CHANNEL_ID, name: "Review reminders", importance: AndroidImportance.DEFAULT }],
+  triggers: (reminders) =>
+    reminders.map((reminder) => [toNotifyKit(reminder), exactAt(reminder.at)]),
+});
 
 const HREFS: Record<ReviewKind, (period: string) => Href> = {
   year: (period) => ({ pathname: "/close-period", params: { kind: "year", period } }),
@@ -81,20 +58,13 @@ const ReminderData = z.object({ review: z.enum(REVIEW_KINDS), period: z.string()
 
 const ReminderPress = z.object({ notification: z.object({ id: z.string(), data: ReminderData }) });
 
-// Each tap reaches both the foreground event and `getInitialNotification`, so one tap navigates once.
-const handledTaps = new Set<string>();
-
-function pressedHref(detail: EventDetail): Href | null {
+function pressedTap(detail: EventDetail): NotificationTap | null {
   const press = ReminderPress.safeParse(detail).data;
 
   if (press === undefined) return null;
   const { id, data } = press.notification;
-  const key = `${id}|${data.period}`;
 
-  if (handledTaps.has(key)) return null;
-  handledTaps.add(key);
-
-  return HREFS[data.review](data.period);
+  return { href: HREFS[data.review](data.period), key: `${id}|${data.period}` };
 }
 
 /**
@@ -111,8 +81,8 @@ export function useReviewReminders() {
 
     const reminders = reviewReminderPlan({ done: data.done, restPeriods, now: new Date() });
 
-    queue.latest = applyAfter(queue.latest, reminders);
+    void replan(reminders);
   }, [data, restPeriods]);
 
-  useNotificationTaps(pressedHref);
+  useNotificationTaps(pressedTap);
 }

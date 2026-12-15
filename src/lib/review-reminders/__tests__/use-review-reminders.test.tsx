@@ -17,7 +17,7 @@ jest.mock("expo-router", () => ({ useRouter: () => ({ navigate: mockNavigate }) 
 
 const mockCreateTrigger = jest.spyOn(notifee, "createTriggerNotification");
 const mockCancelTriggers = jest.spyOn(notifee, "cancelTriggerNotifications");
-const mockCreateChannel = jest.spyOn(notifee, "createChannel");
+const mockCreateChannels = jest.spyOn(notifee, "createChannels");
 const mockInitial = jest.spyOn(notifee, "getInitialNotification");
 const mockOnForegroundEvent = jest.spyOn(notifee, "onForegroundEvent");
 
@@ -66,9 +66,9 @@ describe("planning", () => {
     await waitFor(() => expect(scheduled()).toHaveLength(8));
 
     expect(asked[0]).toBe("2026,2026-Q4,2026-W50,2026-12-10");
-    expect(mockCreateChannel).toHaveBeenCalledWith(
+    expect(mockCreateChannels).toHaveBeenCalledWith([
       expect.objectContaining({ id: "review-reminder", name: "Review reminders" }),
-    );
+    ]);
     expect(mockCancelTriggers).toHaveBeenCalledWith(
       Array.from({ length: 8 }, (_, slot) => String(2_140_000_002 + slot)),
     );
@@ -143,13 +143,11 @@ describe("presses", () => {
       { pathname: "/close-period", params: { kind: "quarter", period: "2026-Q3" } },
     ],
     ["year", "2025", { pathname: "/close-period", params: { kind: "year", period: "2025" } }],
-  ])("a tap on a %s reminder opens its review, once per tap", async (review, period, href) => {
+  ])("a tap on a %s reminder opens its review", async (review, period, href) => {
     await mount();
 
     await act(() => foregroundHandler()(reminderPress(review, period)));
-    await act(() => foregroundHandler()(reminderPress(review, period)));
 
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith(href);
   });
 

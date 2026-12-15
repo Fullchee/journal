@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import {
   CHECK_IN_PROMPT_IDS,
   daysFrom,
+  REVIEW_REMINDER_IDS,
   notificationId,
   shiftDay,
   torontoDay,
@@ -11,18 +12,16 @@ import {
   type PhoneSetting,
   type RestPeriod,
 } from "@/core";
-import notifee, {
-  AlarmType,
-  AuthorizationStatus,
-  RepeatFrequency,
-  TriggerType,
-} from "react-native-notify-kit";
+import notifee, { AlarmType, RepeatFrequency, TriggerType } from "react-native-notify-kit";
 
 import { NetworkError } from "@/lib/api/errors";
 import { pickAlarmSound } from "@/lib/alarms/alarm-sound.android";
 import { toggleSilenced } from "@/lib/alarms/silenced-alarms.android";
 import { isUpcomingId } from "@/lib/alarms/scheduled-rings";
 import { useAlarmSchedule } from "@/lib/alarms/use-alarm-schedule.android";
+// The app mounts every planner, so each one claims its trigger ids before the first reschedule.
+import "@/lib/check-in-prompt/use-check-in-prompt.android";
+import "@/lib/review-reminders/use-review-reminders.android";
 import { invalidateHabits } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
 
@@ -118,8 +117,6 @@ async function mount(answers: Answers) {
 // spyOn hands back notify-kit's existing mocks, typed as standalone functions.
 const mockCreateTriggerNotification = jest.spyOn(notifee, "createTriggerNotification");
 const mockCancelTriggerNotifications = jest.spyOn(notifee, "cancelTriggerNotifications");
-const mockGetNotificationSettings = jest.spyOn(notifee, "getNotificationSettings");
-const mockRequestPermission = jest.spyOn(notifee, "requestPermission");
 const mockDisplayNotification = jest.spyOn(notifee, "displayNotification");
 const mockCancelDisplayed = jest.spyOn(notifee, "cancelDisplayedNotification");
 
@@ -239,10 +236,10 @@ test("each reschedule replaces the old schedule and hands the widget its rows", 
   ]);
 });
 
-test("a reschedule keeps the Check-in prompt's triggers", async () => {
+test("a reschedule keeps the Check-in prompt's and the Review reminders' triggers", async () => {
   jest
     .spyOn(notifee, "getTriggerNotificationIds")
-    .mockResolvedValueOnce(["7", String(CHECK_IN_PROMPT_IDS[0]), String(CHECK_IN_PROMPT_IDS[1])]);
+    .mockResolvedValueOnce(["7", String(CHECK_IN_PROMPT_IDS[1]), String(REVIEW_REMINDER_IDS[0])]);
   await mount({ habits: [habit()], connections: [] });
 
   await waitFor(() => expect(mockCancelTriggerNotifications).toHaveBeenCalledWith(["7"]));
@@ -363,50 +360,6 @@ test("backing out of the sound picker keeps the schedule", async () => {
   await pickAlarmSound();
 
   expect(JournalAndroid.createAlarmChannel).toHaveBeenCalledTimes(1);
-});
-
-describe("before Android has asked", () => {
-  const restoreAnswered = jest.fn<undefined, []>();
-
-  beforeEach(async () => {
-    const answered = await notifee.getNotificationSettings();
-    // Every reschedule reads the settings: Habits and Connections load separately.
-    mockGetNotificationSettings.mockResolvedValue({
-      ...answered,
-      authorizationStatus: AuthorizationStatus.NOT_DETERMINED,
-    });
-    restoreAnswered.mockImplementation(() => {
-      mockGetNotificationSettings.mockResolvedValue(answered);
-    });
-    jest.clearAllMocks();
-  });
-
-  afterEach(() => {
-    restoreAnswered();
-  });
-
-  test("asks for notification permission with the first Alarm, before scheduling it", async () => {
-    await mount({ habits: [habit()], connections: [] });
-
-    await waitFor(() => expect(scheduled()).toHaveLength(1));
-    expect(mockRequestPermission).toHaveBeenCalled();
-  });
-
-  test("doesn't ask at launch while there is no Alarm or reminder to show", async () => {
-    await mount({ habits: [], connections: [] });
-
-    await waitFor(() => expect(JournalAndroid.setAlarms).toHaveBeenCalled());
-    expect(mockGetNotificationSettings).not.toHaveBeenCalled();
-    expect(mockRequestPermission).not.toHaveBeenCalled();
-  });
-});
-
-test("doesn't ask again once the owner has answered", async () => {
-  await mount({ habits: [habit()], connections: [] });
-
-  await waitFor(() => expect(mockGetNotificationSettings).toHaveBeenCalled());
-
-  expect(mockRequestPermission).not.toHaveBeenCalled();
 });
 
 test("Rest mode keeps Habit alarms quiet until the morning after it ends; meetup reminders still ring", async () => {

@@ -94,6 +94,8 @@ The app's vocabulary. Use these terms word for word in code, UI copy and docs.
   _Avoid_: snooze, mute
 - **Scheduled ring** — one notification Android holds for a Habit's **Alarm**: the ring itself, its upcoming-alarm notice or its Postpone. A **Phone** keeps them with the app closed, so a button or a Phone sync rewrites them in place until the app reschedules.
   _Avoid_: trigger notification, pending alarm
+- **Notification planner** — one kind of notification the Android app schedules ahead from the journal's data: the Alarm schedule (Scheduled rings and meetup reminders), the Check-in prompt or the Review reminders. When its data changes, a planner replaces only its own notifications; the Alarm schedule owns every one no other planner claims.
+  _Avoid_: scheduler, notification manager
 - **Phone** — an Android phone that has opened the app, known by its Android device name. A new Phone rings every Alarm. A Phone unseen for 30 days drops off the list, and comes back as it was if it opens the app again.
   _Avoid_: device (it also covers the Macs), handset
 - **Phone setting** — one Phone's change to one Habit's **Alarm**: off on that Phone, or a different time there. The kind stays the Habit's. A Habit with no Alarm has no Phone settings. Either Phone can edit any Phone's settings. The UI names each Phone by its device name, with "This phone" on the current one.
