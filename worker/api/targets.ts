@@ -7,7 +7,7 @@ import {
   type TargetsBody,
 } from "@/core";
 import { authorizedDay } from "@worker/lib/day";
-import { readFocusSections } from "@worker/lib/focus-sections";
+import { readPomodoro } from "@worker/lib/focus-sections";
 import type { Env, PagesContext } from "@worker/lib/env";
 import { readHabits, readRecords } from "@worker/lib/habit-records";
 import { json } from "@worker/lib/json";
@@ -64,11 +64,11 @@ export async function onRequestGet({ request, env }: PagesContext) {
     day,
   );
 
-  const [habits, records, signals, sections] = await Promise.all([
+  const [habits, records, signals, pomodoro] = await Promise.all([
     readHabits(env),
     readRecords(env, from, new Date()),
     readSignalDays(env, { from, to: EVERY_DAY.to }, ["activity", "sleep", "screenTime"]),
-    readFocusSections(env, from),
+    readPomodoro(env, { from }),
   ]);
 
   const views = targetViews(
@@ -79,7 +79,7 @@ export async function onRequestGet({ request, env }: PagesContext) {
       sources: {
         ...records,
         ...signals,
-        focusTime: focusMinutesByDay(sections),
+        focusTime: focusMinutesByDay(pomodoro.sections),
       },
     },
     day,

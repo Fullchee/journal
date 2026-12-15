@@ -3,32 +3,13 @@
 import * as z from "zod/mini";
 
 import { clockLabel, formatMinutes, minuteOfDay, torontoDay, torontoTime } from "./calendar";
-
-/** A finished Section as `/api/pomodoro/day` serves it; instants are UTC ISO strings. */
-const DaySection = z.object({
-  clientId: z.string(),
-  device: z.string(),
-  task: z.string(),
-  label: z.string(),
-  plannedMinutes: z.number(),
-  startedAt: z.string(),
-  endedAt: z.string(),
-  outcome: z.enum(["done", "missed"]),
-});
-
-const DayEvent = z.object({
-  clientId: z.string(),
-  device: z.string(),
-  at: z.string(),
-  type: z.string(),
-  detail: z.string(),
-});
+import { elapsedMinutes, eventName, PomodoroEvent, PomodoroSection } from "./pomodoro";
 
 /** `/api/pomodoro/day`: the Sections that started on the Day and the events logged on it, oldest first. */
 export const PomodoroDayBody = z.object({
   day: z.string(),
-  sections: z.array(DaySection),
-  events: z.array(DayEvent),
+  sections: z.array(PomodoroSection),
+  events: z.array(PomodoroEvent),
 });
 
 export type PomodoroDayBody = z.infer<typeof PomodoroDayBody>;
@@ -47,7 +28,6 @@ export const PomodoroNowBody = z.object({ now: z.union([Idle, Running]) });
 
 export type PomodoroNow = z.infer<typeof PomodoroNowBody>["now"];
 
-const MINUTE_MS = 60_000;
 const HOUR = 60;
 const DAY_MINUTES = 24 * HOUR;
 
@@ -61,9 +41,6 @@ const DEFAULT_BREAK_MINUTES = 5;
 // A Break's own events: the Break and its extensions draw one block; the Stand-up note shows beside the grid.
 const BLOCK_EVENTS = new Set(["break", "break-extended", "standup-note"]);
 
-const elapsedMinutes = (from: string, to: string) =>
-  Math.round((Date.parse(to) - Date.parse(from)) / MINUTE_MS);
-
 const atLabel = (at: string | Date) => clockLabel(torontoTime(at));
 
 /** A span of the Day in minutes after midnight on Toronto's clock; one that runs past midnight stops there. */
@@ -73,23 +50,14 @@ function spanOf(startedAt: string, minutes: number) {
   return { start, end: Math.min(start + minutes, DAY_MINUTES) };
 }
 
-/** "Call hold" from `call-hold`, "Tamper app killed" from `tamper-app-killed`. */
-export function eventName(type: string) {
-  const words = type.replaceAll("-", " ");
-
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
 /** "01:00 PM": the grid's hour labels keep two digits so they line up. */
 export const hourLabel = (minutes: number) => clockLabel(formatMinutes(minutes)).padStart(8, "0");
 
 const breakMinutes = (detail: string) =>
   Number(/^(\d+) min/u.exec(detail)?.[1] ?? DEFAULT_BREAK_MINUTES);
 
-type DayEvent = z.infer<typeof DayEvent>;
-
 /** Each Break with its extensions added; the next Section's start ends it early. */
-function breaksOf(events: DayEvent[], sectionStarts: number[]) {
+function breaksOf(events: PomodoroEvent[], sectionStarts: number[]) {
   const breaks = events.filter(({ type }) => type === "break");
 
   return breaks.map((event, index) => {

@@ -9,15 +9,21 @@ import {
   plannedLabel,
   tamperLabel,
   tamperName,
-  type FocusEvent,
-  type FocusSection,
   type FocusTally,
 } from "@/core/focus-stats";
+import type { PomodoroEvent, PomodoroSection } from "@/core/pomodoro";
 
 // Thursday 12 Nov 2026; its week runs Monday 9 to Sunday 15 Nov.
 const TODAY = "2026-11-12";
 
-const section = (startedAt: string, minutes: number, over: Partial<FocusSection> = {}) => ({
+const section = (
+  startedAt: string,
+  minutes: number,
+  over: Partial<PomodoroSection> = {},
+): PomodoroSection => ({
+  clientId: startedAt,
+  device: "mac",
+  task: "Ship the Focus page",
   label: "Write the rules table",
   plannedMinutes: 25,
   startedAt: new Date(startedAt).toISOString(),
@@ -26,13 +32,15 @@ const section = (startedAt: string, minutes: number, over: Partial<FocusSection>
   ...over,
 });
 
-const event = (at: string, type: string, detail = ""): FocusEvent => ({
+const event = (at: string, type: string, detail = ""): PomodoroEvent => ({
+  clientId: at,
+  device: "mac",
   at: new Date(at).toISOString(),
   type,
   detail,
 });
 
-const SECTIONS: FocusSection[] = [
+const SECTIONS: PomodoroSection[] = [
   section("2026-11-12T09:00:00-05:00", 20),
   section("2026-11-12T10:00:00-05:00", 25, { outcome: "missed", label: "Ship the spec" }),
   // 23:30 Toronto on the 11th is the 12th in UTC; it counts on the Day it started.
@@ -42,7 +50,7 @@ const SECTIONS: FocusSection[] = [
   section("2026-11-13T09:00:00-05:00", 25),
 ];
 
-const EVENTS: FocusEvent[] = [
+const EVENTS: PomodoroEvent[] = [
   event("2026-11-12T09:20:00-05:00", "break"),
   event("2026-11-12T10:25:00-05:00", "call-hold", "Zoom"),
   event("2026-11-12T11:00:00-05:00", "rested", "Ship the spec"),

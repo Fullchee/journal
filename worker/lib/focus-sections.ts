@@ -1,29 +1,34 @@
-import { FocusEvent, FocusSection } from "@/core";
+import { isoAt, PomodoroEvent, PomodoroSection, shiftDay } from "@/core";
 import type { Env } from "@worker/lib/env";
+import { EVERY_DAY } from "@worker/lib/period-reads";
 import * as z from "zod/mini";
 
-// Instants are stored in UTC and a Toronto Day starts at 04:00 or 05:00 UTC, so comparing with the bare Day keeps
-// every row of `from`.
+// Instants are stored as UTC ISO strings, so a Toronto Day's bounds compare as text.
+const SECTIONS = `SELECT client_id AS clientId, device, task, label, planned_minutes AS plannedMinutes,
+  started_at AS startedAt, ended_at AS endedAt, outcome
+  FROM pomodoro_sections WHERE started_at >= ? AND started_at < ? ORDER BY started_at, id`;
 
-/** The Sections that started on `from` or later. */
-export async function readFocusSections(env: Env, from: string) {
-  const { results } = await env.DB.prepare(
-    `SELECT label, planned_minutes AS plannedMinutes, started_at AS startedAt, ended_at AS endedAt, outcome
-     FROM pomodoro_sections WHERE started_at >= ?`,
-  )
-    .bind(from)
-    .all();
+const EVENTS = `SELECT client_id AS clientId, device, at, type, detail
+  FROM pomodoro_events WHERE at >= ? AND at < ? ORDER BY at, id`;
 
-  return z.array(FocusSection).parse(results);
-}
+/** The Sections that started and the events logged from Day `from` to Day `to` inclusive, oldest first. */
+export async function readPomodoro(
+  env: Env,
+  { from, to = EVERY_DAY.to }: { from: string; to?: string },
+) {
+  const bounds = [isoAt(from), isoAt(shiftDay(to, 1))];
 
-/** The timeline events logged on `from` or later. */
-export async function readFocusEvents(env: Env, from: string) {
-  const { results } = await env.DB.prepare(
-    "SELECT at, type, detail FROM pomodoro_events WHERE at >= ?",
-  )
-    .bind(from)
-    .all();
+  const [sections, events] = await Promise.all([
+    env.DB.prepare(SECTIONS)
+      .bind(...bounds)
+      .all(),
+    env.DB.prepare(EVENTS)
+      .bind(...bounds)
+      .all(),
+  ]);
 
-  return z.array(FocusEvent).parse(results);
+  return {
+    sections: z.array(PomodoroSection).parse(sections.results),
+    events: z.array(PomodoroEvent).parse(events.results),
+  };
 }

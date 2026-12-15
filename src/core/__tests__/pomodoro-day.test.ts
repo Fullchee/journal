@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { isoAt } from "@/core/calendar";
 import {
   dayTimeline,
-  eventName,
   hourLabel,
   type PomodoroDayBody,
   type PomodoroNow,
@@ -185,8 +184,7 @@ test("the running Section draws from its start to its end, only on its own Day",
   assert.equal(timeline(day(), undefined).running, null);
 });
 
-test("eventName and hourLabel", () => {
-  assert.equal(eventName("call-hold-ended"), "Call hold ended");
+test("hourLabel keeps two digits", () => {
   assert.equal(hourLabel(780), "01:00 PM");
   assert.equal(hourLabel(660), "11:00 AM");
 });
