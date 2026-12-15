@@ -65,8 +65,8 @@ export default function TabsLayout() {
 
   return (
     // Past 1024px the app keeps a page width, so the sidebar, headers and panes share one set of edges.
-    <View className="bg-muted flex-1 lg:items-center">
-      <View className="lg:border-border w-full max-w-5xl flex-1 lg:border-x">
+    <View className="flex-1 bg-muted lg:items-center">
+      <View className="w-full max-w-5xl flex-1 lg:border-x lg:border-border">
         <SidebarLayout>
           <Tabs
             // Back returns to the tab you came from, such as Today after its Plan the day button.

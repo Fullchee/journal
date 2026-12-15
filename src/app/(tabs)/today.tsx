@@ -40,7 +40,7 @@ export default function TodayScreen() {
   const right = [<ConnectionsTodaySection key="connections" />];
 
   return (
-    <View className="bg-background flex-1">
+    <View className="flex-1 bg-background">
       <ScrollView
         testID="today-scroll"
         className="flex-1"

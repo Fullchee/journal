@@ -100,7 +100,7 @@ function Entry({ node }: { node: EntryNode }) {
   const status = <StatusLabel status={statusOf(node.entry)} />;
 
   return (
-    <View className="border-border border-b">
+    <View className="border-b border-border">
       {node.name === null ? (
         <View className="gap-1 py-3">
           {status}
@@ -156,7 +156,7 @@ export function WorkDaySection({ day }: { day: WorkWeekDay }) {
             Code reviews
           </Text>
           {day.reviews.map((review) => (
-            <View key={review.pr} className="border-border border-b">
+            <View key={review.pr} className="border-b border-border">
               <WorkRow
                 name={`${review.pr} · ${review.author}`}
                 detail={review.title}
@@ -181,7 +181,7 @@ const BAND = { low: 0.7, high: 0.85 };
 function Band({ at }: { at: number }) {
   return (
     <View
-      className="border-input absolute inset-x-0 border-t border-dashed"
+      className="absolute inset-x-0 border-t border-dashed border-input"
       // oxlint-disable-next-line shadcn/no-inline-styles -- the band sits at its hit-rate threshold
       style={{ bottom: `${at * 100}%` }}
     />
@@ -197,13 +197,13 @@ function HitRateColumn({ plan }: { plan: ScoredPlan }) {
       className="flex-1 items-center gap-1"
     >
       <Text className="text-sm">{percent(plan.hitRate)}</Text>
-      <View className="border-input h-16 w-full justify-end rounded-sm border">
+      <View className="h-16 w-full justify-end rounded-sm border border-input">
         {/* oxlint-disable-next-line shadcn/no-inline-styles -- the bar's height is the hit rate */}
-        <View className="bg-primary w-full" style={{ height: `${plan.hitRate * 100}%` }} />
+        <View className="w-full bg-primary" style={{ height: `${plan.hitRate * 100}%` }} />
         <Band at={BAND.low} />
         <Band at={BAND.high} />
       </View>
-      <Text variant="label" className="text-muted-foreground text-day-header">
+      <Text variant="label" className="text-day-header text-muted-foreground">
         {weekday(plan.day)}
       </Text>
       <Text variant="muted">{dayOfMonth(plan.day)}</Text>

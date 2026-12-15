@@ -64,7 +64,7 @@ function InsightTimerImport({ habit }: { habit: string }) {
 /** A Duration Habit's imports: Insight Timer's CSV log, plus Calm's Health Connect link. Hevy logs on `HEVY_HABIT` unasked. */
 export function DurationImports({ habit }: { habit: string }) {
   return (
-    <View className="border-border gap-2 border-t pt-4">
+    <View className="gap-2 border-t border-border pt-4">
       <InsightTimerImport habit={habit} />
       <CalmImport habit={habit} />
     </View>
