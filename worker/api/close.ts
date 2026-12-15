@@ -12,7 +12,8 @@ import {
 import type * as z from "zod/mini";
 import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
 import { closePeriodOf, readCloseSources } from "@worker/lib/close-sources";
-import type { D1Statement, Env, PagesContext } from "@worker/lib/env";
+import type { PagesContext } from "@worker/lib/env";
+import { moveGoal, pickGoal } from "@worker/lib/goal-records";
 import { json } from "@worker/lib/json";
 import { readActiveGoals } from "@worker/lib/period-reads";
 import { unlessDuplicate } from "@worker/lib/unique";
@@ -32,31 +33,6 @@ export async function onRequestGet({ request, env, params }: CloseContext) {
 }
 
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
-
-const STATE: Record<"retire" | "achieve", string> = { retire: "retired", achieve: "achieved" };
-
-function moveWrite(env: Env, move: SavedMove): D1Statement | null {
-  switch (move.move) {
-    case "carry": {
-      return null;
-    }
-
-    case "revise": {
-      return env.DB.prepare(`UPDATE goals SET title = ?, updated_at = ${NOW} WHERE id = ?`).bind(
-        move.revision,
-        move.goalId,
-      );
-    }
-
-    case "retire":
-    case "achieve": {
-      return env.DB.prepare(`UPDATE goals SET state = ?, updated_at = ${NOW} WHERE id = ?`).bind(
-        STATE[move.move],
-        move.goalId,
-      );
-    }
-  }
-}
 
 interface GoalMoved {
   goal: CloseGoal;
@@ -148,17 +124,10 @@ export async function onRequestPut(context: CloseContext) {
 
   const since = nextYearStart(period);
 
-  const created = save.newGoals.map(({ title }) =>
-    env.DB.prepare("INSERT INTO goals (title, state, since) VALUES (?, 'active', ?)").bind(
-      title,
-      since,
-    ),
-  );
-
   const writes = [
     reflection,
-    ...save.moves.flatMap((move) => moveWrite(env, move) ?? []),
-    ...created,
+    ...save.moves.flatMap((move) => moveGoal(env.DB, move)),
+    ...save.newGoals.map(({ title }) => pickGoal(env.DB, title, since)),
   ];
 
   // A revised or picked title can clash with a Goal's, and a parallel save can create the row first.

@@ -1,6 +1,13 @@
 import { MAX_BODY_BYTES, NoteTitle } from "@/core";
 import { authorize } from "@worker/lib/auth";
-import type { D1, PagesContext, SqlValue } from "@worker/lib/env";
+import type { D1, D1Statement, PagesContext } from "@worker/lib/env";
+import {
+  createGoal,
+  deleteGoal,
+  GoalFields,
+  GoalPatch,
+  updateGoal,
+} from "@worker/lib/goal-records";
 import { json, readJson } from "@worker/lib/json";
 import { replaceNoteBody } from "@worker/lib/note-body";
 import { unlessDuplicate } from "@worker/lib/unique";
@@ -119,54 +126,10 @@ export async function onRequestGet(context: NoteContext) {
   return item ? json({ item }) : json({ error: "not found" }, 404);
 }
 
-const MAX_WHY = 5000;
-
 const Body = z._default(
   z.string().check(z.refine((body) => new TextEncoder().encode(body).length <= MAX_BODY_BYTES)),
   "",
 );
-
-const Why = z.string().check(z.maxLength(MAX_WHY));
-
-const ParentId = z.nullable(z.int());
-
-// A Goal is only ever title, felt why, state and the Goal it serves; the body has its own PUT.
-const GoalFields = z.object({
-  title: NoteTitle,
-  why: z._default(Why, ""),
-  state: z._default(z.enum(["active", "achieved", "retired"]), "active"),
-  parentId: z._default(ParentId, null),
-});
-
-type Goal = z.infer<typeof GoalFields>;
-
-// Clients built before Goal parents send no parentId on PATCH; leaving it out keeps the stored parent.
-const GoalPatch = z.extend(GoalFields, { parentId: z.optional(ParentId) });
-
-/**
- * A parent must exist and must not be the Goal or one of its descendants, which would make a cycle.
- * Walks up from the parent; UNION stops at a cycle already in the table. A new Goal has no id.
- */
-async function parentFits(db: D1, goalId: number | null, parentId: number | null) {
-  if (parentId === null) return true;
-
-  const { results } = await db
-    .prepare(
-      `WITH RECURSIVE ancestors (id) AS (
-        SELECT id FROM goals WHERE id = ?
-        UNION
-        SELECT goals.parent_id FROM goals JOIN ancestors ON goals.id = ancestors.id
-        WHERE goals.parent_id IS NOT NULL
-      )
-      SELECT COUNT(*) AS found, COALESCE(SUM(id = ?), 0) AS loops FROM ancestors`,
-    )
-    .bind(parentId, goalId)
-    .all<{ found: number; loops: number }>();
-
-  const [walk] = results;
-
-  return walk !== undefined && walk.found > 0 && walk.loops === 0;
-}
 
 const ReflectionFields = z.object({
   track: Track,
@@ -178,34 +141,24 @@ const ReflectionFields = z.object({
 // Health records and Career notes are only a unique title and a body.
 const TitledFields = z.object({ title: NoteTitle, body: Body });
 
-interface Insert {
-  sql: string;
-  args: SqlValue[];
-}
+const insertReflection = (
+  db: D1,
+  { track, periodKind, period, body }: z.infer<typeof ReflectionFields>,
+) =>
+  db
+    .prepare(
+      "INSERT INTO reflections (track, period_kind, period, body) VALUES (?, ?, ?, ?) RETURNING id",
+    )
+    .bind(track, periodKind, period, body);
 
-const insertGoal = ({ title, why, state, parentId }: Goal): Insert => ({
-  sql: "INSERT INTO goals (title, why, state, parent_id) VALUES (?, ?, ?, ?) RETURNING id",
-  args: [title, why, state, parentId],
-});
-
-const insertReflection = ({
-  track,
-  periodKind,
-  period,
-  body,
-}: z.infer<typeof ReflectionFields>) => ({
-  sql: "INSERT INTO reflections (track, period_kind, period, body) VALUES (?, ?, ?, ?) RETURNING id",
-  args: [track, periodKind, period, body],
-});
-
-async function readTitledInsert(request: Request, table: string): Promise<Insert | null> {
+async function readTitledInsert(request: Request, db: D1, table: string) {
   const note = await readJson(request, TitledFields);
 
   return (
-    note && {
-      sql: `INSERT INTO ${table} (title, body) VALUES (?, ?) RETURNING id`,
-      args: [note.title, note.body],
-    }
+    note &&
+    db
+      .prepare(`INSERT INTO ${table} (title, body) VALUES (?, ?) RETURNING id`)
+      .bind(note.title, note.body)
   );
 }
 
@@ -214,23 +167,23 @@ async function readInsert(
   request: Request,
   name: keyof typeof TYPES,
   db: D1,
-): Promise<Insert | null> {
+): Promise<D1Statement | null> {
   switch (name) {
     case "goals": {
       const goal = await readJson(request, GoalFields);
 
-      return goal && (await parentFits(db, null, goal.parentId)) ? insertGoal(goal) : null;
+      return goal && createGoal(db, goal);
     }
 
     case "reflections": {
       const reflection = await readJson(request, ReflectionFields);
 
-      return reflection && insertReflection(reflection);
+      return reflection && insertReflection(db, reflection);
     }
 
     case "health-records":
     case "career": {
-      return readTitledInsert(request, TYPES[name].table);
+      return readTitledInsert(request, db, TYPES[name].table);
     }
   }
 }
@@ -250,11 +203,7 @@ export async function onRequestPost(context: NoteContext) {
 
   if (insert === null) return json({ error: "invalid note" }, 400);
 
-  const created = await unlessDuplicate(
-    context.env.DB.prepare(insert.sql)
-      .bind(...insert.args)
-      .all<{ id: number }>(),
-  );
+  const created = await unlessDuplicate(insert.all<{ id: number }>());
 
   return created ? json({ id: created.results[0]?.id }, 201) : DUPLICATE();
 }
@@ -271,19 +220,11 @@ export async function onRequestPatch(context: NoteContext) {
 
   if (goal === null) return json({ error: "invalid goal" }, 400);
 
-  const { parentId } = goal;
-  const keepsParent = parentId === undefined;
+  const update = await updateGoal(context.env.DB, found.id, goal);
 
-  if (parentId !== undefined && !(await parentFits(context.env.DB, found.id, parentId)))
-    return json({ error: "invalid parent" }, 400);
+  if (update === null) return json({ error: "invalid parent" }, 400);
 
-  const updated = await unlessDuplicate(
-    context.env.DB.prepare(
-      "UPDATE goals SET title = ?, why = ?, state = ?, parent_id = CASE WHEN ? THEN parent_id ELSE ? END, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
-    )
-      .bind(goal.title, goal.why, goal.state, keepsParent ? 1 : 0, parentId ?? null, found.id)
-      .run(),
-  );
+  const updated = await unlessDuplicate(update.run());
 
   if (updated === null) return DUPLICATE();
 
@@ -312,30 +253,19 @@ export async function onRequestPut(context: NoteContext) {
         onRequestGet(context));
 }
 
-// Statements that remove a note and the rows that point at it; D1 may not enforce ON DELETE CASCADE or SET NULL.
-const DELETES: Record<keyof typeof TYPES, string[]> = {
-  goals: [
-    "DELETE FROM goal_habits WHERE goal_id = ?",
-    "DELETE FROM goal_targets WHERE goal_id = ?",
-    "UPDATE goals SET parent_id = NULL WHERE parent_id = ?",
-    "DELETE FROM goals WHERE id = ?",
-  ],
-  reflections: ["DELETE FROM reflections WHERE id = ?"],
-  "health-records": ["DELETE FROM health_records WHERE id = ?"],
-  career: ["DELETE FROM career_notes WHERE id = ?"],
-};
+// The last statement removes the note itself, so its changes say whether it existed.
+const deletes = (db: D1, name: keyof typeof TYPES, id: number) =>
+  name === "goals"
+    ? deleteGoal(db, id)
+    : [db.prepare(`DELETE FROM ${TYPES[name].table} WHERE id = ?`).bind(id)];
 
 export async function onRequestDelete(context: NoteContext) {
   const found = await oneNote(context);
 
   if (found instanceof Response) return found;
 
-  const runs = await Promise.all(
-    DELETES[found.name].map((sql) => context.env.DB.prepare(sql).bind(found.id).run()),
-  );
-
-  // The last statement deletes the note itself, so its changes say whether it existed.
-  const removed = runs.reduce((_, run) => run.meta.changes, 0) > 0;
+  const runs = await context.env.DB.batch(deletes(context.env.DB, found.name, found.id));
+  const removed = runs.slice(-1).some(({ meta }) => meta.changes > 0);
 
   return removed ? new Response(null, { status: 204 }) : json({ error: "not found" }, 404);
 }
