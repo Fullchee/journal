@@ -6,7 +6,9 @@ import {
   addDurations,
   applyWrite,
   clearCheck,
-  deleteHabitRecords,
+  deleteHabit,
+  deleteUnusedHabit,
+  HABIT_REFERENCES,
   insertHabit,
   MAX_COUNT,
   readDayStates,
@@ -20,7 +22,7 @@ import {
   type RecordWrite,
 } from "@worker/lib/habit-records";
 import { freezeEachTestAt } from "@worker/test/helpers/clock";
-import { sql } from "@worker/test/helpers/d1";
+import { rows, sql } from "@worker/test/helpers/d1";
 import { makeEnv } from "@worker/test/helpers/env";
 
 // A Saturday; 15:00 UTC is 10:00 in Toronto, an hour after the Opt-out practice starts.
@@ -458,22 +460,112 @@ describe("restoreDayStates", () => {
   });
 });
 
-test("deleteHabitRecords deletes only that Habit's checks, entries and Skips", async () => {
-  const env = await envWith(floss, boat);
-  await skip("floss", "set", "outside")(env);
-  await write(env, addDurations(env.DB, "boat", [entry], "owner"));
-  await skip("boat", "set", "outside")(env);
-  await write(env, addDurations(env.DB, "boat", [{ ...entry, date: SATURDAY }], "owner"));
-  await env.DB.batch(deleteHabitRecords(env.DB, "boat"));
-  const { counts, durations, skips } = await readRecords(env, DAY, new Date());
-
-  // The read stores today's Opt-out practice again, as for any Habit with no answer.
-  assert.deepEqual(
-    [counts, Object.keys(durations[SATURDAY] ?? {}), skips],
-    [
-      { [DAY]: { floss: MISSED } },
-      ["boat"],
-      { [DAY]: { floss: { cause: "outside", note: "tired" } } },
-    ],
+// One row in every table that names a Habit, for `habit`.
+async function referenceAll(env: Env, habit: string) {
+  await write(env, writeCheck(env.DB, { habit, date: DAY, count: 1, mode: "set" }));
+  await write(env, addDurations(env.DB, habit, [{ ...entry, date: SATURDAY }], "owner"));
+  await write(env, writeSkip(env.DB, { habit, date: LAST_SATURDAY, mode: "set", note: "" }));
+  await sql(
+    env,
+    "INSERT INTO goal_habits (goal_id, habit_id) SELECT id, ? FROM goals LIMIT 1",
+    habit,
   );
+  await sql(
+    env,
+    "INSERT INTO habit_reschedules (habit, from_date, to_date, cause) VALUES (?, ?, ?, 'outside')",
+    habit,
+    DAY,
+    SATURDAY,
+  );
+  await sql(
+    env,
+    "INSERT INTO habit_calendar_links (calendar_id, series_id, habit, summary, assume_done, own_calendar) VALUES ('cal', ?, ?, 'Gym', 0, 1)",
+    habit,
+    habit,
+  );
+  await sql(
+    env,
+    "INSERT INTO circles (name, habit_id, follows_from) VALUES (?, ?, 'x')",
+    habit,
+    habit,
+  );
+}
+
+// How many rows of each referencing table name `habit`.
+const references = async (env: Env, habit: string) =>
+  rows(
+    env,
+    `SELECT ${HABIT_REFERENCES.map(
+      ({ table, column }) =>
+        `(SELECT COUNT(*) FROM ${table} WHERE ${column} = ?1) AS "${table}.${column}"`,
+    ).join(", ")}`,
+    habit,
+  );
+
+describe("deleteHabit", () => {
+  test("deletes the Habit and every row that names it, and unstacks the Habits after it", async () => {
+    const env = await envWith(
+      boat,
+      makeHabit({ id: "after", stackedAfter: "boat", cueType: "stacked" }),
+      floss,
+    );
+
+    await referenceAll(env, "boat");
+    await referenceAll(env, "floss");
+
+    assert.equal((await env.DB.batch(deleteHabit(env.DB, "boat"))).at(-1)?.meta.changes, 1);
+
+    const [boatLeft] = await references(env, "boat");
+    const [flossLeft] = await references(env, "floss");
+
+    assert.ok(Object.values(boatLeft ?? {}).every((count) => count === 0));
+    assert.ok(Object.values(flossLeft ?? {}).some((count) => count !== 0));
+    assert.deepEqual(
+      await rows(
+        env,
+        "SELECT id, stacked_after, cue_type FROM habits WHERE id IN ('boat', 'after', 'floss') ORDER BY id",
+      ),
+      [
+        { id: "after", stacked_after: null, cue_type: "" },
+        { id: "floss", stacked_after: null, cue_type: "" },
+      ],
+    );
+  });
+
+  test("reports 0 for a Habit that does not exist", async () => {
+    const env = await envWith(floss);
+
+    assert.equal((await env.DB.batch(deleteHabit(env.DB, "nope"))).at(-1)?.meta.changes, 0);
+  });
+
+  test("leaves everything in place when any statement fails", async () => {
+    const env = await envWith(boat);
+    await referenceAll(env, "boat");
+    const before = await references(env, "boat");
+    await env.DB.exec(
+      "CREATE TRIGGER keep_habits BEFORE DELETE ON habits BEGIN SELECT RAISE(ABORT, 'kept'); END",
+    );
+
+    await assert.rejects(env.DB.batch(deleteHabit(env.DB, "boat")));
+    assert.deepEqual(await references(env, "boat"), before);
+  });
+});
+
+describe("deleteUnusedHabit", () => {
+  test("deletes a Habit nothing names", async () => {
+    const env = await envWith(floss);
+    await env.DB.batch([deleteUnusedHabit(env.DB, "floss")]);
+
+    assert.deepEqual(await rows(env, "SELECT id FROM habits WHERE id = 'floss'"), []);
+  });
+
+  test("keeps a Habit a Circle follows", async () => {
+    const env = await envWith(floss);
+    await sql(env, "INSERT INTO circles (name, habit_id) VALUES ('Paddlers', 'floss')");
+    await env.DB.batch([deleteUnusedHabit(env.DB, "floss")]);
+
+    assert.deepEqual(await rows(env, "SELECT id FROM habits WHERE id = 'floss'"), [
+      { id: "floss" },
+    ]);
+  });
 });

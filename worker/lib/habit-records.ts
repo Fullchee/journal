@@ -631,27 +631,48 @@ export const restoreDayStates = (db: D1, before: DayState[]): RecordWrite =>
     ];
   });
 
-/** Every check, Duration entry and Skip of a Habit, before the Habit itself goes. */
-export const deleteHabitRecords = (db: D1, habit: string): RecordWrite =>
-  ["habit_checks", "habit_durations", "habit_skips"].map((table) =>
-    db.prepare(`DELETE FROM ${table} WHERE habit = ?`).bind(habit),
-  );
+/**
+ * Every column that names a Habit, and what deleting that Habit does to its rows: `null` deletes them, otherwise the
+ * SET clause unlinks them. A Circle that followed it keeps its members and Interactions as history.
+ */
+export const HABIT_REFERENCES = [
+  { table: "habits", column: "stacked_after", unlink: "stacked_after = NULL, cue_type = ''" },
+  { table: "goal_habits", column: "habit_id", unlink: null },
+  { table: "circles", column: "habit_id", unlink: "habit_id = NULL, follows_from = NULL" },
+  { table: "habit_checks", column: "habit", unlink: null },
+  { table: "habit_durations", column: "habit", unlink: null },
+  { table: "habit_skips", column: "habit", unlink: null },
+  { table: "habit_reschedules", column: "habit", unlink: null },
+  { table: "habit_calendar_links", column: "habit", unlink: null },
+  { table: "phone_settings", column: "habit_id", unlink: null },
+] as const;
 
 /**
- * Deletes a Habit unless anything uses it by now: a record, Goal, Reschedule, Calendar link, Phone setting or another
- * Habit's link.
+ * Unlinks or deletes every row that names a Habit, then the Habit; the foreign keys need that order, so the last
+ * statement is the one that deletes the Habit.
  */
+export const deleteHabit = (db: D1, habit: string): RecordWrite => [
+  ...HABIT_REFERENCES.map(({ table, column, unlink }) =>
+    db
+      .prepare(
+        unlink === null
+          ? `DELETE FROM ${table} WHERE ${column} = ?`
+          : `UPDATE ${table} SET ${unlink} WHERE ${column} = ?`,
+      )
+      .bind(habit),
+  ),
+  db.prepare("DELETE FROM habits WHERE id = ?").bind(habit),
+];
+
+/** Deletes a Habit unless a row in any table of `HABIT_REFERENCES` names it by now. */
 export const deleteUnusedHabit = (db: D1, habit: string) =>
   db
     .prepare(
-      "DELETE FROM habits WHERE id = ?1 " +
-        "AND NOT EXISTS (SELECT 1 FROM habit_checks WHERE habit = ?1) " +
-        "AND NOT EXISTS (SELECT 1 FROM habit_durations WHERE habit = ?1) " +
-        "AND NOT EXISTS (SELECT 1 FROM goal_habits WHERE habit_id = ?1) " +
-        "AND NOT EXISTS (SELECT 1 FROM habit_reschedules WHERE habit = ?1) " +
-        "AND NOT EXISTS (SELECT 1 FROM habit_skips WHERE habit = ?1) " +
-        "AND NOT EXISTS (SELECT 1 FROM habit_calendar_links WHERE habit = ?1) " +
-        "AND NOT EXISTS (SELECT 1 FROM phone_settings WHERE habit_id = ?1) " +
-        "AND NOT EXISTS (SELECT 1 FROM habits WHERE stacked_after = ?1)",
+      [
+        "DELETE FROM habits WHERE id = ?1",
+        ...HABIT_REFERENCES.map(
+          ({ table, column }) => `NOT EXISTS (SELECT 1 FROM ${table} WHERE ${column} = ?1)`,
+        ),
+      ].join(" AND "),
     )
     .bind(habit);

@@ -26,7 +26,7 @@ import {
   applyWrite,
   clearCheck,
   DATE,
-  deleteHabitRecords,
+  deleteHabit,
   IsoDate,
   MAX_COUNT,
   insertHabit,
@@ -267,22 +267,9 @@ async function applyTree(env: Env, { habit: id, answer }: z.infer<typeof TreeCha
 }
 
 async function applyDelete(env: Env, id: string) {
-  await env.DB.prepare(
-    "UPDATE habits SET stacked_after = NULL, cue_type = '' WHERE stacked_after = ?",
-  )
-    .bind(id)
-    .run();
-  await env.DB.prepare("DELETE FROM goal_habits WHERE habit_id = ?").bind(id).run();
-  // A Circle that followed it keeps its members and Interactions as history.
-  await env.DB.prepare("UPDATE circles SET habit_id = NULL, follows_from = NULL WHERE habit_id = ?")
-    .bind(id)
-    .run();
-  await env.DB.batch(deleteHabitRecords(env.DB, id));
-  await env.DB.prepare("DELETE FROM habit_reschedules WHERE habit = ?").bind(id).run();
-  await env.DB.prepare("DELETE FROM habit_calendar_links WHERE habit = ?").bind(id).run();
-  const { meta } = await env.DB.prepare("DELETE FROM habits WHERE id = ?").bind(id).run();
+  const runs = await env.DB.batch(deleteHabit(env.DB, id));
 
-  return meta.changes > 0;
+  return runs.at(-1)?.meta.changes === 1;
 }
 
 // Returns false when the change is invalid; nothing is written then.
