@@ -81,6 +81,22 @@ export function withVanishingRows(db: D1, sql: RegExp, nth = 1): D1 {
   };
 }
 
+/** Wraps `db` so every statement whose SQL matches `sql` fails, as a constraint or outage would mid-batch. */
+export function withFailingStatement(db: D1, sql: RegExp): D1 {
+  return {
+    ...db,
+    prepare: (text) => ({
+      bind: (...args) => {
+        const statement = db.prepare(text).bind(...args);
+
+        return sql.test(text)
+          ? { ...statement, run: () => Promise.reject(new Error(`failed: ${text}`)) }
+          : statement;
+      },
+    }),
+  };
+}
+
 /** The fake also runs raw SQL scripts, so tests can seed rows the API has no route for. */
 export type TestD1 = D1 & { exec: (sql: string) => Promise<void> };
 

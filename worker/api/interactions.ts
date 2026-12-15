@@ -1,5 +1,5 @@
 import { ClientId, InteractionKind } from "@/core";
-import { connectionsExist } from "@worker/lib/connections-exist";
+import { connectionsExist } from "@worker/lib/connection-records";
 import { Day } from "@worker/lib/day";
 import type { Env, PagesContext, SqlValue } from "@worker/lib/env";
 import { MAX_FOLLOW_UP, MAX_NOTE } from "@worker/lib/interaction-model";

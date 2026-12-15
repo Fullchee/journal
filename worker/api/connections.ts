@@ -3,7 +3,6 @@ import {
   Closeness,
   Meetup,
   type Connection,
-  type ConnectionDate,
   type ConnectionMatch,
   hasYear,
   type ConnectionLink,
@@ -11,7 +10,12 @@ import {
   MAX_BODY_BYTES,
 } from "@/core";
 import { authorize } from "@worker/lib/auth";
-import { connectionsExist } from "@worker/lib/connections-exist";
+import {
+  type ConnectionChanges,
+  createConnection,
+  deleteConnection,
+  updateConnection,
+} from "@worker/lib/connection-records";
 import { Day } from "@worker/lib/day";
 import type { PagesContext, SqlValue } from "@worker/lib/env";
 import { json, readJson, TrimmedText } from "@worker/lib/json";
@@ -20,7 +24,6 @@ import { logCircleInteractions } from "@worker/lib/circle-interactions";
 import { readInteractions } from "@worker/lib/interaction-store";
 import { like } from "@worker/lib/like";
 import { replaceNoteBody } from "@worker/lib/note-body";
-import { unlessDuplicate } from "@worker/lib/unique";
 import * as z from "zod/mini";
 
 type ConnectionContext = PagesContext<"id">;
@@ -296,19 +299,10 @@ const Payload = z.strictObject({
   contactId: z.optional(ContactId),
   // null clears who introduced us.
   metThroughId: z.optional(z.nullable(PersonId)),
-  // A save replaces every link the person has, on either side.
   links: z.optional(Links),
 });
 
 type Payload = z.infer<typeof Payload>;
-
-interface Changes {
-  updates: { column: string; value: SqlValue }[];
-  dates: ConnectionDate[] | undefined;
-  circles: string[] | undefined;
-  links: { id: number; label: string }[] | undefined;
-  metThroughId: number | null | undefined;
-}
 
 // Each scalar column a payload sets, with its value; a field left out keeps its saved value.
 function updatesOf(payload: Payload) {
@@ -339,14 +333,14 @@ function updatesOf(payload: Payload) {
     ["met_through_id", metThroughId],
   ];
 
-  const updates: Changes["updates"] = [];
+  const updates: ConnectionChanges["updates"] = [];
 
   for (const [column, value] of columns) if (value !== undefined) updates.push({ column, value });
 
   return updates;
 }
 
-const changesOf = (payload: Payload): Changes => ({
+const changesOf = (payload: Payload): ConnectionChanges => ({
   updates: updatesOf(payload),
   dates: payload.dates?.map(({ label, date, yearly }) => ({ label: label.trim(), date, yearly })),
   circles: payload.circles,
@@ -354,106 +348,10 @@ const changesOf = (payload: Payload): Changes => ({
   metThroughId: payload.metThroughId,
 });
 
-const isEmpty = ({ updates, dates, circles, links }: Changes) =>
+const isEmpty = ({ updates, dates, circles, links }: ConnectionChanges) =>
   [dates, circles, links].every((change) => change === undefined) && updates.length === 0;
 
-// The people a change points at, as met through or a link; `self` is null for a person not yet created.
-const referencedIds = ({ metThroughId, links = [] }: Changes) => [
-  ...links.map((l) => l.id),
-  ...(metThroughId === null || metThroughId === undefined ? [] : [metThroughId]),
-];
-
-// A person can't be linked to or introduced by themselves or by someone who doesn't exist.
-async function pointsAtNobody(
-  env: ConnectionContext["env"],
-  self: number | null,
-  changes: Changes,
-) {
-  const ids = referencedIds(changes);
-
-  if (self !== null && ids.includes(self)) return true;
-
-  return !(await connectionsExist(env, ids));
-}
-
-// A Circle's name is unique ignoring case, so a name typed in another case joins the saved Circle.
-async function replaceCircles(env: ConnectionContext["env"], id: number, circles: string[]) {
-  const names = circles.map(() => "(?)").join(", ");
-
-  const statements = [
-    env.DB.prepare("DELETE FROM connection_circles WHERE connection_id = ?").bind(id),
-  ];
-
-  if (circles.length > 0)
-    statements.push(
-      env.DB.prepare(`INSERT OR IGNORE INTO circles (name) VALUES ${names}`).bind(...circles),
-      env.DB.prepare(
-        `INSERT OR IGNORE INTO connection_circles (connection_id, circle_id) SELECT ?, id FROM circles WHERE name IN (${circles.map(() => "?").join(", ")})`,
-      ).bind(id, ...circles),
-    );
-
-  await env.DB.batch(statements);
-}
-
-// A person has a handful of dates, so a save replaces them all.
-async function replaceDates(env: ConnectionContext["env"], id: number, dates: ConnectionDate[]) {
-  await env.DB.prepare("DELETE FROM connection_dates WHERE connection_id = ?").bind(id).run();
-
-  if (dates.length > 0)
-    await env.DB.prepare(
-      `INSERT INTO connection_dates (connection_id, label, date, yearly) VALUES ${dates.map(() => "(?, ?, ?, ?)").join(", ")}`,
-    )
-      .bind(...dates.flatMap((d) => [id, d.label, d.date, d.yearly ? 1 : 0]))
-      .run();
-}
-
-// One row per pair, lower id first, so a link reads the same from both people.
-async function replaceLinks(
-  env: ConnectionContext["env"],
-  id: number,
-  links: NonNullable<Changes["links"]>,
-) {
-  await env.DB.prepare("DELETE FROM connection_links WHERE connection_id = ? OR other_id = ?")
-    .bind(id, id)
-    .run();
-
-  if (links.length > 0)
-    await env.DB.prepare(
-      `INSERT INTO connection_links (connection_id, other_id, label) VALUES ${links.map(() => "(?, ?, ?)").join(", ")}`,
-    )
-      .bind(...links.flatMap((l) => [Math.min(id, l.id), Math.max(id, l.id), l.label]))
-      .run();
-}
-
-// Returns a 409 or 404 response when the row can't be saved, or null once it is.
-async function writeChanges(
-  env: ConnectionContext["env"],
-  id: number,
-  { updates, dates, circles, links }: Changes,
-): Promise<Response | null> {
-  const sets = updates.map((u) => `${u.column} = ?`);
-
-  // A UNIQUE clash on the name fails the update.
-  const updated = await unlessDuplicate(
-    env.DB.prepare(
-      `UPDATE connections SET ${[...sets, "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"].join(", ")} WHERE id = ?`,
-    )
-      .bind(...updates.map((u) => u.value), id)
-      .run(),
-  );
-
-  if (updated === null) return json({ error: "a connection with that name exists" }, 409);
-
-  if (updated.meta.changes === 0) return json({ error: "not found" }, 404);
-
-  if (dates) await replaceDates(env, id, dates);
-
-  if (links) await replaceLinks(env, id, links);
-
-  if (circles) await replaceCircles(env, id, circles);
-
-  return null;
-}
+const CONFLICT = { error: "a connection with that name exists" };
 
 /** A create takes every field a PATCH does, so one call (such as from the journal skill) saves a whole person. */
 export async function onRequestPost(context: ConnectionContext) {
@@ -468,20 +366,11 @@ export async function onRequestPost(context: ConnectionContext) {
   const { name, ...rest } = payload;
   const changes = changesOf(rest);
 
-  if (await pointsAtNobody(context.env, null, changes))
-    return json({ error: "invalid connection" }, 400);
+  const id = await createConnection(context.env, name, changes);
 
-  const created = await unlessDuplicate(
-    context.env.DB.prepare("INSERT INTO connections (name) VALUES (?) RETURNING id")
-      .bind(name.trim())
-      .all<{ id: number }>(),
-  );
+  if (id === "invalid") return json({ error: "invalid connection" }, 400);
 
-  const id = created?.results[0]?.id;
-
-  return id === undefined
-    ? json({ error: "a connection with that name exists" }, 409)
-    : ((await writeChanges(context.env, id, changes)) ?? json({ id }, 201));
+  return id === "duplicate" ? json(CONFLICT, 409) : json({ id }, 201);
 }
 
 async function ownedId(context: ConnectionContext): Promise<Response | number> {
@@ -499,9 +388,14 @@ export async function onRequestPatch(context: ConnectionContext) {
   const payload = await readJson(context.request, Payload);
   const changes = payload === null ? null : changesOf(payload);
 
-  return changes === null || isEmpty(changes) || (await pointsAtNobody(context.env, id, changes))
-    ? json({ error: "invalid connection" }, 400)
-    : ((await writeChanges(context.env, id, changes)) ?? onRequestGet(context));
+  if (changes === null || isEmpty(changes)) return json({ error: "invalid connection" }, 400);
+
+  return {
+    saved: () => onRequestGet(context),
+    missing: () => json({ error: "not found" }, 404),
+    duplicate: () => json(CONFLICT, 409),
+    invalid: () => json({ error: "invalid connection" }, 400),
+  }[await updateConnection(context.env, id, changes)]();
 }
 
 export async function onRequestPut(context: ConnectionContext) {
@@ -518,22 +412,7 @@ export async function onRequestDelete(context: ConnectionContext) {
 
   if (id instanceof Response) return id;
 
-  // D1 may not enforce ON DELETE CASCADE or SET NULL, so the dates, Circle memberships, links, met-through pointers
-  // and Interaction links go first, with the Interactions only this person was in.
-  const { DB } = context.env;
-
-  await DB.batch([
-    DB.prepare("DELETE FROM connection_dates WHERE connection_id = ?").bind(id),
-    DB.prepare("DELETE FROM connection_circles WHERE connection_id = ?").bind(id),
-    DB.prepare("DELETE FROM connection_links WHERE connection_id = ? OR other_id = ?").bind(id, id),
-    DB.prepare("UPDATE connections SET met_through_id = NULL WHERE met_through_id = ?").bind(id),
-    DB.prepare(
-      "DELETE FROM interactions WHERE id IN (SELECT interaction_id FROM interaction_connections WHERE connection_id = ?) AND id NOT IN (SELECT interaction_id FROM interaction_connections WHERE connection_id <> ?)",
-    ).bind(id, id),
-    DB.prepare("DELETE FROM interaction_connections WHERE connection_id = ?").bind(id),
-  ]);
-
-  const { meta } = await DB.prepare("DELETE FROM connections WHERE id = ?").bind(id).run();
-
-  return meta.changes > 0 ? new Response(null, { status: 204 }) : json({ error: "not found" }, 404);
+  return (await deleteConnection(context.env, id))
+    ? new Response(null, { status: 204 })
+    : json({ error: "not found" }, 404);
 }
