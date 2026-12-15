@@ -116,6 +116,7 @@ The app's vocabulary. Use these terms word for word in code, UI copy and docs.
 
 - **Log box** — the composer: one sentence in, Habit logs out. Pinned at the foot of Today and opened as the log modal; the Check-in's "What were you doing?" sends through it too. A sentence that only logs tracked Habits, with no problem the log form would flag (no Habit picked, a missing time, a future day, an overlap), saves at once and leaves a Receipt. Anything else opens a prefilled form: the log form, the Habit editor for a new Habit, or the One-off form. Needs a connection.
   _Avoid_: chat, assistant
+- **Entry reading** — the server's one check of each field of a proposed log entry: a real day not after today, a start time that has already come, minutes within a day, a count of at least 1, a one-line note. Each field reads as its value or the question it fails with. The prefilled form drops a failing field; Save asks its question.
 - **Receipt** — what a log saved, with its single-use Undo. The Log box shows its latest Receipt above the composer until the next sentence or Done; a form shows its own after Save. A refused Undo keeps its button and shows why.
 - **Log thread** and **Question** — gone: the Log box drafts a form from one sentence and never asks follow-up questions.
 

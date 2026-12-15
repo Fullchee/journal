@@ -6,7 +6,7 @@ import type { Ai, Env, Json, SqlValue } from "@worker/lib/env";
 import { insertHabit } from "@worker/lib/habit-records";
 import { draftOf } from "@worker/lib/log-draft";
 import { askLogModel } from "@worker/lib/log-model";
-import { ASK_AGAIN, dayInWords, readOneOff, type LogContext } from "@worker/lib/log-plan";
+import { ASK_AGAIN, dayInWords, type LogContext } from "@worker/lib/log-plan";
 import { ModelOneOff, type ModelReply } from "@worker/lib/log-thread";
 import { Logged } from "@/core";
 import * as z from "zod/mini";
@@ -65,15 +65,21 @@ test.each([
   { id: "impossible", date: "2026-02-30" },
   { id: "not_a_date", date: "Saturday" },
 ])("a $id date is dropped, so the draft asks which day", ({ date }) => {
-  assert.equal(readOneOff({ name: "Go portaging", date }, TODAY)?.date, undefined);
+  assert.deepEqual(draftOf(oneOff({ date }), ctx), {
+    type: "one-off",
+    one_off: { name: "Go portaging", usual_when: "" },
+    text: "Which day is Go portaging?",
+  });
 });
 
 test("a One-off reads a time as when it usually happens", () => {
-  assert.deepEqual(readOneOff({ name: " Run ", date: TOMORROW, time: "7:00" }, TODAY), {
-    name: "Run",
-    date: TOMORROW,
-    usual_when: "07:00",
-  });
+  const draft = draftOf(
+    { action: "one-off", one_off: { name: " Run ", date: TOMORROW, time: "7:00" } },
+    ctx,
+  );
+
+  assert.ok(draft.type === "one-off");
+  assert.deepEqual(draft.one_off, { name: "Run", date: TOMORROW, usual_when: "07:00" });
 });
 
 test("a bad time is dropped and a why from the model is ignored", () => {
@@ -84,7 +90,10 @@ test("a bad time is dropped and a why from the model is ignored", () => {
     why: "clear my head",
   });
 
-  assert.deepEqual(readOneOff(model, TODAY), { name: "Run", date: TOMORROW, usual_when: "" });
+  const draft = draftOf({ action: "one-off", one_off: model }, ctx);
+
+  assert.ok(draft.type === "one-off");
+  assert.deepEqual(draft.one_off, { name: "Run", date: TOMORROW, usual_when: "" });
 });
 
 test("a One-off with no name drafts as unclear", () => {

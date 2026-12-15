@@ -3,7 +3,7 @@ import * as z from "zod/mini";
 import type { Env, Json } from "./env";
 import { readHabits } from "./habit-records";
 import { LOG_MODEL, readModelJson, type JsonModeAi } from "./log-model";
-import { readTime } from "./log-plan";
+import { readTime } from "./log-entry";
 import { MAX_TEXT, MessageText } from "./log-thread";
 
 // Longer than any HH:MM answer, so a rambling reply is dropped before it is parsed.

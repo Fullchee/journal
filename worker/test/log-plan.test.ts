@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import {
   ASK_AGAIN,
   dayLabel,
-  readCreate,
   receiptLine,
   resolveItems,
   type LogContext,
@@ -10,7 +9,6 @@ import {
   type Plan,
   type Write,
 } from "@worker/lib/log-plan";
-import type { ModelCreate } from "@worker/lib/log-thread";
 
 const youtube: LogHabit = {
   id: "youtube",
@@ -238,82 +236,6 @@ test("an empty, missing or non-object log asks again", () => {
   assert.equal(resolveItems([], ctx), ASK_AGAIN);
   assert.equal(resolveItems(undefined, ctx), ASK_AGAIN);
   assert.equal(resolveItems([null], ctx), ASK_AGAIN);
-});
-
-test("a create proposal keeps a valid bar, or guesses an hour, and keeps the entry", () => {
-  assert.deepEqual(
-    readCreate({
-      name: " Read ",
-      kind: "good",
-      record: "duration",
-      target_minutes: 30,
-      minutes: 20,
-    }),
-    {
-      habit: {
-        name: "Read",
-        kind: "good",
-        record: "duration",
-        target_minutes: 30,
-        target_type: "daily",
-        target_count: 7,
-        target_days: [],
-      },
-      entry: { minutes: 20 },
-    },
-  );
-  assert.equal(
-    readCreate({ name: "Water", kind: "good", record: "count", target_minutes: -1 })?.habit
-      .target_minutes,
-    60,
-  );
-});
-
-const water = { name: "Water", kind: "good", record: "count" };
-
-const scheduleOf = (extra: ModelCreate) => {
-  const habit = readCreate({ ...water, ...extra })?.habit;
-
-  return [habit?.target_type, habit?.target_count, habit?.target_days];
-};
-
-const guesses: [string, ModelCreate, ReturnType<typeof scheduleOf>][] = [
-  ["weekly with a count", { target_type: "weekly", target_count: 3 }, ["weekly", 3, []]],
-  [
-    "set weekdays, sorted without repeats",
-    { target_type: "days", target_days: [4, 1, 4] },
-    ["days", 7, [1, 4]],
-  ],
-  [
-    "weekly with a count out of range falls back to daily",
-    { target_type: "weekly", target_count: 9 },
-    ["daily", 7, []],
-  ],
-  [
-    "days with a bad weekday falls back to daily",
-    { target_type: "days", target_days: [7] },
-    ["daily", 7, []],
-  ],
-];
-
-for (const [name, extra, expected] of guesses)
-  test(`a create proposal guesses its schedule: ${name}`, () => {
-    assert.deepEqual(scheduleOf(extra), expected);
-  });
-
-test("a create proposal keeps the note for its first entry", () => {
-  assert.deepEqual(
-    readCreate({ name: "Side projects", kind: "good", record: "duration", note: "Android" })?.entry,
-    { note: "Android" },
-  );
-});
-
-test("an invalid create proposal is null", () => {
-  assert.equal(readCreate(null), null);
-  assert.equal(readCreate({ name: "", kind: "good", record: "check" }), null);
-  assert.equal(readCreate({ name: "x".repeat(201), kind: "good", record: "check" }), null);
-  assert.equal(readCreate({ name: "X", kind: "neutral", record: "check" }), null);
-  assert.equal(readCreate({ name: "X", kind: "good", record: "hours" }), null);
 });
 
 const at = (startTime: string): Extract<Write, { record: "duration" }> => ({
