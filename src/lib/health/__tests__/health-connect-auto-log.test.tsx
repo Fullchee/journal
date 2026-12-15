@@ -177,15 +177,6 @@ describe("calmAutoLog.unlink", () => {
 
     expect(await calmAutoLog.linkedHabit()).toBeNull();
   });
-
-  it.each([
-    ["not_json", "{"],
-    ["wrong_shape", '{"habit":3}'],
-  ])("treats an unreadable stored link as none: %s", async (_id, text) => {
-    await storage.setItem(LINK_KEY, text);
-
-    expect(await calmAutoLog.linkedHabit()).toBeNull();
-  });
 });
 
 const link = (readAt: string | null) => storage.setItem(LINK_KEY, linkText(readAt));

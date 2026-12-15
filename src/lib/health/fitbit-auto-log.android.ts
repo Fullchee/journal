@@ -15,14 +15,9 @@ import {
   torontoDay,
   type FitbitRule,
 } from "@/core";
-import storage from "expo-sqlite/kv-store";
 import { useEffect, useEffectEvent } from "react";
 import {
-  SdkAvailabilityStatus,
   getGrantedPermissions,
-  getSdkStatus,
-  initialize,
-  readRecords,
   requestPermission,
   type Permission,
   type ReadRecordsOptions,
@@ -36,8 +31,14 @@ import type { FitbitAutoLog, FitbitLink, FitbitWriters } from "@/lib/health/fitb
 import { useFitbitWriters } from "@/lib/health/fitbit-writers";
 
 import type { LinkResult } from "@/lib/health/health-connect-auto-log";
-
-const linkKey = (rule: FitbitRule) => `fitbit-auto-log:${rule}`;
+import {
+  canRead,
+  linkStore,
+  oneReadAtATime,
+  readAll,
+  ready,
+  type Granted,
+} from "@/lib/health/health-connect.android";
 
 // `since` is the Day the owner linked it: older Days are never completed. `readAt` is when the last read finished.
 const StoredLink = z.object({
@@ -49,22 +50,7 @@ const StoredLink = z.object({
 
 type StoredLink = z.infer<typeof StoredLink>;
 
-function parseLink(text: string) {
-  try {
-    return StoredLink.safeParse(JSON.parse(text)).data ?? null;
-  } catch {
-    return null;
-  }
-}
-
-async function storedLink(rule: FitbitRule) {
-  const text = await storage.getItem(linkKey(rule));
-
-  return text === null ? null : parseLink(text);
-}
-
-const storeLink = (rule: FitbitRule, link: StoredLink) =>
-  storage.setItem(linkKey(rule), JSON.stringify(link));
+const fitbitLinks = linkStore(StoredLink, (rule: FitbitRule) => `fitbit-auto-log:${rule}`);
 
 /** The records Fitbit sessions are uploaded from: each session, and the Distance that gives its km. */
 const SESSION_READS: readonly RecordType[] = [FITBIT_RECORD_TYPES.exercise, "Distance"];
@@ -79,38 +65,11 @@ const LINK_READS: Record<FitbitRule, readonly RecordType[]> = {
 const readPermissions = (rule: FitbitRule) =>
   LINK_READS[rule].map((recordType): Permission => ({ accessType: "read", recordType }));
 
-// Health Connect ships with Android 14+, and is a Play Store app before that, so it may be missing or outdated.
-const isHealthConnectReady = async () =>
-  (await getSdkStatus()) === SdkAvailabilityStatus.SDK_AVAILABLE && initialize();
+const canReadRule = (rule: FitbitRule, granted: Granted) =>
+  canRead(FITBIT_RECORD_TYPES[rule], granted);
 
-type Granted = readonly { accessType: string; recordType: string }[];
-
-const canReadType = (type: RecordType, granted: Granted) =>
-  granted.some(({ accessType, recordType }) => accessType === "read" && recordType === type);
-
-const canRead = (rule: FitbitRule, granted: Granted) =>
-  canReadType(FITBIT_RECORD_TYPES[rule], granted);
-
-async function fitbitRecords(
-  recordType: RecordType,
-  timeRangeFilter: ReadRecordsOptions["timeRangeFilter"],
-) {
-  const records: unknown[] = [];
-  let pageToken: string | undefined;
-
-  do {
-    const page = await readRecords(recordType, {
-      timeRangeFilter,
-      dataOriginFilter: [FITBIT_PACKAGE],
-      ...(pageToken !== undefined && { pageToken }),
-    });
-
-    records.push(...page.records);
-    pageToken = page.pageToken === "" ? undefined : page.pageToken;
-  } while (pageToken !== undefined);
-
-  return records;
-}
+const fitbitRecords = (recordType: RecordType, timeRange: ReadRecordsOptions["timeRangeFilter"]) =>
+  readAll(recordType, { origin: FITBIT_PACKAGE, timeRange });
 
 // Each upload re-sends whole Days, so the Worker can drop the sessions Fitbit no longer has.
 async function uploadFitbitSessions() {
@@ -179,10 +138,10 @@ async function readNew(rule: FitbitRule, link: StoredLink, writers: FitbitWriter
   const write = record === "duration" ? logMinutes : completeDays;
   const added = await write({ rule, link, records, from, writers });
   // The owner may unlink, relink or change the threshold mid-read; their change wins.
-  const current = await storedLink(rule);
+  const current = await fitbitLinks.get(rule);
 
   if (current?.habit === link.habit)
-    await storeLink(rule, { ...current, readAt: now.toISOString() });
+    await fitbitLinks.set(rule, { ...current, readAt: now.toISOString() });
 
   return added;
 }
@@ -192,20 +151,21 @@ async function link(
   chosen: FitbitLink,
   writers: FitbitWriters,
 ): Promise<LinkResult> {
-  if (!(await isHealthConnectReady())) return { status: "unavailable" };
+  if (!(await ready())) return { status: "unavailable" };
 
-  if (!canRead(rule, await requestPermission(readPermissions(rule)))) return { status: "denied" };
+  if (!canReadRule(rule, await requestPermission(readPermissions(rule))))
+    return { status: "denied" };
 
   const fresh = { ...chosen, since: torontoDay(new Date()), readAt: null };
 
-  await storeLink(rule, fresh);
+  await fitbitLinks.set(rule, fresh);
 
   return { status: "linked", added: await readNew(rule, fresh, writers) };
 }
 
 async function storedLinks() {
   const stored = await Promise.all(
-    FITBIT_RULES.map(async (rule) => ({ rule, link: await storedLink(rule) })),
+    FITBIT_RULES.map(async (rule) => ({ rule, link: await fitbitLinks.get(rule) })),
   );
 
   return stored.flatMap(({ rule, link: found }) => (found === null ? [] : { rule, link: found }));
@@ -220,51 +180,30 @@ async function links() {
 }
 
 async function setThreshold(rule: FitbitRule, threshold: number) {
-  const stored = await storedLink(rule);
+  const stored = await fitbitLinks.get(rule);
 
-  if (stored !== null) await storeLink(rule, { ...stored, threshold });
+  if (stored !== null) await fitbitLinks.set(rule, { ...stored, threshold });
 }
 
 export const fitbitAutoLog: FitbitAutoLog = {
   links,
   link,
   setThreshold,
-  unlink: (rule) => storage.removeItem(linkKey(rule)),
+  unlink: fitbitLinks.remove,
 };
 
-// One read at a time: the app coming to the foreground mid-read would otherwise check the same Days twice.
-interface InFlightRead {
-  current: Promise<void> | null;
-}
-
-const reading: InFlightRead = { current: null };
-
 async function readFitbit(writers: FitbitWriters) {
-  if (!(await isHealthConnectReady())) return;
+  if (!(await ready())) return;
   const granted = await getGrantedPermissions();
   const linked = await storedLinks();
 
   for (const { rule, link: found } of linked)
-    if (canRead(rule, granted)) await readNew(rule, found, writers);
+    if (canReadRule(rule, granted)) await readNew(rule, found, writers);
 
-  if (SESSION_READS.every((type) => canReadType(type, granted))) await uploadFitbitSessions();
+  if (SESSION_READS.every((type) => canRead(type, granted))) await uploadFitbitSessions();
 }
 
-async function readSettled(writers: FitbitWriters) {
-  try {
-    await readFitbit(writers);
-  } catch {
-    // Offline or a Health Connect hiccup: the kept read time makes the next open try again.
-  } finally {
-    reading.current = null;
-  }
-}
-
-function readOnce(writers: FitbitWriters) {
-  reading.current ??= readSettled(writers);
-
-  return reading.current;
-}
+const readOnce = oneReadAtATime(readFitbit);
 
 /**
  * Mount once inside the signed-in app: completes the linked Habits from Fitbit and uploads its sessions when the app

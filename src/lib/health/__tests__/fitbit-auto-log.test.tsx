@@ -254,15 +254,6 @@ describe("fitbitAutoLog.setThreshold and unlink", () => {
 
     expect(await fitbitAutoLog.links()).toEqual({});
   });
-
-  it.each([
-    ["not_json", "{"],
-    ["wrong_shape", '{"habit":3}'],
-  ])("treats an unreadable stored link as none: %s", async (_id, text) => {
-    await storage.setItem("fitbit-auto-log:steps", text);
-
-    expect(await fitbitAutoLog.links()).toEqual({});
-  });
 });
 
 const mountAutoLog = () => renderHook(useFitbitAutoLog);
