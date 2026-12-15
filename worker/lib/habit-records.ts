@@ -223,14 +223,28 @@ const slug = (name: string) => {
 /** A readable id that two Habits with the same name still can't share. */
 export const newHabitId = (name: string) => `${slug(name)}-${crypto.randomUUID().slice(0, 6)}`;
 
-/** False when no Habit has that id. */
-export async function updateHabit(env: Env, habit: Habit) {
-  const { meta } = await env.DB.prepare(UPDATE_SQL)
-    .bind(...rowValues(habit))
-    .run();
+/**
+ * Stores a Habit's row and its Goal links in one write; the first statement stores the row, so an edit of a Habit
+ * that does not exist stores nothing. A link that stays keeps its note.
+ */
+export const saveHabit = (db: D1, habit: Habit, isNew: boolean): RecordWrite => {
+  const goals = JSON.stringify(habit.goals);
 
-  return meta.changes > 0;
-}
+  return [
+    db.prepare(isNew ? INSERT_SQL : UPDATE_SQL).bind(...rowValues(habit)),
+    db
+      .prepare(
+        "DELETE FROM goal_habits WHERE habit_id = ?1 AND goal_id NOT IN (SELECT value FROM json_each(?2))",
+      )
+      .bind(habit.id, goals),
+    db
+      .prepare(
+        "INSERT INTO goal_habits (goal_id, habit_id) SELECT goal.value, habits.id FROM json_each(?2) AS goal, habits " +
+          "WHERE habits.id = ?1 ON CONFLICT (goal_id, habit_id) DO NOTHING",
+      )
+      .bind(habit.id, goals),
+  ];
+};
 
 /** Stores a Habit's tree answers; false when no Habit has that id. */
 export async function updateTrees(

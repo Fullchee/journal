@@ -15,6 +15,7 @@ import {
   readRecords,
   removeDurations,
   restoreDayStates,
+  saveHabit,
   writeCheck,
   writeCheckNote,
   writeSkip,
@@ -22,7 +23,7 @@ import {
   type RecordWrite,
 } from "@worker/lib/habit-records";
 import { freezeEachTestAt } from "@worker/test/helpers/clock";
-import { rows, sql } from "@worker/test/helpers/d1";
+import { rows, sql, withFailingStatement } from "@worker/test/helpers/d1";
 import { makeEnv } from "@worker/test/helpers/env";
 
 // A Saturday; 15:00 UTC is 10:00 in Toronto, an hour after the Opt-out practice starts.
@@ -501,6 +502,82 @@ const references = async (env: Env, habit: string) =>
     ).join(", ")}`,
     habit,
   );
+
+async function seededGoalIds(env: Env) {
+  const [first, second, third] = (
+    await rows<{ id: number }>(env, "SELECT id FROM goals ORDER BY id")
+  ).map(({ id }) => id);
+
+  assert.ok(
+    first !== undefined && second !== undefined && third !== undefined,
+    "three seeded Goals",
+  );
+
+  return [first, second, third] as const;
+}
+
+const flossLinks = (env: Env) =>
+  rows(env, "SELECT goal_id, note FROM goal_habits WHERE habit_id = 'floss' ORDER BY goal_id");
+
+describe("saveHabit", () => {
+  test("a new Habit is stored with its Goal links", async () => {
+    const env = makeEnv();
+    const [first, second] = await seededGoalIds(env);
+
+    assert.equal(
+      await write(env, saveHabit(env.DB, { ...floss, goals: [second, first] }, true)),
+      1,
+    );
+    assert.deepEqual(await flossLinks(env), [
+      { goal_id: first, note: "" },
+      { goal_id: second, note: "" },
+    ]);
+  });
+
+  test("an edit keeps the note on a Goal that stays, drops the others and adds the new ones", async () => {
+    const env = makeEnv();
+    const [first, second, third] = await seededGoalIds(env);
+    await write(env, saveHabit(env.DB, { ...floss, goals: [first, second] }, true));
+    await env.DB.exec("UPDATE goal_habits SET note = 'kept'");
+
+    const renamed = { ...floss, name: "Floss nightly", goals: [second, third] };
+
+    assert.equal(await write(env, saveHabit(env.DB, renamed, false)), 1);
+    assert.deepEqual(await flossLinks(env), [
+      { goal_id: second, note: "kept" },
+      { goal_id: third, note: "" },
+    ]);
+  });
+
+  test("an edit of a Habit that does not exist stores nothing", async () => {
+    const env = makeEnv();
+    const [first] = await seededGoalIds(env);
+
+    assert.equal(await write(env, saveHabit(env.DB, { ...floss, goals: [first] }, false)), 0);
+    assert.deepEqual(
+      await rows(env, "SELECT goal_id FROM goal_habits WHERE habit_id = 'floss'"),
+      [],
+    );
+  });
+
+  test("an edit whose Goal link write fails leaves the Habit row and its links unchanged", async () => {
+    const env = makeEnv();
+    const [first, second] = await seededGoalIds(env);
+    await write(env, saveHabit(env.DB, { ...floss, goals: [first] }, true));
+    const failing = withFailingStatement(env.DB, /INTO goal_habits/);
+
+    await assert.rejects(
+      applyWrite(
+        failing,
+        saveHabit(failing, { ...floss, name: "Floss nightly", goals: [second] }, false),
+      ),
+    );
+    assert.deepEqual(
+      [await rows(env, "SELECT name FROM habits WHERE id = 'floss'"), await flossLinks(env)],
+      [[{ name: "Floss" }], [{ goal_id: first, note: "" }]],
+    );
+  });
+});
 
 describe("deleteHabit", () => {
   test("deletes the Habit and every row that names it, and unstacks the Habits after it", async () => {

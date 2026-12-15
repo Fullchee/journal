@@ -19,12 +19,11 @@ import {
   DATE,
   deleteHabit,
   MAX_COUNT,
-  insertHabit,
   newHabitId,
   readHabits,
   readRecords,
   removeDurations,
-  updateHabit,
+  saveHabit,
   updateTrees,
   writeCheck,
   writeSkip,
@@ -124,31 +123,6 @@ async function validGoals(env: Env, goals: number[]) {
   return results.length === goals.length;
 }
 
-// An existing link keeps its note; a dropped one goes.
-async function setGoals(env: Env, habit: string, goals: number[]) {
-  const { results } = await env.DB.prepare("SELECT goal_id FROM goal_habits WHERE habit_id = ?")
-    .bind(habit)
-    .all<{ goal_id: number }>();
-
-  const keep = new Set(goals);
-  const drop = results.filter(({ goal_id: goalId }) => !keep.has(goalId));
-
-  await Promise.all([
-    ...drop.map(({ goal_id: goalId }) =>
-      env.DB.prepare("DELETE FROM goal_habits WHERE habit_id = ? AND goal_id = ?")
-        .bind(habit, goalId)
-        .run(),
-    ),
-    ...goals.map((goalId) =>
-      env.DB.prepare(
-        "INSERT INTO goal_habits (goal_id, habit_id) VALUES (?, ?) ON CONFLICT (goal_id, habit_id) DO NOTHING",
-      )
-        .bind(goalId, habit)
-        .run(),
-    ),
-  ]);
-}
-
 // A One-off moves through a Reschedule, which keeps the move for the Session brief; `canFixStartDate` says
 // when a plain date fix hides no avoidance.
 async function movesOneOff(env: Env, saved: Habit | undefined, habit: Pick<Habit, "startDate">) {
@@ -175,13 +149,12 @@ async function applyHabit(env: Env, change: HabitsRequestOf<"habit">): Promise<A
   if (habit === null || (await movesOneOff(env, saved, habit))) return false;
   const id = isNew ? newHabitId(habit.name) : given;
 
-  if (!(await isValidStack(env, habit.stackedAfter, id)) || !(await validGoals(env, habit.goals)))
+  if (
+    !(await isValidStack(env, habit.stackedAfter, id)) ||
+    !(await validGoals(env, habit.goals)) ||
+    (await applyWrite(env.DB, saveHabit(env.DB, { ...habit, id }, isNew))) === 0
+  )
     return false;
-
-  const save = isNew ? insertHabit : updateHabit;
-
-  if (!(await save(env, { ...habit, id }))) return false;
-  await setGoals(env, id, habit.goals);
 
   return isNew ? { id } : true;
 }
