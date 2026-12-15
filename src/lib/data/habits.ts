@@ -14,8 +14,10 @@ import * as z from "zod/mini";
 import {
   checksSince,
   Counts,
+  CreatedHabit,
   doingHabitNames,
   Durations,
+  DurationsImported,
   Goal,
   Habit,
   isOneOff,
@@ -28,6 +30,7 @@ import {
   withoutEntry,
   type Draft,
   type HabitAnswer,
+  type HabitsRequestBody,
   type ImportedEntry,
   type Reschedule,
   type EntryRef,
@@ -147,18 +150,18 @@ const habitsQuery = (view: HabitsView, since?: string) =>
     meta: { persist: true },
   });
 
+const postChange = (change: HabitsRequestBody) =>
+  apiFetch("/api/habits", { method: "POST", body: change });
+
 // `type: "check"` sets the day's state, so a replayed check is harmless.
 const saveCheck = ({ date, habit, count, cause, note = "" }: HabitCheck) =>
-  apiFetch("/api/habits", {
-    method: "POST",
-    body: {
-      type: "check",
-      date,
-      habit,
-      on: count !== 0,
-      count: count < 0 ? MISSED : Math.max(count, 1),
-      ...(cause !== undefined && { cause, note }),
-    },
+  postChange({
+    type: "check",
+    date,
+    habit,
+    on: count !== 0,
+    count: count < 0 ? MISSED : Math.max(count, 1),
+    ...(cause !== undefined && { cause, note }),
   });
 
 export function registerHabitCaptures(client: QueryClient) {
@@ -352,15 +355,6 @@ export function useCheckHabit(onSend?: (checks: HabitCheck[]) => void) {
 // Habit edits are online only: they fail at once offline instead of joining the capture queue.
 const ONLINE_ONLY = { networkMode: "always", retry: false } as const;
 
-type HabitChange =
-  | ({ type: "habit" } & Draft)
-  | { type: "delete-habit"; id: string }
-  | { type: "tree"; habit: string; answer: TreeAnswer }
-  | { type: "delete-duration"; entry: number }
-  | ({ type: "add-duration" } & NewDuration)
-  | ({ type: "reschedule" } & Pick<NewReschedule, "habit" | "to" | "cause"> & { note?: string })
-  | { type: "undo-reschedule"; habit: string; to: string };
-
 /** One Duration entry typed on Today: `startTime` is a local HH:MM. */
 interface NewDuration {
   habit: string;
@@ -377,18 +371,14 @@ interface NewReschedule {
   note: string;
 }
 
-const postChange = (change: HabitChange) =>
-  apiFetch("/api/habits", { method: "POST", body: change });
-
 /** Every Habit edit refetches the Habits; alarms (#22) reschedule from that cache. */
 export const invalidateHabits = (client: QueryClient) =>
   client.invalidateQueries({ queryKey: HABITS_KEY });
 
-const CreatedHabit = z.object({ id: z.string() });
-
 // A create answers the generated id; an edit answers nothing, since the client already has it.
 async function saveHabit(draft: Draft): Promise<string> {
-  const change = { method: "POST", body: { type: "habit", ...draft } } as const;
+  const body: HabitsRequestBody = { type: "habit", ...draft };
+  const change = { method: "POST", body } as const;
 
   if (draft.id !== undefined) {
     await apiFetch("/api/habits", change);
@@ -465,8 +455,6 @@ export function useAddDuration() {
   });
 }
 
-const Imported = z.object({ added: z.number() });
-
 /** Online only: adds each entry the Habit doesn't have yet. Resolves to how many it added. */
 export function useImportDurations() {
   const client = useQueryClient();
@@ -474,8 +462,8 @@ export function useImportDurations() {
   return useMutation({
     ...ONLINE_ONLY,
     mutationFn: async ({ habit, entries }: { habit: string; entries: ImportedEntry[] }) => {
-      const body = { type: "import-durations", habit, entries };
-      const { added } = await apiFetch("/api/habits", { method: "POST", body }, Imported);
+      const body: HabitsRequestBody = { type: "import-durations", habit, entries };
+      const { added } = await apiFetch("/api/habits", { method: "POST", body }, DurationsImported);
 
       return added;
     },

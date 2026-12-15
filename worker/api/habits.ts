@@ -1,33 +1,23 @@
 import {
   MISSED,
-  RESCHEDULE_CAUSES,
-  TREE_ANSWERS,
   answerTree,
   canFixStartDate,
   checkDraft,
-  HabitChange,
-  HabitId,
+  HabitsRequest,
   torontoDay,
   type Goal,
   type Habit,
+  type HabitsRequestOf,
 } from "@/core";
 import { authorize, authorizedBody } from "@worker/lib/auth";
 import type { Env, PagesContext } from "@worker/lib/env";
-import {
-  applyReschedule,
-  Note,
-  readReschedules,
-  RescheduleChange,
-  UndoReschedule,
-  undoReschedule,
-} from "@worker/lib/habit-reschedules";
+import { applyReschedule, readReschedules, undoReschedule } from "@worker/lib/habit-reschedules";
 import {
   addDurations,
   applyWrite,
   clearCheck,
   DATE,
   deleteHabit,
-  IsoDate,
   MAX_COUNT,
   insertHabit,
   newHabitId,
@@ -40,68 +30,6 @@ import {
   writeSkip,
 } from "@worker/lib/habit-records";
 import { json } from "@worker/lib/json";
-import { MAX_BODY_BYTES } from "@worker/lib/note-body";
-import * as z from "zod/mini";
-
-const Check = z.object({
-  type: z.literal("check"),
-  date: IsoDate,
-  habit: HabitId,
-  on: z.boolean(),
-  count: z.optional(z.int()),
-  // A Skip's cause rides on its Not done check, so one queued command carries both.
-  cause: z.optional(z.enum(RESCHEDULE_CAUSES)),
-  note: z.optional(Note),
-});
-
-// D1 rejects an oversized statement with a 500, so a long description is refused up front.
-const Description = z
-  .string()
-  .check(z.refine((text) => new TextEncoder().encode(text).length <= MAX_BODY_BYTES));
-
-const HabitEdit = z.extend(HabitChange, {
-  type: z.literal("habit"),
-  id: z.optional(HabitId),
-  description: z.optional(Description),
-});
-
-const DurationEntry = z.object({
-  date: IsoDate,
-  startTime: z.string().check(z.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)),
-  minutes: z.int().check(z.gte(1), z.lte(1440)),
-});
-
-const AddDuration = z.extend(DurationEntry, { type: z.literal("add-duration"), habit: HabitId });
-
-// Daily workouts for over 13 years.
-const MAX_IMPORTED_ENTRIES = 5000;
-
-const ImportDurations = z.object({
-  type: z.literal("import-durations"),
-  habit: HabitId,
-  entries: z.array(DurationEntry).check(z.minLength(1), z.maxLength(MAX_IMPORTED_ENTRIES)),
-});
-
-// The answer to "Do you do this without thinking?", or Slipped on a tree.
-const TreeChange = z.object({
-  type: z.literal("tree"),
-  habit: HabitId,
-  answer: z.enum(TREE_ANSWERS),
-});
-
-const Change = z.discriminatedUnion("type", [
-  Check,
-  HabitEdit,
-  TreeChange,
-  z.object({ type: z.literal("delete-habit"), id: HabitId }),
-  z.object({ type: z.literal("delete-duration"), entry: z.int() }),
-  AddDuration,
-  ImportDurations,
-  RescheduleChange,
-  UndoReschedule,
-]);
-
-type Change = z.infer<typeof Change>;
 
 // `true` when saved; a created Habit answers with its id instead, an import with how many entries it added.
 type Applied = boolean | { id: string } | { added: number };
@@ -126,7 +54,7 @@ const VIEWS = new Map<string, (env: Env) => Promise<{ habits: Habit[]; goals?: G
 // `on: false` clears the Day; a MISSED count is a Skip, refused on a `duration` Habit unless it is Opt-out.
 async function applyCheck(
   env: Env,
-  { date, habit, on, count = 1, cause, note }: z.infer<typeof Check>,
+  { date, habit, on, count = 1, cause, note }: HabitsRequestOf<"check">,
 ) {
   if (count !== MISSED && (count < 1 || count > MAX_COUNT)) return false;
 
@@ -150,12 +78,15 @@ async function applyDeleteDuration(env: Env, entry: number) {
 }
 
 // Adds one entry to a `duration` Habit; false for any other Record style.
-async function applyAddDuration(env: Env, { habit, ...entry }: z.infer<typeof AddDuration>) {
+async function applyAddDuration(env: Env, { habit, ...entry }: HabitsRequestOf<"add-duration">) {
   return (await applyWrite(env.DB, addDurations(env.DB, habit, [entry], "owner"))) > 0;
 }
 
 // An entry whose date and start time the Habit already has is skipped, so a re-import adds only new workouts.
-async function applyImportDurations(env: Env, { habit, entries }: z.infer<typeof ImportDurations>) {
+async function applyImportDurations(
+  env: Env,
+  { habit, entries }: HabitsRequestOf<"import-durations">,
+) {
   const { results } = await env.DB.prepare(
     "SELECT 1 FROM habits WHERE id = ? AND record = 'duration'",
   )
@@ -233,7 +164,7 @@ async function movesOneOff(env: Env, saved: Habit | undefined, habit: Pick<Habit
 }
 
 // A new Habit answers its generated id, so the client can log to it right away.
-async function applyHabit(env: Env, change: z.infer<typeof HabitEdit>): Promise<Applied> {
+async function applyHabit(env: Env, change: HabitsRequestOf<"habit">): Promise<Applied> {
   const { id: given } = change;
   const isNew = given === undefined;
 
@@ -256,7 +187,7 @@ async function applyHabit(env: Env, change: z.infer<typeof HabitEdit>): Promise<
 }
 
 // The answer is checked against the Habit's own History, as its card reads it; false when the card wouldn't offer it.
-async function applyTree(env: Env, { habit: id, answer }: z.infer<typeof TreeChange>) {
+async function applyTree(env: Env, { habit: id, answer }: HabitsRequestOf<"tree">) {
   const [habit] = await readHabits(env, "WHERE id = ?", id);
 
   if (habit === undefined) return false;
@@ -273,7 +204,7 @@ async function applyDelete(env: Env, id: string) {
 }
 
 // Returns false when the change is invalid; nothing is written then.
-function applyChange(env: Env, change: Change): Promise<Applied> {
+function applyChange(env: Env, change: HabitsRequest): Promise<Applied> {
   switch (change.type) {
     case "check": {
       return applyCheck(env, change);
@@ -342,7 +273,7 @@ export async function onRequestGet({ request, env }: PagesContext) {
 }
 
 export async function onRequestPost({ request, env }: PagesContext) {
-  const change = await authorizedBody({ request, env }, Change, "invalid change");
+  const change = await authorizedBody({ request, env }, HabitsRequest, "invalid change");
 
   if (change instanceof Response) return change;
   const applied = await applyChange(env, change);

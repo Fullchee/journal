@@ -1,26 +1,11 @@
-import { HabitId, RESCHEDULE_CAUSES, torontoDay, type Reschedule, type Reschedules } from "@/core";
-import * as z from "zod/mini";
+import { torontoDay, type HabitsRequestOf, type Reschedule, type Reschedules } from "@/core";
 import type { Env } from "./env";
-import { isRealDate } from "./log-plan";
-
-const MAX_NOTE = 2000;
-
-const RealDate = z.string().check(z.refine(isRealDate));
-
-export const Note = z.string().check(z.maxLength(MAX_NOTE));
-
-export const RescheduleChange = z.object({
-  type: z.literal("reschedule"),
-  habit: HabitId,
-  to: RealDate,
-  cause: z.enum(RESCHEDULE_CAUSES),
-  note: z.optional(Note),
-});
-
-export type RescheduleChange = z.infer<typeof RescheduleChange>;
 
 /** Moves a One-off to `to` and keeps the date it left; false for a repeating Habit, a past date or no move. */
-export async function applyReschedule(env: Env, { habit, to, cause, note = "" }: RescheduleChange) {
+export async function applyReschedule(
+  env: Env,
+  { habit, to, cause, note = "" }: HabitsRequestOf<"reschedule">,
+) {
   if (to < torontoDay(new Date())) return false;
 
   const { results } = await env.DB.prepare(
@@ -43,14 +28,8 @@ export async function applyReschedule(env: Env, { habit, to, cause, note = "" }:
   return true;
 }
 
-export const UndoReschedule = z.object({
-  type: z.literal("undo-reschedule"),
-  habit: HabitId,
-  to: RealDate,
-});
-
 /** Takes back the One-off's latest Reschedule, only while it still sits on that Reschedule's `to` date. */
-export async function undoReschedule(env: Env, { habit, to }: z.infer<typeof UndoReschedule>) {
+export async function undoReschedule(env: Env, { habit, to }: HabitsRequestOf<"undo-reschedule">) {
   const { results } = await env.DB.prepare(
     `SELECT r.id, r.from_date, r.to_date, h.start_date FROM habit_reschedules r JOIN habits h ON h.id = r.habit
      WHERE r.habit = ? ORDER BY r.id DESC LIMIT 1`,

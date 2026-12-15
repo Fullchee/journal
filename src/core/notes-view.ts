@@ -21,6 +21,9 @@ export type NoteType = keyof typeof NOTE_TYPES;
 export const isNoteType = (value: string | null): value is NoteType =>
   value !== null && Object.hasOwn(NOTE_TYPES, value);
 
+/** D1 rejects a statement over 100 KB, so a body stays under that in UTF-8 bytes. */
+export const MAX_BODY_BYTES = 90_000;
+
 const MAX_TITLE = 200;
 
 const notBlank = (title: string) => title.trim() !== "";

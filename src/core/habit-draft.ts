@@ -29,7 +29,8 @@ const MAX_PLACE = 200;
 
 const MAX_SEASONS = 100;
 
-const IsoDay = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/));
+/** A day as YYYY-MM-DD, by shape only. */
+export const IsoDay = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/));
 
 /** A Habit's id: lowercase letters, digits and dashes, as `newHabitId` makes them. */
 export const HabitId = z.string().check(z.regex(/^[\da-z-]{1,32}$/));

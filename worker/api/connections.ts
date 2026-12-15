@@ -8,6 +8,7 @@ import {
   hasYear,
   type ConnectionLink,
   type ConnectionRef,
+  MAX_BODY_BYTES,
 } from "@/core";
 import { authorize } from "@worker/lib/auth";
 import { connectionsExist } from "@worker/lib/connections-exist";
@@ -18,7 +19,7 @@ import { authorizedRowId, rowIdOf } from "@worker/lib/row-id";
 import { logCircleInteractions } from "@worker/lib/circle-interactions";
 import { readInteractions } from "@worker/lib/interaction-store";
 import { like } from "@worker/lib/like";
-import { MAX_BODY_BYTES, replaceNoteBody } from "@worker/lib/note-body";
+import { replaceNoteBody } from "@worker/lib/note-body";
 import { unlessDuplicate } from "@worker/lib/unique";
 import * as z from "zod/mini";
 

@@ -3,6 +3,7 @@ import {
   clockLabel,
   formatDay,
   formatMinutes,
+  isRealDate,
   isMinutes,
   KINDS,
   minutesLabel,
@@ -15,7 +16,6 @@ import {
   type NewHabit,
 } from "@/core";
 import * as z from "zod/mini";
-import { DATE } from "./habit-records";
 import type { ModelCreate, ModelItem, ModelOneOff, ModelReply } from "./log-thread";
 
 /** What the log box knows about a Habit; the model sees the same fields. */
@@ -75,11 +75,6 @@ export function dayLabel(date: string, today: string) {
 
   return formatDay(date, { weekday: "short", month: "short", day: "numeric" });
 }
-
-export const isRealDate = (date: string) =>
-  DATE.test(date) &&
-  !Number.isNaN(Date.parse(`${date}T00:00:00Z`)) &&
-  new Date(`${date}T00:00:00Z`).toISOString().startsWith(date);
 
 /** "8:00" and "08:00" both read as "08:00"; anything else is null. */
 export function readTime(value: string) {

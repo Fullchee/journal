@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { onRequestGet, onRequestPost } from "@worker/api/habits";
 import type { Env, Json } from "@worker/lib/env";
-import { MAX_BODY_BYTES } from "@worker/lib/note-body";
-import { Counts, Durations, Goal, Habit, MISSED, Skips } from "@/core";
+import { Counts, Durations, Goal, Habit, MAX_BODY_BYTES, MISSED, Skips } from "@/core";
 import * as z from "zod/mini";
 import { call } from "@worker/test/helpers/api";
 import { rows } from "@worker/test/helpers/d1";

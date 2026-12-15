@@ -1,9 +1,7 @@
+import { MAX_BODY_BYTES } from "@/core";
 import * as z from "zod/mini";
 import type { Env } from "./env";
 import { json, readJson } from "./json";
-
-/** D1 rejects a statement over 100 KB, so a body stays under that in UTF-8 bytes. */
-export const MAX_BODY_BYTES = 90_000;
 
 const NoteBody = z.object({ body: z.string() });
 

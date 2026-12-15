@@ -1,13 +1,13 @@
 import {
   formatDay,
   INTERACTION_KINDS,
+  isRealDate,
   torontoDay,
   type InteractionProposal,
   type NamedPerson,
 } from "@/core";
 import * as z from "zod/mini";
 import type { Env, Json } from "./env";
-import { isRealDate } from "./log-plan";
 import { LOG_MODEL, readModelJson, type JsonModeAi } from "./log-model";
 
 /** The API's limits on an Interaction's note and a follow-up line. */

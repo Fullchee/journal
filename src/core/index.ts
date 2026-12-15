@@ -22,6 +22,8 @@ export * from "./habit-day";
 
 export * from "./habit-filters";
 
+export * from "./habit-change";
+
 export * from "./habit-draft";
 
 export * from "./habit-places";

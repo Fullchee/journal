@@ -6,7 +6,7 @@ import {
   onRequestPost,
   onRequestPut,
 } from "@worker/api/notes";
-import { MAX_BODY_BYTES } from "@worker/lib/note-body";
+import { MAX_BODY_BYTES } from "@/core";
 import type { Env } from "@worker/lib/env";
 import { call } from "@worker/test/helpers/api";
 import { rows, sql } from "@worker/test/helpers/d1";

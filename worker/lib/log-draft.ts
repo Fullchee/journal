@@ -1,10 +1,16 @@
-import { cleanNote, isMinutes, type DraftEntry, type LogDraft, type LogEntry } from "@/core";
+import {
+  cleanNote,
+  isMinutes,
+  isRealDate,
+  type DraftEntry,
+  type LogDraft,
+  type LogEntry,
+} from "@/core";
 import {
   ASK_AGAIN,
   candidateIds,
   dayInWords,
   entryOf,
-  isRealDate,
   readCreate,
   readOneOff,
   readTime,

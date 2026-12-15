@@ -35,6 +35,10 @@ const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
 
 const dayOfMs = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
+/** A real calendar day as YYYY-MM-DD; Feb 30 fails. */
+export const isRealDate = (date: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(dayMs(date)) && dayOfMs(dayMs(date)) === date;
+
 /** The Day an instant falls on, as YYYY-MM-DD. */
 export const torontoDay = (at: Instant) => dayOfMs(wallMs(at));
 

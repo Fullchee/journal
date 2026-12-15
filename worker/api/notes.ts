@@ -1,8 +1,8 @@
-import { NoteTitle } from "@/core";
+import { MAX_BODY_BYTES, NoteTitle } from "@/core";
 import { authorize } from "@worker/lib/auth";
 import type { D1, PagesContext, SqlValue } from "@worker/lib/env";
 import { json, readJson } from "@worker/lib/json";
-import { MAX_BODY_BYTES, replaceNoteBody } from "@worker/lib/note-body";
+import { replaceNoteBody } from "@worker/lib/note-body";
 import { unlessDuplicate } from "@worker/lib/unique";
 import * as z from "zod/mini";
 
