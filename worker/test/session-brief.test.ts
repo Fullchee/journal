@@ -137,6 +137,16 @@ test("the brief returns facts and AI prose, and saves nothing", async () => {
   assert.equal(body.prose.toRaise, "Thursday");
 });
 
+test("the brief lists each night from the start Day with its length and score only", async () => {
+  const env = makeEnv();
+  await sql(
+    env,
+    "INSERT INTO sleep (date, sleep_start, sleep_end, duration_min, sleep_score) VALUES ('2026-10-31', 'a', 'b', 300, 40), ('2026-11-02', '2026-11-01T23:00', '2026-11-02T06:00', 420, 75)",
+  );
+  const body = await expectJson(call(getBrief, env, "GET /api/session-brief?start=2026-11-01"));
+  assert.deepEqual(body.facts.sleep, [{ date: "2026-11-02", durationMin: 420, sleepScore: 75 }]);
+});
+
 test("the brief counts a duration Habit once on each day it has an entry", async () => {
   const env = makeEnv();
   const today = torontoDay(new Date());

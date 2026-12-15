@@ -1,7 +1,8 @@
-import type { ActivityRow, BriefSleepNight, CloseGoal } from "@/core";
+import { ActivityRow, BriefSleepNight, isoAt, shiftDay, type CloseGoal } from "@/core";
 import { readCheckIns } from "@worker/lib/check-in-store";
 import type { Env } from "@worker/lib/env";
 import { readHabitsDone } from "@worker/lib/habits-done";
+import * as z from "zod/mini";
 
 /**
  * Every Goal in the tree active by day `asOf`, children included, with the Habits that serve it.
@@ -29,37 +30,96 @@ export async function readActiveGoals(env: Env, asOf: string): Promise<CloseGoal
   }));
 }
 
-// A Check-in's day is its Toronto day, so read one UTC day of slack either side; callers keep only their own days.
-const SLACK_MS = 86_400_000;
+const SleepNight = z.extend(BriefSleepNight, { sleepStart: z.string(), sleepEnd: z.string() });
 
-const isoAt = (day: string, plusMs: number) => new Date(Date.parse(day) + plusMs).toISOString();
+/** A Day's screen-on minutes, summed across devices. */
+const ScreenTimeDay = z.object({ day: z.string(), minutes: z.number() });
 
-/** The signal rows from `from` to `to`, inclusive, read fresh from their own tables. */
-export async function readSignals(env: Env, from: string, to: string) {
-  const [checkIns, sleep, activity, habitsDone] = await Promise.all([
+interface DayRange {
+  from: string;
+  to: string;
+}
+
+/** Every Day a Signal table holds; its last Day stops short of 9999-12-31, whose next midnight no ISO string holds. */
+export const EVERY_DAY: DayRange = { from: "0001-01-01", to: "9999-12-30" };
+
+async function readDays<Row>(
+  env: Env,
+  sql: string,
+  { from, to }: DayRange,
+  Row: z.ZodMiniType<Row>,
+) {
+  const { results } = await env.DB.prepare(sql).bind(from, to).all();
+
+  return z.array(Row).parse(results);
+}
+
+const readers = {
+  sleep: (env: Env, range: DayRange) =>
+    readDays(
+      env,
+      "SELECT date, sleep_start AS sleepStart, sleep_end AS sleepEnd, duration_min AS durationMin, sleep_score AS sleepScore FROM sleep WHERE date BETWEEN ? AND ? ORDER BY date",
+      range,
+      SleepNight,
+    ),
+  activity: (env: Env, range: DayRange) =>
+    readDays(
+      env,
+      "SELECT date, steps, moderate_min AS moderateMin, vigorous_min AS vigorousMin, resting_hr AS restingHr, avg_stress AS avgStress FROM activity WHERE date BETWEEN ? AND ? ORDER BY date",
+      range,
+      ActivityRow,
+    ),
+  screenTime: (env: Env, range: DayRange) =>
+    readDays(
+      env,
+      "SELECT day, SUM(minutes) AS minutes FROM screen_time WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day",
+      range,
+      ScreenTimeDay,
+    ),
+  // A Check-in's Day is its Toronto Day (ADR 0013), so the read runs from Toronto midnight to Toronto midnight.
+  checkIns: (env: Env, { from, to }: DayRange) =>
     readCheckIns(
       env,
       "WHERE checked_in_at >= ? AND checked_in_at < ?",
-      isoAt(from, -SLACK_MS),
-      isoAt(to, 2 * SLACK_MS),
+      isoAt(from),
+      isoAt(shiftDay(to, 1)),
     ),
-    env.DB.prepare(
-      "SELECT date, duration_min AS durationMin, sleep_score AS sleepScore FROM sleep WHERE date BETWEEN ? AND ? ORDER BY date",
-    )
-      .bind(from, to)
-      .all<BriefSleepNight>(),
-    env.DB.prepare(
-      "SELECT date, steps, moderate_min AS moderateMin, vigorous_min AS vigorousMin, resting_hr AS restingHr, avg_stress AS avgStress FROM activity WHERE date BETWEEN ? AND ? ORDER BY date",
-    )
-      .bind(from, to)
-      .all<ActivityRow>(),
+};
+
+type SignalDays = { [Kind in keyof typeof readers]: Awaited<ReturnType<(typeof readers)[Kind]>> };
+
+/**
+ * The `signals` asked for on each Day from `from` to `to`, inclusive: Signal Days oldest first, Check-ins newest first.
+ * Only those are read, so a caller that needs one table reads one.
+ */
+export async function readSignalDays<Kind extends keyof SignalDays>(
+  env: Env,
+  range: DayRange,
+  signals: readonly Kind[],
+): Promise<Pick<SignalDays, Kind>> {
+  const read = await Promise.all(
+    signals.map(async (signal) => [signal, await readers[signal](env, range)] as const),
+  );
+
+  // SAFETY: `read` holds one entry for each Kind in `signals`, read by that Kind's reader.
+  return Object.fromEntries(read) as Pick<SignalDays, Kind>;
+}
+
+/** The Signals a Weekly review or a close reads from `from` to `to`, inclusive, with the Habits done. */
+export async function readSignals(env: Env, from: string, to: string) {
+  const [signals, habitsDone] = await Promise.all([
+    readSignalDays(env, { from, to }, ["checkIns", "sleep", "activity"]),
     readHabitsDone(env, from, to),
   ]);
 
   return {
-    checkIns,
-    sleep: sleep.results,
-    activity: activity.results,
+    checkIns: signals.checkIns,
+    sleep: signals.sleep.map(({ date, durationMin, sleepScore }) => ({
+      date,
+      durationMin,
+      sleepScore,
+    })),
+    activity: signals.activity,
     habitsDone,
   };
 }

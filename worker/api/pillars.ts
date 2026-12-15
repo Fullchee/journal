@@ -2,8 +2,6 @@ import {
   Pillar,
   pillarBars,
   pillarReadFrom,
-  type ActivityDay,
-  type BriefSleepNight,
   type InteractionDay,
   type PillarBarsBody,
 } from "@/core";
@@ -13,6 +11,7 @@ import { Day } from "@worker/lib/day";
 import type { Env, PagesContext } from "@worker/lib/env";
 import { readHabits, readRecords } from "@worker/lib/habit-records";
 import { json } from "@worker/lib/json";
+import { readSignalDays } from "@worker/lib/period-reads";
 import * as z from "zod/mini";
 
 const GoalRow = z.object({
@@ -32,8 +31,12 @@ async function readGoals(env: Env) {
   return z.array(GoalRow).parse(results);
 }
 
-async function rows<Row>(env: Env, sql: string, from: string, to: string) {
-  const { results } = await env.DB.prepare(sql).bind(from, to).all<Row>();
+async function readInteractionDays(env: Env, from: string, to: string) {
+  const { results } = await env.DB.prepare(
+    "SELECT day, kind FROM interactions WHERE day BETWEEN ? AND ?",
+  )
+    .bind(from, to)
+    .all<InteractionDay>();
 
   return results;
 }
@@ -64,30 +67,15 @@ export async function onRequestGet({ request, env }: PagesContext) {
   // The Interactions read below include Circle meetups.
   await logCircleInteractions(env, now);
 
-  const [goals, habits, records, sleep, activity, strengthDays, interactions] = await Promise.all([
-    readGoals(env),
-    readHabits(env),
-    readRecords(env, from, now),
-    rows<Pick<BriefSleepNight, "date" | "durationMin">>(
-      env,
-      "SELECT date, duration_min AS durationMin FROM sleep WHERE date BETWEEN ? AND ?",
-      from,
-      to,
-    ),
-    rows<ActivityDay>(
-      env,
-      "SELECT date, moderate_min AS moderateMin, vigorous_min AS vigorousMin FROM activity WHERE date BETWEEN ? AND ?",
-      from,
-      to,
-    ),
-    readStrengthDays(env, from, to),
-    rows<InteractionDay>(
-      env,
-      "SELECT day, kind FROM interactions WHERE day BETWEEN ? AND ?",
-      from,
-      to,
-    ),
-  ]);
+  const [goals, habits, records, { sleep, activity }, strengthDays, interactions] =
+    await Promise.all([
+      readGoals(env),
+      readHabits(env),
+      readRecords(env, from, now),
+      readSignalDays(env, { from, to }, ["sleep", "activity"]),
+      readStrengthDays(env, from, to),
+      readInteractionDays(env, from, to),
+    ]);
 
   const bars = pillarBars(
     {

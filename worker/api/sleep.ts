@@ -1,6 +1,6 @@
 import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
 import type { PagesContext } from "@worker/lib/env";
-import { listDays } from "@worker/lib/signal-days";
+import { listSignalDays } from "@worker/lib/signal-days";
 import { IsoDate, writeCheck } from "@worker/lib/habit-records";
 import { json } from "@worker/lib/json";
 import * as z from "zod/mini";
@@ -36,12 +36,7 @@ const Night = z.object({
 const Nights = z.object({ rows: z.array(Night).check(z.minLength(1)) });
 
 export async function onRequestGet({ request, env }: PagesContext) {
-  return listDays(
-    request,
-    env,
-    "sleep",
-    "SELECT date, sleep_start AS sleepStart, sleep_end AS sleepEnd, duration_min AS durationMin, sleep_score AS sleepScore FROM sleep ORDER BY date DESC",
-  );
+  return listSignalDays(request, env, "sleep");
 }
 
 export async function onRequestPost({ request, env }: PagesContext) {

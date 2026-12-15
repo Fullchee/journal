@@ -1,6 +1,6 @@
 import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
 import type { PagesContext } from "@worker/lib/env";
-import { listDays } from "@worker/lib/signal-days";
+import { listSignalDays } from "@worker/lib/signal-days";
 import { IsoDate } from "@worker/lib/habit-records";
 import { json } from "@worker/lib/json";
 import * as z from "zod/mini";
@@ -31,12 +31,7 @@ const Day = z.object({
 const Days = z.object({ rows: z.array(Day).check(z.minLength(1)) });
 
 export async function onRequestGet({ request, env }: PagesContext) {
-  return listDays(
-    request,
-    env,
-    "activity",
-    "SELECT date, steps, moderate_min AS moderateMin, vigorous_min AS vigorousMin, resting_hr AS restingHr, avg_stress AS avgStress FROM activity ORDER BY date DESC",
-  );
+  return listSignalDays(request, env, "activity");
 }
 
 export async function onRequestPost({ request, env }: PagesContext) {

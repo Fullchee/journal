@@ -1,14 +1,11 @@
 import { authorizeWriter } from "@worker/lib/auth";
 import { factsOf, habitsDone, type Habit } from "@/core";
 import { writeProse } from "@worker/lib/session-brief-prose";
-import { readCheckIns } from "@worker/lib/check-in-store";
 import { readReschedules } from "@worker/lib/habit-reschedules";
 import { readHabits, readNotes, readRecords } from "@worker/lib/habit-records";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
-
-// One day of slack either side of Toronto midnight; factsOf filters by Toronto day.
-const SLACK_MS = 86_400_000;
+import { EVERY_DAY, readSignalDays } from "@worker/lib/period-reads";
 
 // Each record of the `habits`, oldest first.
 function recordsOf<Value>(byDate: Record<string, Record<string, Value>>, habits: Habit[]) {
@@ -33,16 +30,10 @@ export async function onRequestGet({ request, env }: PagesContext) {
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || Number.isNaN(Date.parse(start)))
     return json({ error: "invalid start date" }, 400);
-  const since = new Date(Date.parse(start) - SLACK_MS).toISOString();
   const now = new Date();
 
-  const [checkIns, sleep, habits, records, reschedules, notes] = await Promise.all([
-    readCheckIns(env, "WHERE checked_in_at >= ?", since),
-    env.DB.prepare(
-      "SELECT date, duration_min AS durationMin, sleep_score AS sleepScore FROM sleep WHERE date >= ? ORDER BY date",
-    )
-      .bind(start)
-      .all<{ date: string; durationMin: number; sleepScore: number | null }>(),
+  const [{ checkIns, sleep }, habits, records, reschedules, notes] = await Promise.all([
+    readSignalDays(env, { from: start, to: EVERY_DAY.to }, ["checkIns", "sleep"]),
     readHabits(env),
     readRecords(env, start, now),
     readReschedules(env),
@@ -54,7 +45,7 @@ export async function onRequestGet({ request, env }: PagesContext) {
 
   const facts = factsOf(start, now, {
     checkIns,
-    sleep: sleep.results,
+    sleep: sleep.map(({ date, durationMin, sleepScore }) => ({ date, durationMin, sleepScore })),
     habitsDone: habitsDone(habits, records, start, "9999-12-31"),
     oneOffs: {
       habits: oneOffs.map(({ id, name, startDate }) => ({ id, name, startDate })),

@@ -11,6 +11,7 @@ import { readFocusSections } from "@worker/lib/focus-sections";
 import type { Env, PagesContext } from "@worker/lib/env";
 import { readHabits, readRecords } from "@worker/lib/habit-records";
 import { json } from "@worker/lib/json";
+import { EVERY_DAY, readSignalDays } from "@worker/lib/period-reads";
 import * as z from "zod/mini";
 
 const GoalRow = z.object({
@@ -50,12 +51,6 @@ async function readTargets(env: Env) {
   };
 }
 
-async function rows<Row>(env: Env, sql: string, from: string) {
-  const { results } = await env.DB.prepare(sql).bind(from).all<Row>();
-
-  return results;
-}
-
 /** Every Goal's Target with its progress around `?day=`, a Day: its period, the one before and the one closing that week. */
 export async function onRequestGet({ request, env }: PagesContext) {
   const day = await authorizedDay(request, env);
@@ -69,24 +64,10 @@ export async function onRequestGet({ request, env }: PagesContext) {
     day,
   );
 
-  const [habits, records, activity, sleep, screenTime, sections] = await Promise.all([
+  const [habits, records, signals, sections] = await Promise.all([
     readHabits(env),
     readRecords(env, from, new Date()),
-    rows<{ date: string; moderateMin: number | null; vigorousMin: number | null }>(
-      env,
-      "SELECT date, moderate_min AS moderateMin, vigorous_min AS vigorousMin FROM activity WHERE date >= ?",
-      from,
-    ),
-    rows<{ date: string; durationMin: number }>(
-      env,
-      "SELECT date, duration_min AS durationMin FROM sleep WHERE date >= ?",
-      from,
-    ),
-    rows<{ day: string; minutes: number }>(
-      env,
-      "SELECT day, SUM(minutes) AS minutes FROM screen_time WHERE day >= ? GROUP BY day",
-      from,
-    ),
+    readSignalDays(env, { from, to: EVERY_DAY.to }, ["activity", "sleep", "screenTime"]),
     readFocusSections(env, from),
   ]);
 
@@ -97,9 +78,7 @@ export async function onRequestGet({ request, env }: PagesContext) {
       habits,
       sources: {
         ...records,
-        activity,
-        sleep,
-        screenTime,
+        ...signals,
         focusTime: focusMinutesByDay(sections),
       },
     },

@@ -3,6 +3,7 @@ import { Day } from "@worker/lib/day";
 import { Device } from "@worker/lib/device";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
+import { EVERY_DAY, readSignalDays } from "@worker/lib/period-reads";
 import * as z from "zod/mini";
 
 // A fall-back Day lasts 25 hours.
@@ -27,13 +28,11 @@ export async function onRequestGet({ request, env }: PagesContext) {
 
   if (!from.success) return json({ error: "invalid from" }, 400);
 
-  const { results } = await env.DB.prepare(
-    "SELECT day, SUM(minutes) AS minutes FROM screen_time WHERE day >= ? GROUP BY day ORDER BY day",
-  )
-    .bind(from.data)
-    .all();
+  const { screenTime } = await readSignalDays(env, { from: from.data, to: EVERY_DAY.to }, [
+    "screenTime",
+  ]);
 
-  return json({ days: results });
+  return json({ days: screenTime });
 }
 
 /**

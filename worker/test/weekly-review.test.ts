@@ -104,6 +104,17 @@ test("it returns only that week's rows, by Toronto day, and the saved retro", as
   assert.deepEqual(body.existing, { id: 1, body: "Saved" });
 });
 
+test("a night shows its length and score only", async () => {
+  const env = await envWith();
+  await seedWeek(env);
+
+  const { days } = await expectJson(
+    call(onRequestGet, env, "GET /api/weekly-review?week=2026-W45"),
+  );
+
+  assert.deepEqual(days[1].sleep, { date: "2026-11-03", durationMin: 420, sleepScore: 80 });
+});
+
 test("a work Reflection for the week never shows as the saved retro", async () => {
   const env = await envWith();
   await sql(
