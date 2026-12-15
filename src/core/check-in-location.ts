@@ -1,9 +1,8 @@
-import * as z from "zod/mini";
-
 /** Where the device was when a Check-in was saved, in decimal degrees. */
-export const Position = z.object({ latitude: z.number(), longitude: z.number() });
-
-export type Position = z.infer<typeof Position>;
+export interface Position {
+  latitude: number;
+  longitude: number;
+}
 
 // A fix says where the owner was only within this long of when it was taken.
 const FIX_HOLDS_MS = 60 * 60_000;

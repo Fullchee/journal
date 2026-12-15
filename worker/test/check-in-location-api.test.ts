@@ -4,7 +4,7 @@ import { onRequestGet, onRequestPatch, onRequestPost } from "@worker/api/check-i
 import type { Env } from "@worker/lib/env";
 import { call } from "@worker/test/helpers/api";
 import { sql } from "@worker/test/helpers/d1";
-import { makeEnv, type RequestBody } from "@worker/test/helpers/env";
+import { makeEnv } from "@worker/test/helpers/env";
 import { expectJson } from "@worker/test/helpers/json";
 
 const HOME = { latitude: 43.6532, longitude: -79.3832 };
@@ -277,25 +277,5 @@ const badQueries: [string, string][] = [
 for (const [name, query] of badQueries) {
   test(`GET rejects ${name}`, async () => {
     assert.equal((await call(onRequestGet, makeEnv(), `GET /api/check-ins?${query}`)).status, 400);
-  });
-}
-
-const badPatches: [string, Record<string, RequestBody>][] = [
-  ["a latitude without a longitude", { latitude: 43 }],
-  ["a longitude without a latitude", { longitude: -79 }],
-  ["a latitude past the pole", { latitude: -90.5, longitude: 0 }],
-  ["a longitude past 180", { latitude: 0, longitude: 180.5 }],
-  ["a string coordinate", { latitude: "43", longitude: -79 }],
-  ["a bad fix time", { latitude: 43, longitude: -79, fixedAt: "soon" }],
-];
-
-for (const [name, body] of badPatches) {
-  test(`PATCH rejects ${name}`, async () => {
-    const env = makeEnv();
-    const { id } = await saveAt(env, "Home");
-    assert.equal(
-      (await call(onRequestPatch, env, "PATCH /api/check-ins", { body: { id, ...body } })).status,
-      400,
-    );
   });
 }

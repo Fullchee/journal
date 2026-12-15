@@ -11,6 +11,7 @@ import {
   torontoDay,
   torontoTime,
 } from "./calendar";
+import type { CheckInPatch } from "./check-in-change";
 import { amountLabel } from "./check-in-mood";
 import type { LogEntry } from "./log-api";
 import { minutesPast18, Night } from "./sleep-summary";
@@ -501,25 +502,6 @@ export function byDay<C extends Dated>(checkIns: C[]) {
 export type DetailField = "place" | "doing" | "feelings" | "note" | "tense" | "low" | "tired";
 
 export type EditField = "time" | "zone" | DetailField;
-
-/** Exact optionals: a patch names only the fields it changes, and stored ones went through JSON, which drops undefined. */
-export const CheckInPatch = z.object({
-  score: z.exactOptional(CheckIn.shape.score),
-  place: z.exactOptional(CheckIn.shape.place),
-  doing: z.exactOptional(CheckIn.shape.doing),
-  tense: z.exactOptional(CheckIn.shape.tense),
-  low: z.exactOptional(CheckIn.shape.low),
-  tired: z.exactOptional(CheckIn.shape.tired),
-  pleasantness: z.exactOptional(CheckIn.shape.pleasantness),
-  feelingEnergy: z.exactOptional(CheckIn.shape.feelingEnergy),
-  thought: z.exactOptional(CheckIn.shape.thought),
-  inControl: z.exactOptional(CheckIn.shape.inControl),
-  parts: z.exactOptional(CheckIn.shape.parts),
-  note: z.exactOptional(CheckIn.shape.note),
-  checkedInAt: z.exactOptional(CheckIn.shape.checkedInAt),
-});
-
-export type CheckInPatch = z.infer<typeof CheckInPatch>;
 
 /** What the edit popovers change; `when` is a datetime-local value in local time. */
 export interface CheckInDraft {

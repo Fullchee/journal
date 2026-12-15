@@ -1,31 +1,24 @@
-import { AMOUNTS, CheckIn, fixHolds, SELF, zoneOf, type PartRef } from "@/core";
+import {
+  CheckInChangeRequest,
+  fixHolds,
+  Latitude,
+  Longitude,
+  NewCheckIn,
+  SELF,
+  zoneOf,
+  type PartRef,
+} from "@/core";
 import { authorize, authorizedBody } from "@worker/lib/auth";
 import {
   guessPlace,
   insertCheckIn,
   placeQueryFor,
   readCheckIns,
-  Score,
   type PlaceQuery,
 } from "@worker/lib/check-in-store";
 import type { Env, PagesContext, SqlValue } from "@worker/lib/env";
 import { json, readJson } from "@worker/lib/json";
-import { ClientId } from "@worker/lib/uuid";
 import * as z from "zod/mini";
-
-const MAX_SHORT = 200;
-
-// Tense (`tense`), Low and Tired are 0 None, 1 Some, 2 A lot (matches the check_ins CHECK).
-const Amount = z.nullable(z.int().check(z.gte(0), z.lte(AMOUNTS.length - 1)));
-
-// Matches the check_ins CHECKs on latitude and longitude.
-const Latitude = z.number().check(z.gte(-90), z.lte(90));
-const Longitude = z.number().check(z.gte(-180), z.lte(180));
-
-const Instant = z.string().check(
-  z.maxLength(MAX_SHORT),
-  z.refine((at) => !Number.isNaN(Date.parse(at))),
-);
 
 // A missing query value is "", which Number would read as 0.
 const coordinate = (raw: string | null) => (raw === null || raw === "" ? NaN : Number(raw));
@@ -78,12 +71,6 @@ export async function onRequestGet({ request, env }: PagesContext) {
   return json({ checkIns: await readCheckIns(env) });
 }
 
-const NewCheckIn = z.object({
-  score: Score,
-  note: z._default(z.string(), ""),
-  clientId: z._default(z.nullable(ClientId), null),
-});
-
 export async function onRequestPost({ request, env }: PagesContext) {
   const body = await authorizedBody({ request, env }, NewCheckIn, "invalid check-in");
 
@@ -93,40 +80,6 @@ export async function onRequestPost({ request, env }: PagesContext) {
 
   return json(checkIn, created ? 201 : 200);
 }
-
-const OptionalId = z.optional(z.int());
-
-const Place = z.string().check(z.maxLength(MAX_SHORT));
-
-const OptionalClientId = z.optional(ClientId);
-
-/**
- * A PATCH changes only the fields it sends. An offline client may not know the server id yet,
- * so it names the Check-in by the `clientId` it created it with; an `id` of the wrong type falls back to it.
- */
-const Details = z.object({
-  id: z.catch(OptionalId, undefined),
-  clientId: z.catch(OptionalClientId, undefined),
-  note: z.optional(z.string()),
-  place: z.optional(Place),
-  doing: z.optional(z.string()),
-  thought: z.optional(z.string()),
-  inControl: z.optional(CheckIn.shape.inControl),
-  parts: z.optional(CheckIn.shape.parts),
-  tense: z.optional(Amount),
-  low: z.optional(Amount),
-  tired: z.optional(Amount),
-  pleasantness: z.optional(CheckIn.shape.pleasantness),
-  feelingEnergy: z.optional(CheckIn.shape.feelingEnergy),
-  score: z.optional(Score),
-  latitude: z.optional(Latitude),
-  longitude: z.optional(Longitude),
-  // When the GPS fix was taken; a position queued offline replays hours later.
-  fixedAt: z.optional(Instant),
-  checkedInAt: z.optional(Instant),
-});
-
-type Details = z.infer<typeof Details>;
 
 // Each field a PATCH may change, and its column.
 const COLUMNS = {
@@ -162,7 +115,7 @@ const FIELDS = [
 ] as const satisfies (keyof typeof COLUMNS)[];
 
 // Null when neither names one; undefined when no Check-in has that `clientId`.
-async function idOf(env: PagesContext["env"], { id, clientId }: Details) {
+async function idOf(env: PagesContext["env"], { id, clientId }: CheckInChangeRequest) {
   if (id !== undefined) return id;
 
   if (clientId === undefined) return null;
@@ -174,7 +127,7 @@ async function idOf(env: PagesContext["env"], { id, clientId }: Details) {
   return results[0]?.id;
 }
 
-const valueOf = (details: Details, field: (typeof FIELDS)[number]): SqlValue => {
+const valueOf = (details: CheckInChangeRequest, field: (typeof FIELDS)[number]): SqlValue => {
   const value = details[field] ?? null;
 
   return field === "checkedInAt" && value !== null ? new Date(value).toISOString() : value;
@@ -188,7 +141,7 @@ const linkPart = (env: Env, checkIn: number, part: PartRef, inControl: 0 | 1) =>
   ).bind(checkIn, inControl, part.id);
 
 /** The statements that save who is in control and the Parts present; a field left out keeps its saved answer. */
-function partStatements(env: Env, checkIn: number, { inControl, parts }: Details) {
+function partStatements(env: Env, checkIn: number, { inControl, parts }: CheckInChangeRequest) {
   const statements = [];
 
   if (inControl !== undefined) {
@@ -220,7 +173,7 @@ function partStatements(env: Env, checkIn: number, { inControl, parts }: Details
 }
 
 // A fix only fits a Check-in near when it was taken; one sent without `fixedAt` was taken just now.
-const isStaleFix = ({ latitude, fixedAt }: Details, savedAt: string) =>
+const isStaleFix = ({ latitude, fixedAt }: CheckInChangeRequest, savedAt: string) =>
   latitude !== undefined && !fixHolds(fixedAt ?? new Date().toISOString(), savedAt);
 
 /** Changes only the fields sent; the rest keep their saved values. */
@@ -229,16 +182,10 @@ export async function onRequestPatch({ request, env }: PagesContext) {
 
   if (viewer instanceof Response) return viewer;
 
-  const details = await readJson(request, Details);
+  const details = await readJson(request, CheckInChangeRequest);
   const id = details === null ? null : await idOf(env, details);
 
-  // A position is one reading, so half of it is never saved.
-  if (
-    details === null ||
-    id === null ||
-    (details.latitude === undefined) !== (details.longitude === undefined)
-  )
-    return json({ error: "invalid details" }, 400);
+  if (details === null || id === null) return json({ error: "invalid details" }, 400);
 
   if (id === undefined) return json({ error: "not found" }, 404);
 

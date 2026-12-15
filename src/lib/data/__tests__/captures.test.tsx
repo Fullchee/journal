@@ -22,7 +22,7 @@ import {
   useCreateCheckIn,
   useUpdateCheckIn,
   type CheckInsBody,
-  type NewCheckIn,
+  type QueuedCheckIn,
 } from "@/lib/data/check-ins";
 import { connectionsQuery, useLogInteraction } from "@/lib/data/connections";
 import { shouldPersistMutation } from "@/lib/data/data-provider";
@@ -36,7 +36,7 @@ import { queryWrapper } from "@test/query";
 jest.mock("expo-crypto", () => {
   let next = 0;
 
-  return { randomUUID: () => `uuid-${++next}` };
+  return { randomUUID: () => `00000000-0000-4000-8000-${String(++next).padStart(12, "0")}` };
 });
 
 // A stand-in for journal's API: it records each write and answers like the real endpoints.
@@ -53,8 +53,8 @@ function fakeServer() {
 
       if (failure !== undefined) throw failure;
 
-      // SAFETY: create() POSTs a NewCheckIn to /api/check-ins.
-      const { score, note } = body as NewCheckIn;
+      // SAFETY: create() POSTs a QueuedCheckIn to /api/check-ins.
+      const { score, note } = body as QueuedCheckIn;
       const row = checkIn({ id: nextId++, checkedInAt: server.now, score, note });
 
       checkIns = [row, ...checkIns];

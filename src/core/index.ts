@@ -4,6 +4,8 @@ export * from "./alarms";
 
 export * from "./calendar";
 
+export * from "./check-in-change";
+
 export * from "./check-in-location";
 
 export * from "./check-in-mood";
@@ -11,6 +13,8 @@ export * from "./check-in-mood";
 export * from "./check-in-prompt";
 
 export * from "./check-in-view";
+
+export * from "./client-id";
 
 export * from "./connection-notifications";
 

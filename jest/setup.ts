@@ -64,7 +64,7 @@ jest.mock("uniwind", () => ({
 // expo-auth-session still needs the rest of the module for its PKCE challenge.
 jest.mock("expo-crypto", () => ({
   ...jest.requireActual<typeof ExpoCrypto>("expo-crypto"),
-  randomUUID: () => "uuid-1",
+  randomUUID: () => "0b7e4a52-6c1d-4e8f-9a3b-5d2c7f1e8a90",
 }));
 
 // Its views are native components with no view manager under Jest; the shipped mock renders the Markdown as plain text.

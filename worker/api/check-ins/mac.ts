@@ -1,9 +1,9 @@
 import { authorizedBody, authorizeWriter } from "@worker/lib/auth";
-import { insertCheckIn, Score } from "@worker/lib/check-in-store";
+import { insertCheckIn } from "@worker/lib/check-in-store";
 import type { PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
 import { Label } from "@worker/lib/pomodoro";
-import { ClientId } from "@worker/lib/uuid";
+import { ClientId, Score } from "@/core";
 import * as z from "zod/mini";
 
 // The zone follows from the score, so the lock screen's Storm to Sun picker sends only the score.

@@ -5,10 +5,14 @@ import * as z from "zod/mini";
 import {
   ActivityRow,
   CheckIn,
-  CheckInPatch,
+  CheckInChange,
+  type CheckInChangeRequest,
+  ClientId,
   clockLabel,
+  Instant,
+  NewCheckIn,
   PLACES,
-  Position,
+  type Position,
   SleepNight,
   withPast,
   partOptions,
@@ -36,46 +40,36 @@ export interface CheckInsBody {
 
 const CheckInsResponse = z.object({ checkIns: z.array(CheckIn) });
 
-/**
- * `clientId` makes a replayed create idempotent once journal upserts by it; `checkedInAt` is when the owner tapped.
- */
-const NewCheckIn = z.object({
-  clientId: z.string(),
-  score: z.number(),
+/** A create this phone queued always names its clientId and when the owner tapped. */
+const QueuedCheckIn = z.extend(NewCheckIn, {
+  clientId: ClientId,
   note: z.string(),
-  checkedInAt: z.string(),
+  checkedInAt: Instant,
 });
 
-export type NewCheckIn = z.infer<typeof NewCheckIn>;
-
-// When the GPS fix was taken, so a position queued offline still matches its Check-in on replay.
-const FixedAt = z.exactOptional(z.string());
+export type QueuedCheckIn = z.infer<typeof QueuedCheckIn>;
 
 /** `checkIn` is a saved Check-in's id, or the clientId of one still queued. */
-const CheckInChange = z.object({
-  checkIn: z.union([z.number(), z.string()]),
-  patch: z.extend(CheckInPatch, {
-    latitude: z.exactOptional(Position.shape.latitude),
-    longitude: z.exactOptional(Position.shape.longitude),
-    fixedAt: FixedAt,
-  }),
+const QueuedChange = z.object({
+  checkIn: z.union([z.int(), ClientId]),
+  patch: CheckInChange,
 });
 
-export type CheckInChange = z.infer<typeof CheckInChange>;
+export type QueuedChange = z.infer<typeof QueuedChange>;
 
-const CREATE: CaptureKind<NewCheckIn> = { key: ["check-ins", "create"], variables: NewCheckIn };
-
-const UPDATE: CaptureKind<CheckInChange> = {
-  key: ["check-ins", "update"],
-  variables: CheckInChange,
+const CREATE: CaptureKind<QueuedCheckIn> = {
+  key: ["check-ins", "create"],
+  variables: QueuedCheckIn,
 };
+
+const UPDATE: CaptureKind<QueuedChange> = { key: ["check-ins", "update"], variables: QueuedChange };
 
 const CHECK_INS_KEY = ["check-ins"];
 
 // A queued create replayed late would be stamped with the replay time; past this gap the time is put back.
 const LATE_REPLAY_MS = 60_000;
 
-const asShown = ({ clientId, score, note, checkedInAt }: NewCheckIn, index: number) => ({
+const asShown = ({ clientId, score, note, checkedInAt }: QueuedCheckIn, index: number) => ({
   ...blankCheckIn(score, checkedInAt),
   id: -(index + 1),
   clientId,
@@ -86,7 +80,7 @@ const asShown = ({ clientId, score, note, checkedInAt }: NewCheckIn, index: numb
 const matches = (row: ShownCheckIn, checkIn: number | string) =>
   Number.isSafeInteger(checkIn) ? row.id === checkIn : row.clientId === String(checkIn);
 
-const applyChange = (row: ShownCheckIn, { patch }: CheckInChange): ShownCheckIn => {
+const applyChange = (row: ShownCheckIn, { patch }: QueuedChange): ShownCheckIn => {
   const { latitude: _latitude, longitude: _longitude, fixedAt: _fixedAt, ...fields } = patch;
 
   return fields.score === undefined
@@ -96,8 +90,8 @@ const applyChange = (row: ShownCheckIn, { patch }: CheckInChange): ShownCheckIn 
 
 interface Unsent {
   previous: ShownCheckIn[];
-  creates: NewCheckIn[];
-  changes: CheckInChange[];
+  creates: QueuedCheckIn[];
+  changes: QueuedChange[];
 }
 
 /**
@@ -136,8 +130,8 @@ function withUnsentCheckIns(
 
 // A capture that just finished but still reads as pending until TanStack records it.
 interface Settled {
-  create?: NewCheckIn;
-  change?: CheckInChange;
+  create?: QueuedCheckIn;
+  change?: QueuedChange;
 }
 
 const withUnsent = (client: QueryClient, body: CheckInsBody, settled: Settled = {}) =>
@@ -169,14 +163,20 @@ function savedIdOf(client: QueryClient, checkIn: number | string) {
         ?.checkIns.find((row) => row.clientId === String(checkIn) && row.id > 0)?.id;
 }
 
-async function create(client: QueryClient, newCheckIn: NewCheckIn) {
+async function create(client: QueryClient, newCheckIn: QueuedCheckIn) {
   const saved = await apiFetch("/api/check-ins", { method: "POST", body: newCheckIn }, CheckIn);
   const late = Date.parse(saved.checkedInAt) - Date.parse(newCheckIn.checkedInAt) > LATE_REPLAY_MS;
 
   const row = late
     ? await apiFetch(
         "/api/check-ins",
-        { method: "PATCH", body: { id: saved.id, checkedInAt: newCheckIn.checkedInAt } },
+        {
+          method: "PATCH",
+          body: {
+            id: saved.id,
+            checkedInAt: newCheckIn.checkedInAt,
+          } satisfies CheckInChangeRequest,
+        },
         CheckIn,
       )
     : saved;
@@ -207,14 +207,16 @@ const storeSaved = (client: QueryClient, checkIn: number | string, saved: CheckI
       },
   );
 
-async function update(client: QueryClient, { checkIn, patch }: CheckInChange) {
+async function update(client: QueryClient, { checkIn, patch }: QueuedChange) {
   const id = savedIdOf(client, checkIn);
 
   const saved = await apiFetch(
     "/api/check-ins",
     {
       method: "PATCH",
-      body: id === undefined ? { clientId: checkIn, ...patch } : { id, ...patch },
+      body: (id === undefined
+        ? { clientId: String(checkIn), ...patch }
+        : { id, ...patch }) satisfies CheckInChangeRequest,
     },
     CheckIn,
   );
@@ -232,7 +234,7 @@ function describedChange({
   longitude: _longitude,
   fixedAt: _fixedAt,
   ...answers
-}: CheckInChange["patch"]) {
+}: CheckInChange) {
   return [
     ...Object.values(answers),
     inControlName(inControl),
@@ -259,12 +261,12 @@ export function registerCheckInCaptures(client: QueryClient) {
 
   client.setMutationDefaults(CREATE.key, {
     ...shared,
-    mutationFn: (newCheckIn: NewCheckIn) => create(client, newCheckIn),
+    mutationFn: (newCheckIn: QueuedCheckIn) => create(client, newCheckIn),
     onSettled: (_saved, error, newCheckIn) => settle(error, { create: newCheckIn }),
   });
   client.setMutationDefaults(UPDATE.key, {
     ...shared,
-    mutationFn: (change: CheckInChange) => update(client, change),
+    mutationFn: (change: QueuedChange) => update(client, change),
     onSettled: (_saved, error, change) => settle(error, { change }),
   });
 
@@ -280,7 +282,7 @@ export const useCheckIns = () => useQuery(checkInsQuery);
 
 /** Queued: shows at once, saves when online. */
 export function useCreateCheckIn() {
-  const { mutate } = useMutation<CheckIn, Error, NewCheckIn>({ mutationKey: CREATE.key });
+  const { mutate } = useMutation<CheckIn, Error, QueuedCheckIn>({ mutationKey: CREATE.key });
 
   return (score: number, checkedInAt: string) => {
     const clientId = randomUUID();
@@ -292,9 +294,9 @@ export function useCreateCheckIn() {
 
 /** Queued: details and location of a Check-in, saved or still queued. */
 export function useUpdateCheckIn() {
-  const { mutate } = useMutation<CheckIn, Error, CheckInChange>({ mutationKey: UPDATE.key });
+  const { mutate } = useMutation<CheckIn, Error, QueuedChange>({ mutationKey: UPDATE.key });
 
-  return (checkIn: number | string, patch: CheckInChange["patch"]) => mutate({ checkIn, patch });
+  return (checkIn: number | string, patch: CheckInChange) => mutate({ checkIn, patch });
 }
 
 /** What a list edit or the Check-in form saves against: the saved id, or the clientId while still queued. */

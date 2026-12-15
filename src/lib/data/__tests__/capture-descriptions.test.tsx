@@ -8,8 +8,8 @@ import {
   guessPlace,
   useCreateCheckIn,
   useUpdateCheckIn,
-  type CheckInChange,
-  type NewCheckIn,
+  type QueuedChange,
+  type QueuedCheckIn,
 } from "@/lib/data/check-ins";
 import { useLogInteraction } from "@/lib/data/connections";
 import { useCheckHabit, type HabitCheck } from "@/lib/data/habits";
@@ -27,7 +27,7 @@ interface ReachOut {
   requestId: string;
 }
 
-type StoredVariables = NewCheckIn | CheckInChange | HabitCheck | Partial<HabitCheck> | ReachOut;
+type StoredVariables = QueuedCheckIn | QueuedChange | HabitCheck | Partial<HabitCheck> | ReachOut;
 
 /** What the persister hands back after a restart: a capture the server refused. */
 
@@ -73,7 +73,7 @@ describe("refused captures", () => {
   it("name a Check-in by its time, zone and note", async () => {
     const messages = await messagesFor(
       refused(["check-ins", "create"], {
-        clientId: "c1",
+        clientId: "3f8a2b1c-4d5e-4f60-a7b8-c9d0e1f2a3b4",
         score: 3,
         note: "rough day",
         checkedInAt: "2026-11-10T12:00:00Z",

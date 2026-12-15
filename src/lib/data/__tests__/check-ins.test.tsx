@@ -186,12 +186,12 @@ describe("a saved Check-in capture", () => {
     const { client, result } = await renderCaptures();
 
     await act(() => {
-      result.current.update("uuid-9", { doing: "Reading" });
+      result.current.update("9b2c4d6e-1f3a-4b5c-8d7e-0a1b2c3d4e5f", { doing: "Reading" });
     });
     await settled(client);
 
     expect(jest.mocked(apiFetch).mock.lastCall?.[1]).toMatchObject({
-      body: { clientId: "uuid-9", doing: "Reading" },
+      body: { clientId: "9b2c4d6e-1f3a-4b5c-8d7e-0a1b2c3d4e5f", doing: "Reading" },
     });
     expect(shown(client).map((c) => c.id)).toEqual([3]);
   });

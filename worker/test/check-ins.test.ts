@@ -360,21 +360,12 @@ test("PATCH by a clientId no Check-in has is not found", async () => {
   );
 });
 
+// Field checks live in @/core's CheckInChangeRequest; these show the Worker refuses what it refuses.
 const invalidDetails: [string, RequestBody][] = [
   ["a missing id", { place: "home" }],
   ["a clientId that is not a UUID", { clientId: "abc", place: "home" }],
-  ["a non-string place", { id: 1, place: 3 }],
-  ["a Tense amount above A lot", { id: 1, tense: 3 }],
-  ["a Tired amount above A lot", { id: 1, tired: 3 }],
-  ["a fractional Low amount", { id: 1, low: 1.5 }],
-  ["a negative Low amount", { id: 1, low: -1 }],
-  ["a pleasantness off the quadrant", { id: 1, pleasantness: "Neutral" }],
-  ["a feeling energy off the quadrant", { id: 1, feelingEnergy: "Medium" }],
-  ["a score of 0", { id: 1, score: 0 }],
   ["a score of 9", { id: 1, score: 9 }],
-  ["a fractional score", { id: 1, score: 3.5 }],
-  ["an unparseable time", { id: 1, checkedInAt: "yesterday-ish" }],
-  ["a non-string time", { id: 1, checkedInAt: 5 }],
+  ["half a position", { id: 1, latitude: 43 }],
   ["a body that is not JSON", "nope"],
 ];
 

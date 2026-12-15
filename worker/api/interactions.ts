@@ -1,11 +1,10 @@
-import { InteractionKind } from "@/core";
+import { ClientId, InteractionKind } from "@/core";
 import { connectionsExist } from "@worker/lib/connections-exist";
 import { Day } from "@worker/lib/day";
 import type { Env, PagesContext, SqlValue } from "@worker/lib/env";
 import { MAX_FOLLOW_UP, MAX_NOTE } from "@worker/lib/interaction-model";
 import { json, readJson } from "@worker/lib/json";
 import { authorizedRowId } from "@worker/lib/row-id";
-import { ClientId } from "@worker/lib/uuid";
 import * as z from "zod/mini";
 
 type InteractionContext = PagesContext<"id">;

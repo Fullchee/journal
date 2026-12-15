@@ -3,7 +3,7 @@ import { Device } from "@worker/lib/device";
 import type { Env, PagesContext } from "@worker/lib/env";
 import { json } from "@worker/lib/json";
 import { Instant, Label, PlannedMinutes } from "@worker/lib/pomodoro";
-import { ClientId } from "@worker/lib/uuid";
+import { ClientId } from "@/core";
 import * as z from "zod/mini";
 
 const MINUTE_MS = 60_000;
