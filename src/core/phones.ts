@@ -27,11 +27,19 @@ export type PhonesBody = z.infer<typeof PhonesBody>;
 /** A Phone unseen this many Days drops off the list; its Phone settings stay for when it comes back. */
 export const PHONE_SEEN_DAYS = 30;
 
-/** The Habits as `device` rings them: its Phone settings turn an Alarm off or move it to another time. */
-export function habitsOnPhone(habits: Habit[], settings: PhoneSetting[], device: string): Habit[] {
-  const mine = new Map(
+/** `device`'s Phone settings by Habit id; a Phone holds at most one setting per Habit. */
+export function phoneSettingsFor(
+  settings: PhoneSetting[],
+  device: string,
+): Map<string, PhoneSetting> {
+  return new Map(
     settings.flatMap((setting) => (setting.device === device ? [[setting.habitId, setting]] : [])),
   );
+}
+
+/** The Habits as `device` rings them: its Phone settings turn an Alarm off or move it to another time. */
+export function habitsOnPhone(habits: Habit[], settings: PhoneSetting[], device: string): Habit[] {
+  const mine = phoneSettingsFor(settings, device);
 
   return habits.map((habit) => {
     const setting = mine.get(habit.id);

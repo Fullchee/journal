@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { habitsOnPhone, type PhoneSetting } from "@/core/phones";
+import { habitsOnPhone, phoneSettingsFor, type PhoneSetting } from "@/core/phones";
 import { makeHabit } from "./helpers/habit";
 
 const run = makeHabit({ id: "run", alarm: { time: "07:00", kind: "alarm", sound: "default" } });
@@ -28,4 +28,11 @@ test("a Phone setting turns an Alarm off or moves its time on that Phone only, k
 
 test("a Phone with no settings rings every Alarm at the Habit's time", () => {
   assert.deepEqual(habitsOnPhone([run, read], settings, "new-phone"), [run, read]);
+});
+
+test("a Phone's settings are only its own, keyed by Habit", () => {
+  assert.deepEqual(
+    phoneSettingsFor(settings, "pixel-8"),
+    new Map([["run", { habitId: "run", device: "pixel-8", time: "06:45" }]]),
+  );
 });

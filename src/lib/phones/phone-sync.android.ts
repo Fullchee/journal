@@ -4,7 +4,7 @@ import * as TaskManager from "expo-task-manager";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 
-import { quietedRing, type PhoneSetting, PhonesBody } from "@/core";
+import { phoneSettingsFor, quietedRing, type PhoneSetting, PhonesBody } from "@/core";
 
 import { rewriteRings } from "@/lib/alarms/scheduled-rings";
 import { syncSilenced } from "@/lib/alarms/silenced-alarms";
@@ -22,16 +22,14 @@ const TASK_INTERVAL_MINUTES = 15;
  * stops ringing, and one silenced today skips today's ring. A new time waits for the app to open and reschedule.
  */
 function quietRings(settings: PhoneSetting[], silenced: string[], now: Date) {
-  const { device } = thisPhone();
-
-  const off = new Set(
-    settings.flatMap((setting) =>
-      setting.device === device && setting.time === null ? [setting.habitId] : [],
-    ),
-  );
+  const mine = phoneSettingsFor(settings, thisPhone().device);
 
   return rewriteRings(({ habitId, trigger }) =>
-    quietedRing(trigger, { off: off.has(habitId), silenced: silenced.includes(habitId) }, now),
+    quietedRing(
+      trigger,
+      { off: mine.get(habitId)?.time === null, silenced: silenced.includes(habitId) },
+      now,
+    ),
   );
 }
 
