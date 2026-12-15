@@ -1,6 +1,6 @@
-import { draftFor, parseCloseDraft, type CloseDraft, type CloseSourcesBody } from "@/core";
+import { CloseDraftReply, draftFor, type CloseDraft, type CloseSourcesBody } from "@/core";
 import type { Ai } from "@worker/lib/env";
-import { MODEL } from "@worker/lib/session-brief-prose";
+import { askModel } from "@worker/lib/model";
 
 const PROMPT = `You help close a quarter or a year of a personal journal, given as JSON.
 "sources" are the reflections written during the period (a null body was never written). "signals" are facts read from the period's data. "goals" are the active Goals, each with its felt why and the Habits that serve it.
@@ -15,18 +15,11 @@ export async function writeCloseDraft(
   ai: Ai,
   sources: CloseSourcesBody,
 ): Promise<CloseDraft | null> {
-  try {
-    const { response } = await ai.run(MODEL, {
-      messages: [
-        { role: "system", content: PROMPT },
-        { role: "user", content: JSON.stringify(sources) },
-      ],
-    });
+  const reply = await askModel(ai, {
+    system: PROMPT,
+    user: JSON.stringify(sources),
+    reply: CloseDraftReply,
+  });
 
-    const reply = parseCloseDraft(response);
-
-    return reply && draftFor(sources.kind, sources.goals, reply);
-  } catch {
-    return null;
-  }
+  return reply && draftFor(sources.kind, sources.goals, reply);
 }

@@ -1,10 +1,10 @@
 import { HabitDetails, HabitName, Kind, CUE_TYPES, RecordStyle } from "@/core";
 import * as z from "zod/mini";
-import type { Env, Json } from "./env";
+import type { Ai, Env, Json } from "./env";
 import { readHabits } from "./habit-records";
-import { LOG_MODEL, readModelJson, type JsonModeAi } from "./log-model";
 import { readTime } from "./log-entry";
 import { MAX_TEXT, MessageText } from "./log-thread";
+import { askModel } from "./model";
 
 // Longer than any HH:MM answer, so a rambling reply is dropped before it is parsed.
 const MAX_TIME_TEXT = 200;
@@ -55,6 +55,9 @@ const ModelDetails = z.object({
 });
 
 type ModelDetails = z.infer<typeof ModelDetails>;
+
+// An off-format reply guesses nothing, so the owner fills in the whole form.
+const LenientDetails = z.catch(ModelDetails, {});
 
 /** What the model may point at: the Habits a new one can stack after and the Goals it can serve. */
 interface DetailsContext {
@@ -115,9 +118,7 @@ const present = (fields: Proposed) =>
   Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
 
 /** The model's reply is untrusted, so only fields that check out reach the form; the owner fills in the rest. */
-function detailsOf(reply: ModelDetails | null, ctx: DetailsContext): HabitDetails {
-  if (reply === null) return {};
-
+function detailsOf(reply: ModelDetails, ctx: DetailsContext): HabitDetails {
   return HabitDetails.parse(
     present({
       ...cueOf(reply, ctx),
@@ -128,30 +129,17 @@ function detailsOf(reply: ModelDetails | null, ctx: DetailsContext): HabitDetail
   );
 }
 
-/** The one call to Workers AI for a new Habit's details; throws when the model can't be reached. */
-async function askDetailsModel(
-  ai: JsonModeAi,
+const askDetailsModel = (
+  ai: Ai,
   ctx: DetailsContext,
   { name, kind, record, text }: DetailsRequest,
-) {
-  const { response } = await ai.run(LOG_MODEL, {
-    messages: [
-      { role: "system", content: `${PROMPT}\n\nContext: ${JSON.stringify(ctx)}` },
-      {
-        role: "user",
-        content: JSON.stringify({
-          name,
-          kind,
-          record,
-          ...(text !== undefined && { sentence: text }),
-        }),
-      },
-    ],
-    response_format: { type: "json_schema", json_schema: SCHEMA },
+) =>
+  askModel(ai, {
+    system: `${PROMPT}\n\nContext: ${JSON.stringify(ctx)}`,
+    user: JSON.stringify({ name, kind, record, ...(text !== undefined && { sentence: text }) }),
+    reply: LenientDetails,
+    jsonSchema: SCHEMA,
   });
-
-  return readModelJson(response, ModelDetails);
-}
 
 /** The new Habit's details, or null when Workers AI can't be reached. */
 export async function readHabitDetails(
@@ -159,10 +147,7 @@ export async function readHabitDetails(
   request: DetailsRequest,
 ): Promise<HabitDetails | null> {
   const ctx = await readDetailsContext(env);
+  const reply = await askDetailsModel(env.AI, ctx, request);
 
-  try {
-    return detailsOf(await askDetailsModel(env.AI, ctx, request), ctx);
-  } catch {
-    return null;
-  }
+  return reply === null ? null : detailsOf(reply, ctx);
 }

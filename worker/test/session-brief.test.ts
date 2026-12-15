@@ -3,7 +3,6 @@ import { onRequestGet as getBrief } from "@worker/api/session-brief";
 import { onRequestGet as getWindow } from "@worker/api/session-brief-window";
 import {
   factsOf,
-  parseProse,
   shiftDay,
   coachName,
   torontoDay,
@@ -84,21 +83,6 @@ test("factsOf groups by Toronto day, splits lows and highs, and counts habits", 
   assert.equal(facts.highs.length, 1);
   assert.deepEqual(facts.habits, [{ name: "Walk", days: 2 }]);
 });
-
-test("parseProse accepts the JSON shape, even inside a code fence", () => {
-  const reply = '```json\n{"summary":"s","patterns":["a"],"toRaise":"r"}\n```';
-  assert.deepEqual(parseProse(reply), { summary: "s", patterns: ["a"], toRaise: "r" });
-});
-
-for (const reply of [
-  undefined,
-  "no json",
-  '{"summary":1}',
-  '{"summary":"s","patterns":[1],"toRaise":"r"}',
-])
-  test(`parseProse rejects ${String(reply)}`, () => {
-    assert.equal(parseProse(reply), null);
-  });
 
 test("the brief needs sign-in", async () => {
   assert.equal(

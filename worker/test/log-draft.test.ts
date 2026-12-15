@@ -239,7 +239,6 @@ test("an invalid create reply is unclear", () => {
 });
 
 test("any other reply is unclear", () => {
-  assert.deepEqual(draftOf(null, ctx), unclear);
   assert.deepEqual(draftOf(ModelReply.parse({ action: "chat" }), ctx), unclear);
   assert.deepEqual(draftOf({}, ctx), unclear);
 });

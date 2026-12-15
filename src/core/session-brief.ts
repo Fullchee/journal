@@ -273,30 +273,12 @@ export function factsOf(
   };
 }
 
+/** The model's prose for a Session brief. */
 export const Prose = z.object({
   summary: z.string(),
   patterns: z.array(z.string()),
   toRaise: z.string(),
 });
-
-export type Prose = z.infer<typeof Prose>;
-
-/** The model's reply is untrusted text: anything but the `schema`'s JSON shape is a failure. */
-export function parseModelReply<S extends z.ZodMiniType>(schema: S, reply = ""): z.infer<S> | null {
-  // The JSON may sit in a code fence or among prose, so it runs from the first brace to the last.
-  const from = reply.indexOf("{");
-  const to = reply.lastIndexOf("}");
-
-  if (from === -1 || to < from) return null;
-
-  try {
-    return schema.safeParse(JSON.parse(reply.slice(from, to + 1))).data ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export const parseProse = (reply?: string): Prose | null => parseModelReply(Prose, reply);
 
 /** What the start-date line says about where the date came from. */
 export function windowNote({ calendar }: BriefWindow, coach: string | null) {

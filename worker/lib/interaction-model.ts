@@ -7,8 +7,8 @@ import {
   type NamedPerson,
 } from "@/core";
 import * as z from "zod/mini";
-import type { Env, Json } from "./env";
-import { LOG_MODEL, readModelJson, type JsonModeAi } from "./log-model";
+import type { Ai, Env, Json } from "./env";
+import { askModel } from "./model";
 
 /** The API's limits on an Interaction's note and a follow-up line. */
 export const MAX_NOTE = 1000;
@@ -130,27 +130,20 @@ async function readInteractionContext(env: Env): Promise<InteractionContext> {
   return { today: torontoDay(new Date()), people: results.map(({ id, name }) => ({ id, name })) };
 }
 
-/** The one call to Workers AI for an Interaction; ids stay on the server, so the model sees names only. */
-async function askInteractionModel(
-  ai: JsonModeAi,
-  { today, people }: InteractionContext,
-  text: string,
-) {
+/** Ids stay on the server, so the model sees names only. */
+function askInteractionModel(ai: Ai, { today, people }: InteractionContext, text: string) {
   const context = {
     today,
     weekday: formatDay(today, { weekday: "long" }),
     connections: people.map(({ name }) => name),
   };
 
-  const { response } = await ai.run(LOG_MODEL, {
-    messages: [
-      { role: "system", content: `${PROMPT}\n\nContext: ${JSON.stringify(context)}` },
-      { role: "user", content: text },
-    ],
-    response_format: { type: "json_schema", json_schema: SCHEMA },
+  return askModel(ai, {
+    system: `${PROMPT}\n\nContext: ${JSON.stringify(context)}`,
+    user: text,
+    reply: ModelInteraction,
+    jsonSchema: SCHEMA,
   });
-
-  return readModelJson(response, ModelInteraction);
 }
 
 /** The sentence as a proposed Interaction; null when Workers AI can't be reached or its reply isn't JSON. */
@@ -159,12 +152,7 @@ export async function proposeInteraction(
   text: string,
 ): Promise<InteractionProposal | null> {
   const ctx = await readInteractionContext(env);
+  const reply = await askInteractionModel(env.AI, ctx, text);
 
-  try {
-    const reply = await askInteractionModel(env.AI, ctx, text);
-
-    return reply === null ? null : proposalOf(reply, ctx);
-  } catch {
-    return null;
-  }
+  return reply === null ? null : proposalOf(reply, ctx);
 }

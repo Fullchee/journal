@@ -173,9 +173,7 @@ function oneOffDraft(model: ModelOneOff | null | undefined, { today }: LogContex
 }
 
 /** The model's reply as a form the owner edits before saving; it is untrusted, so only checked fields reach the form. */
-export function draftOf(reply: ModelReply | null, ctx: LogContext): LogDraft {
-  if (reply === null) return UNCLEAR;
-
+export function draftOf(reply: ModelReply, ctx: LogContext): LogDraft {
   switch (reply.action) {
     case "log": {
       return entriesDraft(reply.log, ctx);

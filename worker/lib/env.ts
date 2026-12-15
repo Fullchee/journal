@@ -27,7 +27,7 @@ export interface R2Object {
   httpMetadata?: { contentType?: string; contentDisposition?: string };
 }
 
-/** The slice of the Workers AI binding the handlers use. */
+/** The slice of the Workers AI binding the handlers use; JSON mode (`response_format`) hands back `response` already parsed. */
 export interface Ai {
   run: (
     model: string,
@@ -35,7 +35,7 @@ export interface Ai {
       messages: { role: "system" | "user" | "assistant"; content: string }[];
       response_format?: { type: "json_schema"; json_schema: Json };
     },
-  ) => Promise<{ response?: string }>;
+  ) => Promise<{ response?: string | object | undefined }>;
 }
 
 export interface Env {

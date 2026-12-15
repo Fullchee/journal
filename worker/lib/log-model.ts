@@ -1,13 +1,10 @@
 import { formatDay, shiftDay, type Durations } from "@/core";
-import type * as z from "zod/mini";
+import * as z from "zod/mini";
 import type { Ai, Env, Json } from "./env";
 import { readRecords } from "./habit-records";
-import { readJsonIn } from "./json";
 import type { LogContext } from "./log-plan";
 import { ModelReply } from "./log-thread";
-
-/** Unmeasured: spec open question 1 asks to time this against 20 sample sentences before trusting it. */
-export const LOG_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+import { askModel } from "./model";
 
 export const MODEL_DOWN =
   "The log box couldn't reach Workers AI. Try again, or log it by hand in the tracker.";
@@ -108,48 +105,28 @@ const contextMessage = ({ habits, today, time, entries }: ModelContext) =>
     entries,
   });
 
-/** Workers AI returns `response` already parsed when `response_format` is set, and as text otherwise. */
-export interface JsonModeAi {
-  run: (...args: Parameters<Ai["run"]>) => Promise<{ response?: string | object | undefined }>;
-}
+// An off-format reply reads as one that says nothing, so the log box asks again instead of failing.
+const LenientReply = z.catch(ModelReply, {});
 
-type ModelResponse = Awaited<ReturnType<JsonModeAi["run"]>>["response"];
-
-/** Reads a JSON-mode reply with `schema`, whether Workers AI parsed it or left it as text; null when it doesn't match. */
-export const readModelJson = <Schema extends z.ZodMiniType>(
-  response: ModelResponse,
-  schema: Schema,
-): z.infer<Schema> | null =>
-  response instanceof Object
-    ? (schema.safeParse(response).data ?? null)
-    : readJsonIn(response ?? "", schema);
-
-/** The one call to Workers AI, so tests stub `ai` with canned output. Throws when the model can't be reached. */
-export async function askLogModel(ai: JsonModeAi, context: ModelContext, text: string) {
-  const { response } = await ai.run(LOG_MODEL, {
-    messages: [
-      { role: "system", content: `${PROMPT}\n\nContext: ${contextMessage(context)}` },
-      { role: "user", content: text },
-    ],
-    response_format: { type: "json_schema", json_schema: SCHEMA },
+/** The model's reply about `text`; null when Workers AI can't be reached. */
+export const askLogModel = (ai: Ai, context: ModelContext, text: string) =>
+  askModel(ai, {
+    system: `${PROMPT}\n\nContext: ${contextMessage(context)}`,
+    user: text,
+    reply: LenientReply,
+    jsonSchema: SCHEMA,
   });
-
-  return readModelJson(response, ModelReply);
-}
 
 /** Asks the model about `text` with a week of entries and reads its reply with `read`; null when Workers AI can't be reached. */
 export async function readModelReply<Reply>(
   env: Env,
   ctx: LogContext,
   text: string,
-  read: (reply: ModelReply | null, context: ModelContext) => Reply,
+  read: (reply: ModelReply, context: ModelContext) => Reply,
 ): Promise<Reply | null> {
   const { durations } = await readRecords(env, shiftDay(ctx.today, -ENTRY_DAYS), new Date());
   const context = { ...ctx, entries: durations };
+  const reply = await askLogModel(env.AI, context, text);
 
-  try {
-    return read(await askLogModel(env.AI, context, text), context);
-  } catch {
-    return null;
-  }
+  return reply === null ? null : read(reply, context);
 }

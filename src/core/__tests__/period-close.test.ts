@@ -10,7 +10,7 @@ import {
   hasCloseContent,
   isClosePeriod,
   nextYearStart,
-  parseCloseDraft,
+  CloseDraftReply,
   periodRange,
   savedMoveLines,
   shiftClosePeriod,
@@ -274,27 +274,19 @@ const GOALS: CloseGoal[] = [
   { id: 2, title: "Run", why: "", habits: [] },
 ];
 
-describe("parseCloseDraft and draftFor", () => {
-  test("a reply that is not the draft's JSON is null", () => {
-    assert.equal(parseCloseDraft("no"), null);
-    assert.equal(parseCloseDraft('{"arc": 1}'), null);
-  });
-
+describe("draftFor", () => {
   test("every active Goal gets exactly one review, carry when the model skipped it", () => {
-    const reply = parseCloseDraft(
-      JSON.stringify({
-        arc: "Steady.",
-        reviews: [
-          { goal: "cultivate meditation ", review: "Most mornings.", move: "achieve" },
-          { goal: "Cultivate Meditation", review: "Twice.", move: "retire" },
-          { goal: "Unknown", review: "x", move: "retire" },
-        ],
-        newGoals: [{ title: "Sleep by 11" }],
-      }),
-    );
+    const reply = CloseDraftReply.parse({
+      arc: "Steady.",
+      reviews: [
+        { goal: "cultivate meditation ", review: "Most mornings.", move: "achieve" },
+        { goal: "Cultivate Meditation", review: "Twice.", move: "retire" },
+        { goal: "Unknown", review: "x", move: "retire" },
+      ],
+      newGoals: [{ title: "Sleep by 11" }],
+    });
 
-    assert.notEqual(reply, null);
-    assert.deepEqual(draftFor("quarter", GOALS, reply ?? assert.fail()), {
+    assert.deepEqual(draftFor("quarter", GOALS, reply), {
       arc: "Steady.",
       reviews: [
         { goalId: 1, review: "Most mornings.", move: "achieve", revision: "" },
@@ -305,15 +297,13 @@ describe("parseCloseDraft and draftFor", () => {
   });
 
   test("a year keeps the proposed Goals and an unknown move becomes carry", () => {
-    const reply = parseCloseDraft(
-      JSON.stringify({
-        arc: "A year.",
-        reviews: [{ goal: "Run", review: "Less.", move: "grade it", revision: "" }],
-        newGoals: [{ title: "Sleep by 11", why: "Mornings" }],
-      }),
-    );
+    const reply = CloseDraftReply.parse({
+      arc: "A year.",
+      reviews: [{ goal: "Run", review: "Less.", move: "grade it", revision: "" }],
+      newGoals: [{ title: "Sleep by 11", why: "Mornings" }],
+    });
 
-    const draft = draftFor("year", GOALS, reply ?? assert.fail());
+    const draft = draftFor("year", GOALS, reply);
 
     assert.deepEqual(draft.reviews[1], { goalId: 2, review: "Less.", move: "carry", revision: "" });
     // A felt why is the owner's to write, so the model's is dropped.

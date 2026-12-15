@@ -7,7 +7,7 @@ import { daysBetween, formatDay, mondayOf, shiftDay, torontoDay, weekOf } from "
 import { moodLines } from "./check-in-mood";
 import { ZONES, type CheckIn } from "./check-in-view";
 import type { HabitDone } from "./habit-day";
-import { BriefRow, BriefSleepNight, briefRowOf, parseModelReply } from "./session-brief";
+import { BriefRow, BriefSleepNight, briefRowOf } from "./session-brief";
 import { habitLine } from "./session-brief-markdown";
 
 const DAYS_PER_WEEK = 7;
@@ -110,12 +110,9 @@ export type WeeklyGoal = z.infer<typeof WeeklyGoal>;
 // `goal` is a Goal's title as the model echoes it; `movement` is one clause on how the week moved it.
 const Direction = z.object({ goal: z.string(), movement: z.string() });
 
-const WeeklyProse = z.object({ summary: z.string(), directions: z.array(Direction) });
+export const WeeklyProse = z.object({ summary: z.string(), directions: z.array(Direction) });
 
 export type WeeklyProse = z.infer<typeof WeeklyProse>;
-
-export const parseWeeklyProse = (reply?: string): WeeklyProse | null =>
-  parseModelReply(WeeklyProse, reply);
 
 const SavedRetro = z.object({ id: z.number(), body: z.string() });
 

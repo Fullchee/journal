@@ -17,23 +17,6 @@ export async function readJson<Schema extends z.ZodMiniType>(
   }
 }
 
-/** Parses the JSON object a model reply may wrap in prose; null when there is none or it doesn't match `schema`. */
-export function readJsonIn<Schema extends z.ZodMiniType>(
-  text: string,
-  schema: Schema,
-): z.infer<Schema> | null {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-
-  if (start === -1 || end < start) return null;
-
-  try {
-    return schema.safeParse(JSON.parse(text.slice(start, end + 1))).data ?? null;
-  } catch {
-    return null;
-  }
-}
-
 /** Parses an upstream API's body with `schema`, throwing when the API broke its contract. */
 export async function expectJson<Schema extends z.ZodMiniType>(
   body: Body,

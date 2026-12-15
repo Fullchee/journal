@@ -6,7 +6,7 @@ import type { ActivityRow } from "./activity-summary";
 import { ZONES, type Zone } from "./check-in-view";
 import type { HabitDone } from "./habit-day";
 import { shiftDay, torontoDay } from "./calendar";
-import { parseModelReply, type BriefSleepNight } from "./session-brief";
+import type { BriefSleepNight } from "./session-brief";
 import { NoteTitle } from "./notes-view";
 import {
   activitySignalLine,
@@ -333,16 +333,14 @@ const ModelReview = z.object({
   revision: z._default(z.string(), ""),
 });
 
-const CloseDraftReply = z.object({
+/** The model's reply to a close: its arc, a review per Goal and next year's proposed Goals. */
+export const CloseDraftReply = z.object({
   arc: z.string(),
   reviews: z.array(ModelReview),
   newGoals: z._default(z.array(ProposedGoal), []),
 });
 
-type CloseDraftReply = z.infer<typeof CloseDraftReply>;
-
-export const parseCloseDraft = (reply?: string): CloseDraftReply | null =>
-  parseModelReply(CloseDraftReply, reply);
+export type CloseDraftReply = z.infer<typeof CloseDraftReply>;
 
 const GoalReview = z.object({
   goalId: z.number(),

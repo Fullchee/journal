@@ -1,8 +1,7 @@
 import { Disposition, type PlanTask, type Proposal } from "@/core";
 import * as z from "zod/mini";
-import type { Ai } from "./env";
-import { readJsonIn } from "./json";
-import { MODEL } from "./session-brief-prose";
+import type { Ai } from "@worker/lib/env";
+import { askModel } from "@worker/lib/model";
 
 const FALLBACK: Proposal = { disposition: "keep", reason: "", minutes: 30 };
 
@@ -43,34 +42,24 @@ const proposalOf = (reply: Reply | undefined): Proposal =>
 export async function proposeForTasks(ai: Ai, tasks: PlanTask[]) {
   if (tasks.length === 0) return {};
 
-  try {
-    const { response = "" } = await ai.run(MODEL, {
-      messages: [
-        { role: "system", content: PROMPT },
-        {
-          role: "user",
-          content: JSON.stringify(
-            tasks.map(({ id, content, priority, dueDate, labels }) => ({
-              id,
-              content,
-              priority,
-              dueDate,
-              labels,
-            })),
-          ),
-        },
-      ],
-    });
+  const parsed = await askModel(ai, {
+    system: PROMPT,
+    user: JSON.stringify(
+      tasks.map(({ id, content, priority, dueDate, labels }) => ({
+        id,
+        content,
+        priority,
+        dueDate,
+        labels,
+      })),
+    ),
+    reply: Replies,
+  });
 
-    const parsed = readJsonIn(response, Replies);
+  if (parsed === null) return null;
+  const replies = parsed.tasks.filter((reply) => reply !== null);
 
-    if (parsed === null) return null;
-    const replies = parsed.tasks.filter((reply) => reply !== null);
-
-    return Object.fromEntries(
-      tasks.map((t) => [t.id, proposalOf(replies.find((r) => r.id === t.id))]),
-    );
-  } catch {
-    return null;
-  }
+  return Object.fromEntries(
+    tasks.map((t) => [t.id, proposalOf(replies.find((r) => r.id === t.id))]),
+  );
 }

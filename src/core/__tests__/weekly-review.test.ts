@@ -8,7 +8,6 @@ import {
   isoWeekOf,
   isWeek,
   lastFullWeek,
-  parseWeeklyProse,
   shiftWeek,
   weekDays,
   weekLabel,
@@ -448,23 +447,4 @@ describe("draftMarkdown", () => {
     assert.ok(draft.trimEnd().endsWith(CLOSING_QUESTION));
     assert.equal(CLOSING_QUESTION, "Anything this week the Check-ins didn't capture?");
   });
-});
-
-describe("parseWeeklyProse", () => {
-  it("reads the JSON shape inside a code fence", () => {
-    assert.deepEqual(
-      parseWeeklyProse('```json\n{"summary":"s","directions":[{"goal":"g","movement":"m"}]}\n```'),
-      {
-        summary: "s",
-        directions: [{ goal: "g", movement: "m" }],
-      },
-    );
-  });
-
-  it.each([undefined, "no json", '{"summary":"s"}', '{"summary":"s","directions":[{"goal":1}]}'])(
-    "rejects %s",
-    (reply) => {
-      assert.equal(parseWeeklyProse(reply), null);
-    },
-  );
 });

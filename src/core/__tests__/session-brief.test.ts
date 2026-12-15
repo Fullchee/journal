@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import {
   factsOf,
   oneOffsOf,
-  parseProse,
   skipsOf,
   coachName,
   windowFrom,
@@ -210,22 +209,6 @@ test("oneOffsOf puts overdue One-offs first, then by due date", () => {
     ["Overdue", "Done early", "Today"],
   );
 });
-
-test("parseProse accepts the JSON shape, even inside a code fence", () => {
-  const reply = '```json\n{"summary":"s","patterns":["a"],"toRaise":"r"}\n```';
-  assert.deepEqual(parseProse(reply), { summary: "s", patterns: ["a"], toRaise: "r" });
-});
-
-for (const reply of [
-  undefined,
-  "no json",
-  "{not json}",
-  '{"summary":1}',
-  '{"summary":"s","patterns":[1],"toRaise":"r"}',
-])
-  test(`parseProse rejects ${String(reply)}`, () => {
-    assert.equal(parseProse(reply), null);
-  });
 
 for (const calendar of ["found", "no-match", "no-coach", "not-connected", "unreachable"] as const)
   test(`windowNote explains ${calendar}`, () => {
