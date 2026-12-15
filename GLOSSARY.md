@@ -92,6 +92,8 @@ The app's vocabulary. Use these terms word for word in code, UI copy and docs.
   _Avoid_: reminder (as a UI label), timer
 - **Silenced alarm** — one Habit's Alarm turned off for today by hand, from its row on Today before its time, without logging the Day. It holds for that Day only and silences every Phone. A Day already logged (Done, a met count, Not done or a Skip) is silent on its own. Either way the Alarm rings again on the next due day.
   _Avoid_: snooze, mute
+- **Scheduled ring** — one notification Android holds for a Habit's **Alarm**: the ring itself, its upcoming-alarm notice or its Postpone. A **Phone** keeps them with the app closed, so a button or a Phone sync rewrites them in place until the app reschedules.
+  _Avoid_: trigger notification, pending alarm
 - **Phone** — an Android phone that has opened the app, known by its Android device name. A new Phone rings every Alarm. A Phone unseen for 30 days drops off the list, and comes back as it was if it opens the app again.
   _Avoid_: device (it also covers the Macs), handset
 - **Phone setting** — one Phone's change to one Habit's **Alarm**: off on that Phone, or a different time there. The kind stays the Habit's. A Habit with no Alarm has no Phone settings. Either Phone can edit any Phone's settings. The UI names each Phone by its device name, with "This phone" on the current one.

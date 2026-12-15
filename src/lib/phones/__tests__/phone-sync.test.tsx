@@ -2,11 +2,14 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 import { AppState, type AppStateStatus } from "react-native";
-import notifee, { type TriggerNotification } from "react-native-notify-kit";
+import notifee, {
+  RepeatFrequency,
+  TriggerType,
+  type TriggerNotification,
+} from "react-native-notify-kit";
 
 import type { PhonesBody } from "@/core";
 
-import { ringTrigger } from "@/lib/alarms/ring-trigger";
 import type * as SilencedAlarms from "@/lib/alarms/silenced-alarms.android";
 import { createQueryClient } from "@/lib/data/query-client";
 import { phonesQuery } from "@/lib/data/phones";
@@ -71,7 +74,7 @@ const serve = ({ silenced = [], fail = false }: Serve = {}) =>
 
 const ring = (id: string, habit: string, timestamp: number): TriggerNotification => ({
   notification: { id, data: { habit } },
-  trigger: ringTrigger({ timestamp, repeat: "day" }),
+  trigger: { type: TriggerType.TIMESTAMP, timestamp, repeatFrequency: RepeatFrequency.DAILY },
 });
 
 const mockGetTriggers = jest.spyOn(notifee, "getTriggerNotifications");

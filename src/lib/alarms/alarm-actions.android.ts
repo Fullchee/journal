@@ -4,119 +4,78 @@ import {
   persistQueryClientSave,
 } from "@tanstack/react-query-persist-client";
 import { useEffect } from "react";
-import notifee, {
-  AlarmType,
-  EventType,
-  TriggerType,
-  type Event,
-  type Notification,
-} from "react-native-notify-kit";
+import notifee, { EventType, type Event, type Notification } from "react-native-notify-kit";
 import * as z from "zod/mini";
 
-import { afterNextRing, ALARM_ACTION_IDS, alarmActionCheck, torontoDay } from "@/core";
+import {
+  afterNextRing,
+  ALARM_ACTION_IDS,
+  alarmActionCheck,
+  torontoDay,
+  type AlarmActionId,
+} from "@/core";
 
 import { WRITE_DELAY_MS } from "@/lib/data/cache-persister";
 import { persistOptions } from "@/lib/data/data-provider";
 import { queueHabitCheck, storedCount } from "@/lib/data/habits";
 import { createQueryClient, resumeQueuedMutations } from "@/lib/data/query-client";
-import { POSTPONE_ACTION, POSTPONE_MS, postponedId } from "@/lib/alarms/postponed";
-import { alarmTrigger, ringTrigger } from "@/lib/alarms/ring-trigger";
+import {
+  decodeRing,
+  DISMISS_RING_ACTION,
+  POSTPONE_ACTION,
+  postponedId,
+  postponeRing,
+  rewriteRings,
+  type DecodedRing,
+} from "@/lib/alarms/scheduled-rings";
 import { silenceToday } from "@/lib/alarms/silenced-alarms";
-import { DISMISS_RING_ACTION } from "@/lib/alarms/upcoming";
 
 // eslint-disable-next-line no-restricted-imports -- Expo local modules live outside src, where no @/ alias reaches
 import JournalAndroid from "../../../modules/journal-android";
 
-/**
- * A Done or Skip tap on a Habit notification; `use-alarm-schedule` puts the Habit's id in its `data`, and on an
- * upcoming-alarm notice the id of the ring it comes before.
- */
-const HabitData = z.object({ habit: z.string(), ring: z.optional(z.string()) });
-
-const PressedAction = z.object({
-  pressAction: z.object({ id: z.enum(ALARM_ACTION_IDS) }),
-  notification: z.object({ id: z.string(), data: HabitData }),
-});
-
-type PressedAction = z.infer<typeof PressedAction>;
-
-function pressedAction({ type, detail }: Event): PressedAction | null {
-  if (type !== EventType.ACTION_PRESS) return null;
-
-  return PressedAction.safeParse(detail).data ?? null;
-}
-
-const PostponePress = z.object({
-  pressAction: z.object({ id: z.literal(POSTPONE_ACTION.pressAction.id) }),
-  notification: z.object({ id: z.string(), data: HabitData }),
-});
-
-interface Postponed {
+/** A button tap on a Habit notification. */
+interface Press {
+  actionId: string;
+  ring: DecodedRing;
   shown: Notification;
-  id: string;
-  habit: string;
 }
 
-function postponePress({ type, detail }: Event): Postponed | null {
-  if (type !== EventType.ACTION_PRESS || detail.notification === undefined) return null;
-  const pressed = PostponePress.safeParse(detail).data;
+function buttonPress({ type, detail: { pressAction, notification } }: Event): Press | null {
+  if (pressAction === undefined || notification === undefined || type !== EventType.ACTION_PRESS)
+    return null;
+  const ring = decodeRing(notification);
 
-  return pressed === undefined
-    ? null
-    : {
-        shown: detail.notification,
-        id: pressed.notification.id,
-        habit: pressed.notification.data.habit,
-      };
+  return ring && { actionId: pressAction.id, ring, shown: notification };
 }
+
+/** A Done or Skip tap. */
+interface Check {
+  action: AlarmActionId;
+  ring: DecodedRing;
+}
+
+const AlarmActionIdSchema = z.enum(ALARM_ACTION_IDS);
 
 // The shown notification goes only once its copy is scheduled, so a failed schedule leaves the reminder up.
-async function postpone({ shown, id, habit }: Postponed) {
-  await notifee.createTriggerNotification(
-    { ...shown, id: postponedId(habit) },
-    {
-      type: TriggerType.TIMESTAMP,
-      timestamp: Date.now() + POSTPONE_MS,
-      alarmManager: { type: AlarmType.SET_ALARM_CLOCK },
-    },
-  );
-  await notifee.cancelDisplayedNotification(id);
+async function postpone({ shown, ring }: Press) {
+  await postponeRing(shown, ring.habitId);
+  await notifee.cancelDisplayedNotification(ring.id);
 }
 
-const NoticeData = z.object({ habit: z.string(), ring: z.string() });
+/** Moves a ring past its next time. */
+function skipNextRing(ringId: string) {
+  const now = new Date();
 
-const DismissRingPress = z.object({
-  pressAction: z.object({ id: z.literal(DISMISS_RING_ACTION.pressAction.id) }),
-  notification: z.object({ id: z.string(), data: NoticeData }),
-});
-
-/** Moves a ring past its next time; Android keeps rings with the app closed, so this works without a reschedule. */
-async function skipNextRing(ringId: string) {
-  const rings = await notifee.getTriggerNotifications();
-  const ring = rings.find(({ notification }) => notification.id === ringId);
-
-  if (ring === undefined) return;
-  const trigger = alarmTrigger(ring.trigger);
-  const next = trigger === null ? null : afterNextRing(trigger, new Date());
-
-  await (next === null
-    ? notifee.cancelTriggerNotification(ringId)
-    : notifee.createTriggerNotification(ring.notification, ringTrigger(next)));
+  return rewriteRings(({ id, trigger }) =>
+    id === ringId ? (afterNextRing(trigger, now) ?? "cancel") : "keep",
+  );
 }
 
 // The silence keeps the next reschedule from bringing today's ring back.
-async function dismissRing(event: Event) {
-  if (event.type !== EventType.ACTION_PRESS) return false;
-  const pressed = DismissRingPress.safeParse(event.detail).data;
-
-  if (pressed === undefined) return false;
-  const { id, data } = pressed.notification;
-
-  silenceToday(data.habit);
-  await skipNextRing(data.ring);
+async function dismissRing({ habitId, ringId, id }: DecodedRing & { ringId: string }) {
+  silenceToday(habitId);
+  await skipNextRing(ringId);
   await notifee.cancelDisplayedNotification(id);
-
-  return true;
 }
 
 // Offline, a check waits in the queue and its promise never settles, so a background task stops waiting after this.
@@ -149,25 +108,24 @@ async function countBeforeTap(client: QueryClient, date: string, habit: string) 
   }
 }
 
-async function runAction(client: QueryClient, { pressAction, notification }: PressedAction) {
+async function runAction(client: QueryClient, { action, ring }: Check) {
   const date = torontoDay(new Date());
-  const { habit } = notification.data;
+  const { habitId: habit } = ring;
   // Only a count Habit's Done reads the count, so Done and Skip work offline with nothing cached.
-  const count = pressAction.id === "add-one" ? await countBeforeTap(client, date, habit) : 0;
+  const count = action === "add-one" ? await countBeforeTap(client, date, habit) : 0;
 
   // A refused check shows in "Couldn't save …" like a tap's, so its rejection needs nothing here.
   const saved = Promise.allSettled([
-    queueHabitCheck(client, alarmActionCheck(pressAction.id, { date, habit, count })),
+    queueHabitCheck(client, alarmActionCheck(action, { date, habit, count })),
   ]);
 
   // Only the shown notification goes, once the check is queued: its trigger still rings on the next due day.
   // Cancelling stops a looping alarm.
-  await notifee.cancelDisplayedNotification(notification.id);
+  await notifee.cancelDisplayedNotification(ring.id);
   await notifee.cancelTriggerNotification(postponedId(habit));
 
   // From an upcoming-alarm notice, a logged Day needs no ring; a count's one more tap may still fall short.
-  if (notification.data.ring !== undefined && pressAction.id !== "add-one")
-    await skipNextRing(notification.data.ring);
+  if (action !== "add-one" && ring.ringId !== undefined) await skipNextRing(ring.ringId);
   await saved;
 }
 
@@ -186,7 +144,7 @@ interface RunningApp {
 const app: RunningApp = { client: null };
 
 // With the app closed, nothing holds a client: this one restores the stored queue, adds the check and stores it again.
-async function runWithoutApp(pressed: PressedAction) {
+async function runWithoutApp(pressed: Check) {
   const client = createQueryClient();
 
   await persistQueryClientRestore({ queryClient: client, ...persistOptions });
@@ -203,14 +161,22 @@ async function runWithoutApp(pressed: PressedAction) {
 }
 
 // Postpone and Dismiss log nothing, so they need no client.
-async function answer(event: Event, check: (pressed: PressedAction) => Promise<void>) {
-  if (await dismissRing(event)) return;
-  const postponed = postponePress(event);
+async function answer(event: Event, check: (pressed: Check) => Promise<void>) {
+  const press = buttonPress(event);
 
-  if (postponed !== null) return postpone(postponed);
-  const pressed = pressedAction(event);
+  if (press === null) return;
+  const { actionId, ring } = press;
 
-  if (pressed !== null) await check(pressed);
+  if (actionId === DISMISS_RING_ACTION.pressAction.id) {
+    if (ring.ringId !== undefined) await dismissRing({ ...ring, ringId: ring.ringId });
+
+    return;
+  }
+
+  if (actionId === POSTPONE_ACTION.pressAction.id) return postpone(press);
+  const action = AlarmActionIdSchema.safeParse(actionId).data;
+
+  if (action !== undefined) await check({ action, ring });
 }
 
 const onBackgroundEvent = (event: Event) =>
@@ -220,14 +186,11 @@ const onBackgroundEvent = (event: Event) =>
       : settleWithinSaveWait(runAction(app.client, pressed)),
   );
 
-// `use-alarm-schedule` puts `habitId` only on an `alarm` kind ring.
-const RingingData = z.object({ habitId: z.string() });
-const RingingAlarm = z.object({ notification: z.object({ data: RingingData }) });
-
 // Android shows a full-screen ring as a heads-up while the phone is in use, but lets the app on screen open it.
-function showRingingAlarm({ type, detail }: Event) {
-  if (type === EventType.DELIVERED && RingingAlarm.safeParse(detail).success)
-    JournalAndroid.showAlarmScreen();
+function showRingingAlarm({ type, detail: { notification } }: Event) {
+  if (notification === undefined || type !== EventType.DELIVERED) return;
+
+  if (decodeRing(notification)?.isRinging === true) JournalAndroid.showAlarmScreen();
 }
 
 /** Call once at app start, outside React: Android runs a button tap with the app closed as a headless task. */

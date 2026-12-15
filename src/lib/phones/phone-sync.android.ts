@@ -3,12 +3,10 @@ import * as BackgroundTask from "expo-background-task";
 import * as TaskManager from "expo-task-manager";
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import notifee from "react-native-notify-kit";
-import * as z from "zod/mini";
 
 import { quietedRing, type PhoneSetting, PhonesBody } from "@/core";
 
-import { alarmTrigger, ringTrigger } from "@/lib/alarms/ring-trigger";
+import { rewriteRings } from "@/lib/alarms/scheduled-rings";
 import { syncSilenced } from "@/lib/alarms/silenced-alarms";
 import { apiFetch } from "@/lib/api/api-fetch";
 import { phonesQuery, registerPhone } from "@/lib/data/phones";
@@ -19,14 +17,11 @@ const TASK = "phone-sync";
 // Android's floor for a background job; WorkManager picks the exact time.
 const TASK_INTERVAL_MINUTES = 15;
 
-// `use-alarm-schedule` puts the Habit's id on each ring, upcoming-alarm notice and Postpone.
-const RingData = z.object({ habit: z.string() });
-
 /**
  * Applies the other Phone's changes to the rings Android already holds, with the app closed: a Habit turned off here
  * stops ringing, and one silenced today skips today's ring. A new time waits for the app to open and reschedule.
  */
-async function quietRings(settings: PhoneSetting[], silenced: string[], now: Date) {
+function quietRings(settings: PhoneSetting[], silenced: string[], now: Date) {
   const { device } = thisPhone();
 
   const off = new Set(
@@ -35,29 +30,8 @@ async function quietRings(settings: PhoneSetting[], silenced: string[], now: Dat
     ),
   );
 
-  const rings = await notifee.getTriggerNotifications();
-
-  await Promise.all(
-    rings.flatMap(({ notification, trigger }) => {
-      const habit = RingData.safeParse(notification.data).data?.habit;
-      const ring = alarmTrigger(trigger);
-
-      if (habit === undefined || ring === null || notification.id === undefined) return [];
-
-      const quieted = quietedRing(
-        ring,
-        { off: off.has(habit), silenced: silenced.includes(habit) },
-        now,
-      );
-
-      if (quieted === "keep") return [];
-
-      return [
-        quieted === "cancel"
-          ? notifee.cancelTriggerNotification(notification.id)
-          : notifee.createTriggerNotification(notification, ringTrigger(quieted)),
-      ];
-    }),
+  return rewriteRings(({ habitId, trigger }) =>
+    quietedRing(trigger, { off: off.has(habitId), silenced: silenced.includes(habitId) }, now),
   );
 }
 

@@ -376,10 +376,12 @@ describe("the upcoming-alarm notice", () => {
     alarmManager: { type: AlarmType.SET_ALARM_CLOCK },
   });
 
+  // Another Habit's ring stays as it is.
   const scheduledRing = (trigger: Trigger) =>
-    jest
-      .spyOn(notifee, "getTriggerNotifications")
-      .mockResolvedValueOnce([{ notification: ring, trigger }]);
+    jest.spyOn(notifee, "getTriggerNotifications").mockResolvedValueOnce([
+      { notification: ring, trigger },
+      { notification: { ...ring, id: "71" }, trigger },
+    ]);
 
   test("Dismiss silences today's ring, keeps tomorrow's and logs nothing", async () => {
     const api = fakeApi();
@@ -387,6 +389,7 @@ describe("the upcoming-alarm notice", () => {
 
     await backgroundHandler()(notice("dismiss-ring"));
 
+    expect(mockCreateTrigger).toHaveBeenCalledTimes(1);
     expect(mockCreateTrigger).toHaveBeenCalledWith(
       ring,
       expect.objectContaining({
@@ -421,11 +424,8 @@ describe("the upcoming-alarm notice", () => {
     );
   });
 
-  test.each([
-    ["a ring that never repeats", ringTrigger()],
-    ["a ring on an interval trigger", { type: TriggerType.INTERVAL, interval: 60 } as const],
-  ])("Dismiss cancels %s", async (_name, trigger) => {
-    scheduledRing(trigger);
+  test("Dismiss cancels a ring that never repeats", async () => {
+    scheduledRing(ringTrigger());
 
     await backgroundHandler()(notice("dismiss-ring"));
 

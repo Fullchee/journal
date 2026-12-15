@@ -21,7 +21,7 @@ import notifee, {
 import { NetworkError } from "@/lib/api/errors";
 import { pickAlarmSound } from "@/lib/alarms/alarm-sound.android";
 import { toggleSilenced } from "@/lib/alarms/silenced-alarms.android";
-import { isUpcomingId } from "@/lib/alarms/upcoming";
+import { isUpcomingId } from "@/lib/alarms/scheduled-rings";
 import { useAlarmSchedule } from "@/lib/alarms/use-alarm-schedule.android";
 import { invalidateHabits } from "@/lib/data/habits";
 import { createQueryClient } from "@/lib/data/query-client";
