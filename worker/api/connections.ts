@@ -10,6 +10,7 @@ import {
   type ConnectionRef,
 } from "@/core";
 import { authorize } from "@worker/lib/auth";
+import { connectionsExist } from "@worker/lib/connections-exist";
 import { Day } from "@worker/lib/day";
 import type { PagesContext, SqlValue } from "@worker/lib/env";
 import { json, readJson, TrimmedText } from "@worker/lib/json";
@@ -367,19 +368,11 @@ async function pointsAtNobody(
   self: number | null,
   changes: Changes,
 ) {
-  const ids = [...new Set(referencedIds(changes))];
-
-  if (ids.length === 0) return false;
+  const ids = referencedIds(changes);
 
   if (self !== null && ids.includes(self)) return true;
 
-  const { results } = await env.DB.prepare(
-    `SELECT id FROM connections WHERE id IN (${ids.map(() => "?").join(", ")})`,
-  )
-    .bind(...ids)
-    .all();
-
-  return results.length < ids.length;
+  return !(await connectionsExist(env, ids));
 }
 
 // A Circle's name is unique ignoring case, so a name typed in another case joins the saved Circle.
