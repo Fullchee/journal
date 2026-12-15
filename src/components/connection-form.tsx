@@ -13,13 +13,13 @@ import {
   hasYear,
   withYear,
   type ConnectionRef,
+  type ConnectionDraft,
 } from "@/core";
 import { Button, DateField, Input, Switch, Text, TimeField } from "@/ui";
 import { useState } from "react";
 import { View } from "react-native";
 
 import { ChoiceRow, type Choice } from "@/components/choice-row";
-import type { ConnectionDraft } from "@/lib/data/connections";
 
 import { LinksField, MetThroughField } from "@/components/connection-people-fields";
 

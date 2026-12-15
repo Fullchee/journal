@@ -1,7 +1,7 @@
 import { Contact, ContactField, requestPermissionsAsync } from "expo-contacts";
 
 import { contactDraft } from "@/lib/contacts/contact-draft";
-import type { NewConnection } from "@/lib/data/connections";
+import type { NewConnection } from "@/core";
 
 const FIELDS = [ContactField.FULL_NAME, ContactField.DATES] as const;
 

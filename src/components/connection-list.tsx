@@ -8,6 +8,7 @@ import {
   type Connection,
   formatDay,
   dayOfYearless,
+  type NewConnection,
 } from "@/core";
 import { Button, Input, Text } from "@/ui";
 import { router } from "expo-router";
@@ -22,12 +23,7 @@ import { StatusText } from "@/components/status-text";
 import { ApiError } from "@/lib/api/errors";
 import { pickContact } from "@/lib/contacts/pick-contact";
 import { useIsOnline } from "@/lib/data/data-provider";
-import {
-  useConnectionSearch,
-  useConnections,
-  useCreateConnection,
-  type NewConnection,
-} from "@/lib/data/connections";
+import { useConnectionSearch, useConnections, useCreateConnection } from "@/lib/data/connections";
 
 const CONFLICT = 409;
 

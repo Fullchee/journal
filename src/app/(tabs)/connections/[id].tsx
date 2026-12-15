@@ -1,4 +1,4 @@
-import { circleNames, type ConnectionRef } from "@/core";
+import { circleNames, type ConnectionRef, type ConnectionDraft } from "@/core";
 import { Button, Input, Markdown, ReachedOut, Text } from "@/ui";
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
@@ -21,7 +21,6 @@ import {
   useSaveConnectionNotes,
   useUpdateConnection,
   type ConnectionDetail,
-  type ConnectionDraft,
 } from "@/lib/data/connections";
 
 const draftOf = ({

@@ -315,40 +315,19 @@ test("growCloser saves, and planChecked stamps when I answered", async () => {
   assert.ok(Date.now() - Date.parse(item.planCheckedAt) < 60_000);
 });
 
-const REJECTED: [string, Json][] = [
-  ["a grow-closer flag that isn't true or false", { growCloser: 1 }],
-  ["the old reach-out stamp, now an Interaction", { contacted: true }],
-  ["how we met over two lines", { howWeMet: "work\nthen climbing" }],
-  ["the old note line, now an Interaction", { appendNote: "- **Nov 6:** hi" }],
-  ["an unknown cadence", { cadenceDays: 3 }],
-  ["family as a closeness", { closeness: "family" }],
-  ["the old circle field", { circle: "close" }],
-  ["a blank Circle name", { circles: [" "] }],
-  ["an invalid date", { dates: [{ label: "Birthday", date: "1990-02-30", yearly: true }] }],
-  ["an unknown field", { nickname: "S" }],
-  ["a contact id over 200 characters", { contactId: "x".repeat(201) }],
-  ["a weekday past Saturday", { meetups: [{ label: "Dragon boat", days: [7] }] }],
-  ["a meetup with no label", { meetups: [{ label: " ", days: [3] }] }],
-  [
-    "a meetup time past midnight",
-    { meetups: [{ label: "Dragon boat", days: [3], time: "24:00" }] },
-  ],
-  [
-    "a month that doesn't exist",
-    { dates: [{ label: "Birthday", date: "1990-13-01", yearly: true }] },
-  ],
-];
+test("PATCH rejects a change ConnectionChange refuses", async () => {
+  const env = makeEnv();
+  const id = await create(env);
 
-for (const [name, body] of REJECTED)
-  test(`PATCH rejects ${name}`, async () => {
-    const env = makeEnv();
-    const id = await create(env);
-
-    assert.equal(
-      (await call(onRequestPatch, env, `PATCH /api/connections/${id}`, { body })).status,
-      400,
-    );
-  });
+  assert.equal(
+    (
+      await call(onRequestPatch, env, `PATCH /api/connections/${id}`, {
+        body: { nickname: "S" },
+      })
+    ).status,
+    400,
+  );
+});
 
 test("a create saves every field a PATCH takes in one call", async () => {
   const env = makeEnv();

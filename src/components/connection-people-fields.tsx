@@ -1,9 +1,7 @@
-import type { ConnectionRef } from "@/core";
+import type { ConnectionDraft, ConnectionRef } from "@/core";
 import { Button, Input, Text } from "@/ui";
 import { useState } from "react";
 import { View } from "react-native";
-
-import type { LinkDraft } from "@/lib/data/connections";
 
 const MAX_MATCHES = 5;
 
@@ -83,9 +81,9 @@ export function MetThroughField({ metThroughId, people, onChange }: MetThroughFi
 }
 
 interface LinksFieldProps {
-  links: LinkDraft[];
+  links: ConnectionDraft["links"];
   people: ConnectionRef[];
-  onChange: (links: LinkDraft[]) => void;
+  onChange: (links: ConnectionDraft["links"]) => void;
 }
 
 /** Linked people, each with a label such as "partner", and a search to link one more. */

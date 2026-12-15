@@ -180,26 +180,8 @@ test("deleting a Connection removes its links and clears met through pointing at
 });
 
 const REJECTED: [string, (self: number, other: number) => Json][] = [
-  [
-    "a yearless one-off date",
-    () => ({ dates: [{ label: "Party", date: "--11-20", yearly: false }] }),
-  ],
-  [
-    "a yearless day that doesn't exist",
-    () => ({ dates: [{ label: "Birthday", date: "--02-30", yearly: true }] }),
-  ],
   ["a link to themselves", (self) => ({ links: [{ id: self, label: "me" }] })],
   ["a link to nobody", () => ({ links: [{ id: 999, label: "partner" }] })],
-  [
-    "two links to the same person",
-    (_, other) => ({
-      links: [
-        { id: other, label: "partner" },
-        { id: other, label: "wife" },
-      ],
-    }),
-  ],
-  ["a link with no label", (_, other) => ({ links: [{ id: other, label: " " }] })],
   ["met through themselves", (self) => ({ metThroughId: self })],
   ["met through nobody", () => ({ metThroughId: 999 })],
 ];

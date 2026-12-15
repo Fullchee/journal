@@ -1,9 +1,8 @@
-import { torontoDay, shiftDay, type Connection } from "@/core";
+import { torontoDay, shiftDay, type Connection, type NewConnection } from "@/core";
 import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { router } from "expo-router";
 
 import { ConnectionList } from "@/components/connection-list";
-import type { NewConnection } from "@/lib/data/connections";
 
 import { connection } from "@test/fixtures";
 

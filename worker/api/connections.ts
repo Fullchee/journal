@@ -1,13 +1,10 @@
 import {
-  CADENCES,
-  Closeness,
+  ConnectionChange,
   Meetup,
   type Connection,
   type ConnectionMatch,
-  hasYear,
   type ConnectionLink,
   type ConnectionRef,
-  MAX_BODY_BYTES,
 } from "@/core";
 import { authorize } from "@worker/lib/auth";
 import {
@@ -16,9 +13,8 @@ import {
   deleteConnection,
   updateConnection,
 } from "@worker/lib/connection-records";
-import { Day } from "@worker/lib/day";
 import type { PagesContext, SqlValue } from "@worker/lib/env";
-import { json, readJson, TrimmedText } from "@worker/lib/json";
+import { json, readJson } from "@worker/lib/json";
 import { authorizedRowId, rowIdOf } from "@worker/lib/row-id";
 import { logCircleInteractions } from "@worker/lib/circle-interactions";
 import { readInteractions } from "@worker/lib/interaction-store";
@@ -43,15 +39,6 @@ interface DateRow {
 
 const COLUMNS =
   "id, name, closeness, cadence_days AS cadenceDays, (SELECT max(i.day) FROM interaction_connections ic JOIN interactions i ON i.id = ic.interaction_id WHERE ic.connection_id = connections.id) AS lastContactedOn, follow_ups AS followUps, meetups, grow_closer AS growCloser, plan_checked_at AS planCheckedAt, how_we_met AS howWeMet, contact_id AS contactId, met_through_id AS metThroughId, (SELECT name FROM connections m WHERE m.id = connections.met_through_id) AS metThroughName";
-
-const MAX_NAME = 200;
-const MAX_LABEL = 100;
-const MAX_DATES = 20;
-const MAX_MEETUPS = 5;
-const MAX_HOW_WE_MET = 500;
-const MAX_CONTACT_ID = 200;
-const MAX_CIRCLES = 20;
-const MAX_LINKS = 20;
 
 const StoredMeetups = z.array(Meetup);
 
@@ -210,102 +197,18 @@ export async function onRequestGet(context: ConnectionContext) {
     : json({ error: "not found" }, 404);
 }
 
-const Name = z.string().check(
-  z.maxLength(MAX_NAME),
-  z.refine((name) => name.trim() !== ""),
-);
-
-const Label = z.string().check(
-  z.maxLength(MAX_LABEL),
-  z.refine((label) => label.trim() !== ""),
-);
-
-// A yearly date may leave out its year as --MM-DD; 2000 is a leap year, so Feb 29 passes.
-const isMonthDay = (value: string) =>
-  /^--\d{2}-\d{2}$/.test(value) && Day.safeParse(`2000${value.slice(1)}`).success;
-
-const DateInput = z
-  .object({
-    label: Label,
-    date: z.string().check(z.refine((d) => Day.safeParse(d).success || isMonthDay(d))),
-    yearly: z.boolean(),
-  })
-  .check(z.refine(({ date, yearly }) => yearly || hasYear(date)));
-
-const PersonId = z.int().check(z.positive());
-
-const LinkInput = z.object({ id: PersonId, label: Label });
-
-const Links = z.array(LinkInput).check(
-  z.maxLength(MAX_LINKS),
-  z.refine((links) => new Set(links.map((l) => l.id)).size === links.length),
-);
-
-const Time = z.string().check(z.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/));
-
-const Weekday = z.int().check(z.gte(0), z.lte(6));
-
-const MeetupTime = z.union([z.literal(""), Time]);
-
-// A meetup's time is optional: missing or "" saves none, so meetups from before times stay valid.
-const MeetupInput = z.object({
-  label: Label,
-  days: z.array(Weekday),
-  time: z.optional(MeetupTime),
-});
-
-type MeetupInput = z.infer<typeof MeetupInput>;
-
-const meetupOf = ({ label, days, time = "" }: MeetupInput): Meetup => {
+const meetupOf = ({
+  label,
+  days,
+  time = "",
+}: NonNullable<ConnectionChange["meetups"]>[number]): Meetup => {
   const meetup = { label: label.trim(), days: [...new Set(days)].toSorted((a, b) => a - b) };
 
   return time === "" ? meetup : { ...meetup, time };
 };
 
-const fitsInRow = (text: string) => new TextEncoder().encode(text).length <= MAX_BODY_BYTES;
-
-const isOneLine = (text: string) => !text.includes("\n");
-
-const Cadence = z.nullable(z.literal(CADENCES.map((cadence) => cadence.days)));
-
-const FollowUps = z.string().check(z.refine(fitsInRow));
-
-const HowWeMet = z.string().check(z.maxLength(MAX_HOW_WE_MET), z.refine(isOneLine));
-
-const Meetups = z.array(MeetupInput).check(z.maxLength(MAX_MEETUPS));
-
-const Dates = z.array(DateInput).check(z.maxLength(MAX_DATES));
-
-// Each names a Circle, made on first use; the list replaces the person's Circles.
-const Circles = z
-  .array(TrimmedText.check(z.refine((name) => name !== "" && name.length <= MAX_LABEL)))
-  .check(z.maxLength(MAX_CIRCLES));
-
-// null unlinks the phone contact.
-const ContactId = z.nullable(z.string().check(z.maxLength(MAX_CONTACT_ID)));
-
-/** Every field a create or PATCH may send; an unknown field makes the whole change invalid. */
-const Payload = z.strictObject({
-  name: z.optional(Name),
-  closeness: z.optional(Closeness),
-  circles: z.optional(Circles),
-  cadenceDays: z.optional(Cadence),
-  followUps: z.optional(FollowUps),
-  howWeMet: z.optional(HowWeMet),
-  meetups: z.optional(Meetups),
-  growCloser: z.optional(z.boolean()),
-  planChecked: z.optional(z.literal(true)),
-  dates: z.optional(Dates),
-  contactId: z.optional(ContactId),
-  // null clears who introduced us.
-  metThroughId: z.optional(z.nullable(PersonId)),
-  links: z.optional(Links),
-});
-
-type Payload = z.infer<typeof Payload>;
-
 // Each scalar column a payload sets, with its value; a field left out keeps its saved value.
-function updatesOf(payload: Payload) {
+function updatesOf(payload: ConnectionChange) {
   const now = new Date().toISOString();
 
   const {
@@ -340,7 +243,7 @@ function updatesOf(payload: Payload) {
   return updates;
 }
 
-const changesOf = (payload: Payload): ConnectionChanges => ({
+const changesOf = (payload: ConnectionChange): ConnectionChanges => ({
   updates: updatesOf(payload),
   dates: payload.dates?.map(({ label, date, yearly }) => ({ label: label.trim(), date, yearly })),
   circles: payload.circles,
@@ -360,7 +263,7 @@ export async function onRequestPost(context: ConnectionContext) {
   if (viewer instanceof Response) return viewer;
 
   if (rowIdOf(context) !== null) return json({ error: "not found" }, 404);
-  const payload = await readJson(context.request, Payload);
+  const payload = await readJson(context.request, ConnectionChange);
 
   if (payload?.name === undefined) return json({ error: "invalid connection" }, 400);
   const { name, ...rest } = payload;
@@ -385,7 +288,7 @@ export async function onRequestPatch(context: ConnectionContext) {
   const id = await ownedId(context);
 
   if (id instanceof Response) return id;
-  const payload = await readJson(context.request, Payload);
+  const payload = await readJson(context.request, ConnectionChange);
   const changes = payload === null ? null : changesOf(payload);
 
   if (changes === null || isEmpty(changes)) return json({ error: "invalid connection" }, 400);

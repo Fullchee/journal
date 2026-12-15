@@ -1,7 +1,5 @@
-import { withYear, type ConnectionDate } from "@/core";
+import { withYear, type ConnectionDate, type NewConnection } from "@/core";
 import type { ContactDate, ContactDetails } from "expo-contacts";
-
-import type { NewConnection } from "@/lib/data/connections";
 
 // The API's name limit.
 const MAX_NAME = 200;

@@ -1,4 +1,10 @@
-import { shiftDay, torontoDay, type Connection, type Interaction } from "@/core";
+import {
+  shiftDay,
+  torontoDay,
+  type Connection,
+  type Interaction,
+  type NewConnection,
+} from "@/core";
 import { render, userEvent } from "@testing-library/react-native";
 import { router } from "expo-router";
 import { act, fireEvent, renderRouter, screen, within } from "expo-router/testing-library";
@@ -8,7 +14,7 @@ import { ConnectionInteractions } from "@/components/connection-interactions";
 import { INTERACTION_OFFLINE_NOTICE } from "@/components/interaction-box";
 import { ConnectionsTodaySection } from "@/components/connections-today-section";
 import { ApiError } from "@/lib/api/errors";
-import type { ConnectionDetail, NewConnection } from "@/lib/data/connections";
+import type { ConnectionDetail } from "@/lib/data/connections";
 
 import { setOnline } from "@test/route-mocks";
 import { APP_DIR, setupRouteTest } from "@test/route-test";

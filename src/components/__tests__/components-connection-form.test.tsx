@@ -2,7 +2,7 @@ import { render, screen, userEvent } from "@testing-library/react-native";
 import { useState } from "react";
 
 import { ConnectionForm } from "@/components/connection-form";
-import type { ConnectionDraft } from "@/lib/data/connections";
+import type { ConnectionDraft } from "@/core";
 
 import { pickOnAndroid } from "@test/android-picker";
 

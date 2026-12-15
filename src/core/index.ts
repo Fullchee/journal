@@ -16,6 +16,8 @@ export * from "./check-in-view";
 
 export * from "./client-id";
 
+export * from "./connection-change";
+
 export * from "./connection-notifications";
 
 export * from "./connections-view";

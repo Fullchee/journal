@@ -16,8 +16,8 @@ import {
   Interaction,
   InteractionKind,
   torontoDay,
-  type ConnectionDate,
-  type Meetup,
+  type ConnectionChange,
+  type NewConnection,
 } from "@/core";
 
 import { apiFetch } from "@/lib/api/api-fetch";
@@ -62,28 +62,6 @@ export type ConnectionDetailBody = z.infer<typeof ConnectionDetailBody>;
 const CreatedConnection = z.object({ id: z.number() });
 
 const ConnectionSearchBody = z.object({ found: z.array(ConnectionMatch) });
-
-/** A link as the form edits and saves it: the other person's id and the label. */
-export interface LinkDraft {
-  id: number;
-  label: string;
-}
-
-/** The fields the edit form holds; saving sends them whole. */
-export type ConnectionDraft = Pick<
-  Connection,
-  | "name"
-  | "closeness"
-  | "circles"
-  | "cadenceDays"
-  | "followUps"
-  | "howWeMet"
-  | "growCloser"
-  | "contactId"
-> & { meetups: Meetup[]; dates: ConnectionDate[]; metThroughId: number | null; links: LinkDraft[] };
-
-/** What the new-person form sends: a typed name, or a picked contact's name, birthday and id. */
-export type NewConnection = Pick<ConnectionDraft, "name" | "dates" | "contactId">;
 
 const LOG_INTERACTION: CaptureKind<LoggedInteraction> = {
   key: ["interactions", "log"],
@@ -242,12 +220,10 @@ export function useCreateConnection() {
 
 /** Online only: field edits and Grow closer answers; the server answers with the saved person. */
 export function useUpdateConnection() {
-  type ConnectionPatch = Partial<ConnectionDraft> & { planChecked?: true };
-
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, patch }: { id: number; patch: ConnectionPatch }) =>
+    mutationFn: ({ id, patch }: { id: number; patch: ConnectionChange }) =>
       apiFetch(`/api/connections/${id}`, { method: "PATCH", body: patch }, ConnectionDetailBody),
     onSuccess: (saved) => {
       client.setQueryData(connectionQuery(saved.item.id).queryKey, saved);
