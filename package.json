@@ -99,7 +99,7 @@
     "sonner-native": "0.28.0",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
-    "uniwind": "^1.13.2",
+    "uniwind": "^1.14.1",
     "varlock": "^1.24.0",
     "zod": "^4.6.7"
   },
