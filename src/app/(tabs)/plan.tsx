@@ -95,7 +95,7 @@ function LoadingRows({ label }: { label: string }) {
     <View accessible role="progressbar" aria-label={label} aria-busy className="gap-2">
       <Text variant="muted">{label}</Text>
       {PLACEHOLDER_ROWS.map((row) => (
-        <View key={row} className="bg-muted h-11 rounded-sm" />
+        <View key={row} className="h-11 rounded-sm bg-muted" />
       ))}
     </View>
   );
@@ -208,7 +208,7 @@ function PlanFlow({ body, day, online }: { body: PlanBody; day: string; online: 
   }[step];
 
   return (
-    <View className="bg-background flex-1">
+    <View className="flex-1 bg-background">
       <ScrollView
         className="flex-1"
         contentContainerClassName="w-full max-w-4xl gap-6 self-center p-4"
@@ -324,7 +324,7 @@ function StepFooter({ step, ...props }: StepFooterProps) {
   }[step];
 
   return content === null ? null : (
-    <View className="border-border bg-background gap-2 border-t p-4">{content}</View>
+    <View className="gap-2 border-t border-border bg-background p-4">{content}</View>
   );
 }
 

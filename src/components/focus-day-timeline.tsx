@@ -121,7 +121,7 @@ function Running({ timeline }: { timeline: DayTimeline }) {
   return (
     <View
       accessibilityLabel={`Running: ${running.label}, ${running.startLabel}, ${running.minutes}min`}
-      className="border-destructive bg-background absolute right-22 left-1 overflow-hidden rounded-sm border px-2 py-1"
+      className="absolute right-22 left-1 overflow-hidden rounded-sm border border-destructive bg-background px-2 py-1"
       // oxlint-disable-next-line shadcn/no-inline-styles -- the running Section sits at its time of day
       style={{ top: top(running.start), height: height(running) }}
     >
@@ -142,7 +142,7 @@ function Breaks({ timeline }: { timeline: DayTimeline }) {
     <View
       key={rest.key}
       accessibilityLabel={`Break, ${rest.minutes}min`}
-      className="border-border bg-muted absolute right-22 left-1 overflow-hidden rounded-sm border px-2"
+      className="absolute right-22 left-1 overflow-hidden rounded-sm border border-border bg-muted px-2"
       // oxlint-disable-next-line shadcn/no-inline-styles -- each Break sits at its time of day
       style={{ top: top(rest.start), height: height(rest) }}
     >
@@ -196,10 +196,10 @@ function NowLine({ timeline }: { timeline: DayTimeline }) {
       // oxlint-disable-next-line shadcn/no-inline-styles -- the now line sits at the current time
       style={{ top: top(now.minute) - PILL_OFFSET }}
     >
-      <View className="bg-destructive w-20 items-center rounded-sm px-1">
-        <Text className="text-background text-xs">{now.label}</Text>
+      <View className="w-20 items-center rounded-sm bg-destructive px-1">
+        <Text className="text-xs text-background">{now.label}</Text>
       </View>
-      <View className="border-destructive flex-1 border-t-2" />
+      <View className="flex-1 border-t-2 border-destructive" />
     </View>
   );
 }
@@ -210,14 +210,14 @@ function Grid({ timeline }: { timeline: DayTimeline }) {
   return (
     <View
       accessibilityLabel="Day timeline"
-      className="border-border relative ml-20 border-l"
+      className="relative ml-20 border-l border-border"
       // oxlint-disable-next-line shadcn/no-inline-styles -- the grid's height scales with the Day's hours
       style={{ height: height({ start: timeline.first, end: timeline.last }) }}
     >
       {timeline.hours.map((hour) => (
         <View
           key={hour}
-          className="border-border/50 absolute right-0 -left-20 border-t"
+          className="absolute right-0 -left-20 border-t border-border/50"
           // oxlint-disable-next-line shadcn/no-inline-styles -- each hour line sits at its time of day
           style={{ top: top(hour) }}
         >
@@ -237,7 +237,7 @@ function Grid({ timeline }: { timeline: DayTimeline }) {
 
 function StandupNote({ text }: { text: string }) {
   return (
-    <View className="border-border bg-card gap-1 rounded-sm border p-4">
+    <View className="gap-1 rounded-sm border border-border bg-card p-4">
       <Text variant="title">Stand-up note</Text>
       <Text>{text}</Text>
     </View>

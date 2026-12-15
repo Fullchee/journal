@@ -26,7 +26,7 @@ Jest requires 100% coverage in every suite: the app (`jest.config.ts`), `src/cor
 
 Write property tests with fast-check in `<name>.property.test.ts`.
 
-In app tests, press and type with `userEvent` (`press`, `paste`); keep `fireEvent` for layout, scroll, blur and other events with a payload. Jest fakes timers in every test, so move the clock with `jest.advanceTimersByTime` when code waits on a delay.
+In app tests, press and type with `userEvent` (`press`, `paste`); keep `fireEvent` for layout, scroll, blur and other events with a payload. Jest fakes timers in every test from a fixed noon in Toronto (`jest.config.ts`), so move the clock with `jest.advanceTimersByTime` when code waits on a delay.
 
 Betterleaks scans each commit and CI scans each push. Mark a false positive with a `pragma: allowlist secret` comment, or exclude a path in `.gitleaks.toml`. The hook runs the Betterleaks that `mise.toml` pins.
 
@@ -106,7 +106,6 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 ### Tooling and config
 
 - Oxlint is the only linter: unicorn, sonarjs, regexp, jest, slop, `@eslint-react` and expo, plus typescript-eslint's type-aware rules through `oxlint-tsgolint`. Name ESLint-plugin copies `unicorn-js/*` and `jest-js/*`, since Oxlint reserves those names. Leave out JS-plugin rules that need type information: they throw ("Error running JS plugin", hiding every other finding in that file) or misfire (2026-11-14).
-- When `oxfmt --check` passes on the Mac but fails in CI on a `className`, put the theme color classes (`bg-background`, `border-input`) first: CI's Tailwind sort treats them as unknown (2026-11-22). CI does know the `@theme` radius and font tokens and Uniwind's `pt-safe` and `pb-safe`. Commit the re-sort with `LEFTHOOK_EXCLUDE=format`: the Mac's format hook sorts it back (2026-12-05).
 - `tsc` is TypeScript 7 from `@typescript/native`; the `typescript` package stays the TS 6 alias typescript-eslint needs (`scripts/repo-config.test.ts` guards it).
 - Expo's typed-route types (`.expo/types`, `expo-env.d.ts`) come from the `postinstall`; never write `expo-env.d.ts` by hand, or `Href` is `string` on one machine and a route union on another.
 - Fallow adds each destructured prop to a component's cognitive score. When a component fails `complexity-cognitive` with few branches, pass the props it only forwards as one `...rest` object (2026-11-23).
@@ -124,12 +123,9 @@ Put a lesson that only applies to one folder (`worker`, `modules/journal-android
 - Import each lucide icon from `lucide-react-native/icons/<name>`, never the package entry (Oxlint enforces it): the entry loads all ~4,600 icon files, which bloats the bundle and slows Jest under on-access antivirus scanning.
 - In a suite that calls `renderRouter(APP_DIR)`, add `beforeAll(() => preloadRoutes(APP_DIR))`: loading every route in the first test outlasts the 30s timeout, and later tests fail on overlapping `act()` calls.
 - Route tests that render `src/app` must mock `DataProvider` with a real `QueryClientProvider`: the root layout calls `useQueryClient()`.
-- Pin the clock with `jest.setSystemTime` in a test whose fixture has a time of day: the log-box test drafts an 8 AM start and the form refuses a future start, so `main` CI failed whenever it ran before 8 AM Toronto (#94, 2026-11-30).
-- Build a date-relative fixture inside the test or `beforeEach`, after `jest.setSystemTime`, never at module level: a fixture built at import reads the real date. A "30 days ago" Connection drifted past the pinned day and failed `today-screen.test.tsx` on `main` (2026-12-09).
 - To cover a screen's offline, error and loading branches, give the test a fresh `QueryClient` with `retry: false`, hold loading with `pendingApi()` or `Promise.withResolvers`, and drop the connection with `act(() => setOnline(false))`.
 - Mock a data hook with a `mock`-prefixed state object read inside `jest.mock`, not `jest.mocked(…).mockReturnValue(… as unknown as …)`: anti-slop rejects chained casts.
 - Mock `expo-crypto` in tests that queue a Check-in: jest-expo's `randomUUID` returns `undefined`, which hides the queued row.
-- Build "N days ago" as `shiftDay(torontoDay(new Date()), -N)` and an instant as `isoAt(day, minutes)` or with a `-05:00` offset, never from local Date fields: Jest runs in the machine's zone (UTC in CI), so a local date lands on another Toronto Day five hours a day (2026-11-10).
 
 ### App runtime
 

@@ -36,7 +36,7 @@ function DeletePart({ part, disabled }: { part: Part; disabled: boolean }) {
   };
 
   return (
-    <View className="border-border mt-6 gap-2 border-t pt-6">
+    <View className="mt-6 gap-2 border-t border-border pt-6">
       {remove.isError ? (
         <StatusText tone="error">{"Couldn't delete the part. Try again."}</StatusText>
       ) : null}
@@ -113,7 +113,7 @@ function PartPage({ part, checkIns, used }: PartBody) {
           <Text variant="muted">No Check-in names this part yet.</Text>
         ) : (
           checkIns.map((checkIn) => (
-            <View key={checkIn.id} className="border-border gap-1 border-b py-2">
+            <View key={checkIn.id} className="gap-1 border-b border-border py-2">
               <Text>{checkInLabel(checkIn, part)}</Text>
               {checkIn.note === "" ? null : <Text variant="muted">{checkIn.note}</Text>}
             </View>

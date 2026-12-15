@@ -8,7 +8,7 @@ export const dismissModal = () => (router.canGoBack() ? router.back() : router.r
 
 export function ModalHeader({ title }: { title: string }) {
   return (
-    <View className="border-border flex-row items-center gap-2 border-b px-4 py-1">
+    <View className="flex-row items-center gap-2 border-b border-border px-4 py-1">
       <Text aria-level={1} variant="title" className="flex-1">
         {title}
       </Text>

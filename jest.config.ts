@@ -3,6 +3,9 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import * as z from "zod/mini";
 
+// The app reads local dates as the owner lives them, like @/core's and the API's tests; CI runs in UTC.
+process.env["TZ"] = "America/Toronto";
+
 // jest-expo ships its preset as untyped CommonJS.
 const hasteSchema = z.object({ defaultPlatform: z.string(), platforms: z.array(z.string()) });
 
@@ -64,7 +67,12 @@ const config: Config = {
   setupFiles: ["<rootDir>/jest/setup.ts"],
   // userEvent waits out React Native's 130 ms minimum press; fake timers skip the wait.
   // React's test renderer schedules work with queueMicrotask, so faking it stalls renders until a test moves the clock.
-  fakeTimers: { enableGlobally: true, doNotFake: ["queueMicrotask", "nextTick"] },
+  // A fixed start, so a test that forgets `jest.setSystemTime` fails on every run instead of at some hours of the day.
+  fakeTimers: {
+    enableGlobally: true,
+    doNotFake: ["queueMicrotask", "nextTick"],
+    now: Date.parse("2026-12-14T12:00:00-05:00"),
+  },
   roots: ["<rootDir>/src"],
   testMatch: ["**/__tests__/**/*.test.ts?(x)"],
   // src/core has its own Node config: jest.core.config.ts.

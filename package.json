@@ -5,7 +5,7 @@
   "main": "src/entry.ts",
   "scripts": {
     "preinstall": "node -e \"if(!(process.env.npm_config_user_agent||'').startsWith('bun/')){console.error('Use bun, not npm or pnpm: bun install');process.exit(1)}\"",
-    "postinstall": "expo customize tsconfig.json",
+    "postinstall": "expo customize tsconfig.json && uniwind generate-artifacts --css ./src/global.css --dts ./src/uniwind-types.d.ts",
     "check": "node scripts/check.ts",
     "lint": "oxfmt --check && oxlint --deny-warnings && bun run lint:css && bun run lint:sh && bun run lint:actions && bun run lint:conventions",
     "format": "oxfmt",
